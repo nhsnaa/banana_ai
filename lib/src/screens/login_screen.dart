@@ -105,25 +105,92 @@ class LoginScreen extends StatelessWidget {
   }
 }
 
-class _LogoHeader extends StatelessWidget {
+class _LogoHeader extends StatefulWidget {
   const _LogoHeader();
+
+  @override
+  State<_LogoHeader> createState() => _LogoHeaderState();
+}
+
+class _LogoHeaderState extends State<_LogoHeader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+  late final Animation<double> _glow;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+
+    _scale = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.08), weight: 42),
+      TweenSequenceItem(tween: Tween(begin: 1.08, end: 1.02), weight: 18),
+      TweenSequenceItem(tween: Tween(begin: 1.02, end: 1.06), weight: 18),
+      TweenSequenceItem(tween: Tween(begin: 1.06, end: 1.0), weight: 22),
+    ]).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+
+    _glow = Tween<double>(begin: 0.18, end: 0.42).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          width: 82,
-          height: 82,
-          decoration: BoxDecoration(
-            color: AppColors.gold,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Icon(
-            Icons.energy_savings_leaf,
-            color: AppColors.background,
-            size: 44,
-          ),
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            return Transform.scale(
+              scale: _scale.value,
+              child: Container(
+                width: 98,
+                height: 98,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.gold.withOpacity(_glow.value),
+                      blurRadius: 30,
+                      spreadRadius: 5,
+                    ),
+                    BoxShadow(
+                      color: AppColors.freshGreen.withOpacity(_glow.value / 2),
+                      blurRadius: 44,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Container(
+                    width: 82,
+                    height: 82,
+                    decoration: BoxDecoration(
+                      color: AppColors.gold,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.energy_savings_leaf,
+                      color: AppColors.background,
+                      size: 44,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 16),
         const Text(
