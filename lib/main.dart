@@ -19,6 +19,15 @@ class BananaIdApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.background,
+        canvasColor: AppColors.background,
+        cardColor: AppColors.card.withValues(alpha: 0.27),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: AppColors.card.withValues(alpha: 0.30),
+          indicatorColor: AppColors.gold.withValues(alpha: 0.22),
+          labelTextStyle: WidgetStateProperty.all(
+            const TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
+          ),
+        ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.gold,
           brightness: Brightness.dark,

@@ -152,7 +152,7 @@ class _HistoryTile extends StatelessWidget {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  color: variety.color.withOpacity(0.18),
+                  color: variety.color.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(Icons.spa, color: variety.color, size: 36),

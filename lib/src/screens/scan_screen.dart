@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/banana_data.dart';
 import '../theme/app_colors.dart';
@@ -8,20 +11,37 @@ import '../widgets/banana_art.dart';
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key, required this.onScanComplete});
 
-  final VoidCallback onScanComplete;
+  final void Function(Uint8List imageBytes, String source) onScanComplete;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
 class _ScanScreenState extends State<ScanScreen> {
+  final ImagePicker _picker = ImagePicker();
+  Uint8List? _selectedImageBytes;
   String? _selectedSource;
 
-  void _selectImage(String source) {
-    setState(() => _selectedSource = source);
+  Future<void> _selectImage(ImageSource source, String label) async {
+    final pickedFile = await _picker.pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 1280,
+      maxHeight: 1280,
+    );
+    if (pickedFile == null) return;
+
+    final bytes = await pickedFile.readAsBytes();
+    if (!mounted) return;
+
+    setState(() {
+      _selectedImageBytes = bytes;
+      _selectedSource = label;
+    });
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$source image selected for demo prediction.'),
+        content: Text('$label image selected, ready for scan.'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.cardAlt,
       ),
@@ -29,10 +49,17 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   void _runDemoScan() {
-    if (_selectedSource == null) {
-      _selectImage('Camera');
+    if (_selectedImageBytes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a camera or gallery image first.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
     }
-    widget.onScanComplete();
+
+    widget.onScanComplete(_selectedImageBytes!, _selectedSource ?? 'Camera');
   }
 
   @override
@@ -49,9 +76,33 @@ class _ScanScreenState extends State<ScanScreen> {
             padding: EdgeInsets.zero,
             child: Stack(
               children: [
-                BananaArt(
-                  height: 250,
-                  label: _selectedSource == null ? null : 'Demo image ready',
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: _selectedImageBytes != null
+                      ? Image.memory(
+                          _selectedImageBytes!,
+                          height: 250,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        )
+                      : BananaArt(
+                          height: 250,
+                          label: 'Select an image to begin',
+                        ),
+                ),
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.black.withValues(alpha: 0.24),
+                          Colors.transparent,
+                        ],
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                      ),
+                    ),
+                  ),
                 ),
                 Positioned.fill(
                   child: Padding(
@@ -72,12 +123,14 @@ class _ScanScreenState extends State<ScanScreen> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.34),
+                            color: Colors.black.withValues(alpha: 0.34),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
-                            'Position banana inside frame',
-                            style: TextStyle(
+                          child: Text(
+                            _selectedImageBytes == null
+                                ? 'Position banana inside frame'
+                                : 'Image selected — preview ready',
+                            style: const TextStyle(
                               color: AppColors.gold,
                               fontWeight: FontWeight.w800,
                             ),
@@ -100,14 +153,14 @@ class _ScanScreenState extends State<ScanScreen> {
                   left: 14,
                   child: _StatusPill(
                     icon: _selectedSource == null
-                        ? Icons.check_circle
+                        ? Icons.radar
                         : Icons.image_search,
                     label: _selectedSource == null
-                        ? 'AI Ready'
-                        : '$_selectedSource Selected',
+                        ? 'Awaiting image'
+                        : '$_selectedSource selected',
                     color: _selectedSource == null
-                        ? AppColors.freshGreen
-                        : AppColors.gold,
+                        ? AppColors.muted
+                        : AppColors.freshGreen,
                   ),
                 ),
                 const Positioned(
@@ -127,7 +180,7 @@ class _ScanScreenState extends State<ScanScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _selectImage('Gallery'),
+                  onPressed: () => _selectImage(ImageSource.gallery, 'Gallery'),
                   icon: const Icon(Icons.photo_library),
                   label: const Text('Gallery'),
                   style: OutlinedButton.styleFrom(
@@ -140,7 +193,7 @@ class _ScanScreenState extends State<ScanScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => _selectImage('Camera'),
+                  onPressed: () => _selectImage(ImageSource.camera, 'Camera'),
                   icon: const Icon(Icons.camera_alt),
                   label: const Text('Capture'),
                   style: FilledButton.styleFrom(
@@ -200,7 +253,7 @@ class _ScanScreenState extends State<ScanScreen> {
                     width: 58,
                     height: 58,
                     decoration: BoxDecoration(
-                      color: scan.variety.color.withOpacity(0.22),
+                      color: scan.variety.color.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
@@ -280,9 +333,20 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        IconButton.filledTonal(
-          onPressed: () {},
-          icon: const Icon(Icons.notifications_none),
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: AppColors.cardAlt.withValues(alpha: 0.26),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.glassBorder, width: 1.3),
+          ),
+          child: IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.notifications_none),
+            color: AppColors.text,
+            splashRadius: 22,
+          ),
         ),
       ],
     );
@@ -421,7 +485,7 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.22),
+        color: color.withValues(alpha: 0.22),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -496,7 +560,7 @@ class _ConfidenceBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.16),
+        color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(

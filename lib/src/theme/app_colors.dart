@@ -7,6 +7,8 @@ class AppColors {
   static const card = Color(0xFF122D18);
   static const cardAlt = Color(0xFF183B21);
   static const border = Color(0xFF295431);
+  static const glass = Color(0x66FFFFFF);
+  static const glassBorder = Color(0x33FFFFFF);
   static const gold = Color(0xFFFFC533);
   static const goldDark = Color(0xFFE5A60D);
   static const freshGreen = Color(0xFF38E07A);

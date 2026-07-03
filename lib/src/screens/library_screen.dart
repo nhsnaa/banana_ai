@@ -145,7 +145,7 @@ class _VarietyTile extends StatelessWidget {
               width: 82,
               height: 82,
               decoration: BoxDecoration(
-                color: variety.color.withOpacity(0.18),
+                color: variety.color.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(Icons.eco, color: variety.color, size: 38),

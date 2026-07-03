@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../data/banana_data.dart';
@@ -7,11 +10,21 @@ import '../widgets/banana_art.dart';
 import 'variety_detail_screen.dart';
 
 class ResultScreen extends StatelessWidget {
-  const ResultScreen({super.key});
+  const ResultScreen({
+    super.key,
+    this.imageBytes,
+    this.source,
+  });
+
+  final Uint8List? imageBytes;
+  final String? source;
 
   @override
   Widget build(BuildContext context) {
     final result = demoScanResults.first;
+    final subtitle = source != null
+        ? 'Identification from $source image'
+        : 'AI analysis complete';
     final topMatches = [
       (name: result.variety.name, value: 96, color: AppColors.freshGreen),
       (name: 'Pisang Raja Udang', value: 3, color: AppColors.gold),
@@ -28,17 +41,42 @@ class ResultScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             child: Stack(
               children: [
-                BananaArt(
-                  height: 210,
-                  label: result.variety.name,
-                  accent: result.variety.color,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: imageBytes != null
+                      ? Image.memory(
+                          imageBytes!,
+                          height: 210,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        )
+                      : BananaArt(
+                          height: 210,
+                          label: result.variety.name,
+                          accent: result.variety.color,
+                        ),
                 ),
+                if (imageBytes != null)
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.28),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 14,
                   left: 14,
                   child: _Pill(
                     icon: Icons.check_circle,
-                    label: 'AI Identified',
+                    label: source != null ? 'AI Identified' : 'AI Identified',
                     color: AppColors.freshGreen,
                   ),
                 ),
@@ -51,7 +89,7 @@ class ResultScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.gold, width: 6),
-                      color: Colors.black.withOpacity(0.28),
+                      color: Colors.black.withValues(alpha: 0.28),
                     ),
                     child: Center(
                       child: Text(
@@ -66,6 +104,17 @@ class ResultScreen extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              subtitle,
+              style: const TextStyle(
+                color: AppColors.mint,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SectionTitle(title: 'Confidence Score', action: 'Top Matches'),
@@ -136,7 +185,7 @@ class ResultScreen extends StatelessWidget {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.background,
-              backgroundColor: AppColors.gold,
+              backgroundColor: AppColors.gold.withValues(alpha: 0.95),
             ),
           ),
           const SizedBox(height: 10),
@@ -152,8 +201,9 @@ class ResultScreen extends StatelessWidget {
             label: const Text('Explore Variety'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
-              foregroundColor: AppColors.gold,
-              side: const BorderSide(color: AppColors.border),
+              foregroundColor: AppColors.text,
+              backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
+              side: const BorderSide(color: AppColors.glassBorder),
             ),
           ),
         ],
@@ -185,13 +235,50 @@ class _ScreenHeader extends StatelessWidget {
             ],
           ),
         ),
-        IconButton.filledTonal(onPressed: () {}, icon: const Icon(Icons.share)),
-        const SizedBox(width: 8),
-        IconButton.filledTonal(
+        _GlassIconButton(
+          icon: Icons.share,
           onPressed: () {},
-          icon: const Icon(Icons.bookmark_border),
+        ),
+        const SizedBox(width: 8),
+        _GlassIconButton(
+          icon: Icons.bookmark_border,
+          onPressed: () {},
         ),
       ],
+    );
+  }
+}
+
+class _GlassIconButton extends StatelessWidget {
+  const _GlassIconButton({
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: AppColors.card.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: IconButton(
+            onPressed: onPressed,
+            icon: Icon(icon, color: AppColors.text, size: 20),
+            splashRadius: 20,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -212,7 +299,7 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.22),
+        color: color.withValues(alpha: 0.22),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

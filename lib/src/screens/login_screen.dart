@@ -10,96 +10,143 @@ class LoginScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const SizedBox(height: 20),
-            const _LogoHeader(),
-            const SizedBox(height: 34),
-            AppCard(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Welcome back',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Sign in to continue identifying Malaysian banana varieties.',
-                    style: TextStyle(color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 24),
-                  const _InputField(
-                    label: 'Email address',
-                    icon: Icons.mail_outline,
-                    hint: 'you@example.com',
-                  ),
-                  const SizedBox(height: 16),
-                  const _InputField(
-                    label: 'Password',
-                    icon: Icons.lock_outline,
-                    hint: 'Enter your password',
-                    obscure: true,
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () {},
-                      child: const Text('Forgot password?'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const MainShell(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.login),
-                      label: const Text('Sign In'),
-                      style: FilledButton.styleFrom(
-                        foregroundColor: AppColors.background,
-                        backgroundColor: AppColors.gold,
-                        textStyle: const TextStyle(
-                          fontSize: 17,
+      body: Stack(
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF07140C), Color(0xFF0C2515)],
+              ),
+            ),
+          ),
+          Positioned(
+            top: -18,
+            left: -34,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.gold.withValues(alpha: 0.12),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -22,
+            top: 90,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.freshGreen.withValues(alpha: 0.14),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                const SizedBox(height: 24),
+                const _LogoHeader(),
+                const SizedBox(height: 34),
+                AppCard(
+                  color: AppColors.cardAlt,
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Welcome back',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 24,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Sign in to continue identifying Malaysian banana varieties.',
+                        style: TextStyle(color: AppColors.muted),
+                      ),
+                      const SizedBox(height: 26),
+                      const _InputField(
+                        label: 'Email address',
+                        icon: Icons.mail_outline,
+                        hint: 'you@example.com',
+                      ),
+                      const SizedBox(height: 16),
+                      const _InputField(
+                        label: 'Password',
+                        icon: Icons.lock_outline,
+                        hint: 'Enter your password',
+                        obscure: true,
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {},
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.mint,
+                            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          child: const Text('Forgot password?'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const MainShell(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.login),
+                          label: const Text('Sign In'),
+                          style: FilledButton.styleFrom(
+                            foregroundColor: AppColors.background,
+                            backgroundColor: AppColors.gold.withValues(alpha: 0.95),
+                            textStyle: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      OutlinedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.fingerprint),
+                        label: const Text('Use Biometric Login'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          foregroundColor: AppColors.mint,
+                          backgroundColor: AppColors.card.withValues(alpha: 0.12),
+                          side: const BorderSide(color: AppColors.glassBorder),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                  OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.fingerprint),
-                    label: const Text('Use Biometric Login'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      foregroundColor: AppColors.mint,
-                      side: const BorderSide(color: AppColors.border),
-                    ),
+                ),
+                const SizedBox(height: 26),
+                TextButton(
+                  onPressed: () {},
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.gold,
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                ],
-              ),
+                  child: const Text("Don't have an account? Sign Up"),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            TextButton(
-              onPressed: () {},
-              child: const Text("Don't have an account? Sign Up"),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -115,28 +162,23 @@ class _LogoHeader extends StatefulWidget {
 class _LogoHeaderState extends State<_LogoHeader>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _scale;
-  late final Animation<double> _glow;
+  late final Animation<double> _ringScale;
+  late final Animation<double> _ringOpacity;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 1700),
+    )..repeat();
 
-    _scale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.08), weight: 42),
-      TweenSequenceItem(tween: Tween(begin: 1.08, end: 1.02), weight: 18),
-      TweenSequenceItem(tween: Tween(begin: 1.02, end: 1.06), weight: 18),
-      TweenSequenceItem(tween: Tween(begin: 1.06, end: 1.0), weight: 22),
-    ]).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    _ringScale = Tween<double>(begin: 0.78, end: 1.22).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
     );
 
-    _glow = Tween<double>(begin: 0.18, end: 0.42).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    _ringOpacity = Tween<double>(begin: 0.65, end: 0.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
     );
   }
 
@@ -153,33 +195,59 @@ class _LogoHeaderState extends State<_LogoHeader>
         AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
-            return Transform.scale(
-              scale: _scale.value,
-              child: Container(
-                width: 98,
-                height: 98,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.gold.withOpacity(_glow.value),
-                      blurRadius: 30,
-                      spreadRadius: 5,
+            return SizedBox(
+              width: 112,
+              height: 112,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Transform.scale(
+                    scale: _ringScale.value,
+                    child: Opacity(
+                      opacity: _ringOpacity.value,
+                      child: Container(
+                        width: 92,
+                        height: 92,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.gold,
+                            width: 2,
+                          ),
+                        ),
+                      ),
                     ),
-                    BoxShadow(
-                      color: AppColors.freshGreen.withOpacity(_glow.value / 2),
-                      blurRadius: 44,
-                      spreadRadius: 2,
+                  ),
+                  Transform.scale(
+                    scale: (_ringScale.value + 0.18).clamp(1.0, 1.35),
+                    child: Opacity(
+                      opacity: (_ringOpacity.value * 0.45).clamp(0.0, 1.0),
+                      child: Container(
+                        width: 92,
+                        height: 92,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.freshGreen,
+                            width: 1.4,
+                          ),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: Container(
+                  ),
+                  Container(
                     width: 82,
                     height: 82,
                     decoration: BoxDecoration(
                       color: AppColors.gold,
                       borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.gold.withValues(alpha: 0.24),
+                          blurRadius: 18,
+                          spreadRadius: 1,
+                        ),
+                      ],
                     ),
                     child: const Icon(
                       Icons.energy_savings_leaf,
@@ -187,7 +255,7 @@ class _LogoHeaderState extends State<_LogoHeader>
                       size: 44,
                     ),
                   ),
-                ),
+                ],
               ),
             );
           },
@@ -253,10 +321,18 @@ class _InputField extends StatelessWidget {
                 ? const Icon(Icons.visibility_outlined, color: AppColors.muted)
                 : null,
             filled: true,
-            fillColor: AppColors.cardAlt,
+            fillColor: AppColors.cardAlt.withValues(alpha: 0.68),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.glassBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: AppColors.glassBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.gold),
             ),
           ),
         ),

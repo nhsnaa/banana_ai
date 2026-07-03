@@ -54,7 +54,7 @@ class _BananaArtPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [accent.withOpacity(0.34), AppColors.cardAlt],
+        colors: [accent.withValues(alpha: 0.34), AppColors.cardAlt],
       ).createShader(Offset.zero & size);
 
     final rrect = RRect.fromRectAndRadius(
@@ -64,7 +64,7 @@ class _BananaArtPainter extends CustomPainter {
     canvas.drawRRect(rrect, bgPaint);
 
     final leafPaint = Paint()
-      ..color = AppColors.freshGreen.withOpacity(0.35)
+      ..color = AppColors.freshGreen.withValues(alpha: 0.35)
       ..style = PaintingStyle.fill;
     canvas.save();
     canvas.translate(size.width * 0.72, size.height * 0.18);
@@ -82,7 +82,7 @@ class _BananaArtPainter extends CustomPainter {
         ..strokeWidth = 18
         ..strokeCap = StrokeCap.round;
       final shadowPaint = Paint()
-        ..color = Colors.black.withOpacity(0.16)
+        ..color = Colors.black.withValues(alpha: 0.16)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 22
         ..strokeCap = StrokeCap.round;
@@ -95,7 +95,7 @@ class _BananaArtPainter extends CustomPainter {
     }
 
     final sparklePaint = Paint()
-      ..color = AppColors.gold.withOpacity(0.85)
+      ..color = AppColors.gold.withValues(alpha: 0.85)
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
