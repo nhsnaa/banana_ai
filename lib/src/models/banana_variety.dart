@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+
+class BananaVariety {
+  const BananaVariety({
+    required this.name,
+    required this.scientificName,
+    required this.category,
+    required this.description,
+    required this.flavour,
+    required this.texture,
+    required this.commonUses,
+    required this.funFact,
+    required this.length,
+    required this.region,
+    required this.rating,
+    required this.color,
+  });
+
+  final String name;
+  final String scientificName;
+  final String category;
+  final String description;
+  final String flavour;
+  final String texture;
+  final List<String> commonUses;
+  final String funFact;
+  final String length;
+  final String region;
+  final double rating;
+  final Color color;
+}
+
+class ScanResult {
+  const ScanResult({
+    required this.variety,
+    required this.confidence,
+    required this.dateLabel,
+    required this.source,
+    this.verified = true,
+  });
+
+  final BananaVariety variety;
+  final int confidence;
+  final String dateLabel;
+  final String source;
+  final bool verified;
+}
