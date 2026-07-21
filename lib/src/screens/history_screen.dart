@@ -4,7 +4,7 @@ import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 
-class HistoryScreen extends StatelessWidget {
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
     super.key,
     required this.scans,
@@ -12,15 +12,37 @@ class HistoryScreen extends StatelessWidget {
   });
 
   final List<ScanResult> scans;
-  final VoidCallback onClearHistory;
+  final Future<void> Function() onClearHistory;
+
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final totalScans = scans.length;
-    final uniqueVarieties = scans.map((scan) => scan.variety.name).toSet().length;
+    final filteredScans = widget.scans.where((scan) {
+      final query = _query.trim().toLowerCase();
+      if (query.isEmpty) return true;
+      return scan.variety.name.toLowerCase().contains(query) ||
+          scan.source.toLowerCase().contains(query) ||
+          scan.dateLabel.toLowerCase().contains(query);
+    }).toList();
+
+    final totalScans = filteredScans.length;
+    final uniqueVarieties = filteredScans.map((scan) => scan.variety.name).toSet().length;
     final averageConfidence = totalScans == 0
         ? 0
-        : (scans.fold<int>(0, (sum, scan) => sum + scan.confidence) / totalScans)
+        : (filteredScans.fold<int>(0, (sum, scan) => sum + scan.confidence) / totalScans)
             .round();
 
     return SafeArea(
@@ -48,10 +70,15 @@ class HistoryScreen extends StatelessWidget {
               IconButton.filledTonal(onPressed: () {}, icon: const Icon(Icons.tune)),
               const SizedBox(width: 8),
               IconButton.filledTonal(
-                onPressed: scans.isEmpty
+                onPressed: widget.scans.isEmpty
                     ? null
-                    : () {
-                        onClearHistory();
+                    : () async {
+                        await widget.onClearHistory();
+                        if (!context.mounted) return;
+                        setState(() {
+                          _query = '';
+                          _searchController.clear();
+                        });
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('Scan history cleared.'),
@@ -66,9 +93,22 @@ class HistoryScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
               hintText: 'Search by variety name...',
               prefixIcon: const Icon(Icons.search),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _query = '';
+                          _searchController.clear();
+                        });
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
               filled: true,
               fillColor: AppColors.card,
               border: OutlineInputBorder(
@@ -111,10 +151,12 @@ class HistoryScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          if (scans.isEmpty)
+          if (widget.scans.isEmpty)
             const _EmptyHistory()
+          else if (filteredScans.isEmpty)
+            const _FilteredEmptyHistory()
           else
-            ...scans.map(
+            ...filteredScans.map(
               (scan) => _HistoryTile(
                 variety: scan.variety,
                 confidence: scan.confidence,
@@ -124,7 +166,7 @@ class HistoryScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 10),
-          if (scans.isNotEmpty)
+          if (filteredScans.isNotEmpty)
             OutlinedButton.icon(
               onPressed: () {},
               icon: const Icon(Icons.refresh),
@@ -192,6 +234,37 @@ class _EmptyHistory extends StatelessWidget {
           SizedBox(height: 6),
           Text(
             'Run a demo identification and save the result to see it here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilteredEmptyHistory extends StatelessWidget {
+  const _FilteredEmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        children: const [
+          Icon(Icons.search_off, color: AppColors.gold, size: 38),
+          SizedBox(height: 12),
+          Text(
+            'No matching scans',
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Try another banana variety, source, or date.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),

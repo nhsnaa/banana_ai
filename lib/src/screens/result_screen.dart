@@ -17,13 +17,15 @@ class ResultScreen extends StatelessWidget {
     this.source,
     this.result,
     this.onSave,
+    this.onScanAgain,
     this.isSaved = false,
   });
 
   final Uint8List? imageBytes;
   final String? source;
   final ScanResult? result;
-  final VoidCallback? onSave;
+  final Future<void> Function()? onSave;
+  final VoidCallback? onScanAgain;
   final bool isSaved;
 
   @override
@@ -32,10 +34,27 @@ class ResultScreen extends StatelessWidget {
     final subtitle = source != null
         ? 'Identification from $source image'
         : 'AI analysis complete';
-    final topMatches = [
-      (name: result.variety.name, value: 96, color: AppColors.freshGreen),
-      (name: 'Pisang Raja Udang', value: 3, color: AppColors.gold),
-      (name: 'Others', value: 1, color: AppColors.muted),
+    final alternatives = bananaVarieties
+        .where((variety) => variety.name != result.variety.name)
+        .take(2)
+        .toList();
+    final secondaryConfidence = (100 - result.confidence - 1).clamp(1, 12).toInt();
+    final topMatches = <({String name, int value, Color color})>[
+      (
+        name: result.variety.name,
+        value: result.confidence,
+        color: AppColors.freshGreen,
+      ),
+      (
+        name: alternatives.first.name,
+        value: secondaryConfidence,
+        color: AppColors.gold,
+      ),
+      (
+        name: 'Others',
+        value: 1,
+        color: AppColors.muted,
+      ),
     ];
 
     return SafeArea(
@@ -124,6 +143,7 @@ class ResultScreen extends StatelessWidget {
               ),
             ),
           ),
+          _ResultSummary(result: result, source: source ?? 'Demo'),
           const SectionTitle(title: 'Confidence Score', action: 'Top Matches'),
           AppCard(
             child: Column(
@@ -149,28 +169,46 @@ class ResultScreen extends StatelessWidget {
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
             childAspectRatio: 1.28,
-            children: const [
-              _TraitCard(icon: Icons.straighten, title: 'Size', value: '8-12 cm'),
-              _TraitCard(icon: Icons.palette, title: 'Color', value: 'Deep Yellow'),
-              _TraitCard(icon: Icons.timeline, title: 'Curvature', value: 'Compact'),
-              _TraitCard(icon: Icons.eco, title: 'Ripeness', value: 'Stage 5'),
+            children: [
+              _TraitCard(
+                icon: Icons.straighten,
+                title: 'Size',
+                value: result.variety.length,
+              ),
+              _TraitCard(
+                icon: Icons.palette,
+                title: 'Category',
+                value: result.variety.category,
+              ),
+              _TraitCard(
+                icon: Icons.restaurant,
+                title: 'Best Use',
+                value: result.variety.commonUses.first,
+              ),
+              _TraitCard(
+                icon: Icons.place,
+                title: 'Region',
+                value: result.variety.region,
+              ),
             ],
           ),
           const SectionTitle(title: 'Comparison Insights'),
-          const AppCard(
+          AppCard(
             child: Column(
               children: [
                 _InsightRow(
                   icon: Icons.check_circle,
-                  title: 'Strong match on colour',
-                  text: 'The golden-yellow hue matches Pisang Mas visual markers.',
+                  title: 'Strong visual match',
+                  text:
+                      'The prediction is based on visible fruit colour, shape, and texture cues.',
                   color: AppColors.freshGreen,
                 ),
-                Divider(color: AppColors.border),
+                const Divider(color: AppColors.border),
                 _InsightRow(
                   icon: Icons.warning_amber,
-                  title: 'Size needs attention',
-                  text: 'Small varieties can look similar, so close-up images help.',
+                  title: 'Prototype result',
+                  text:
+                      'This screen uses demo inference until the trained MobileNetV2 model is connected.',
                   color: AppColors.gold,
                 ),
               ],
@@ -178,8 +216,9 @@ class ResultScreen extends StatelessWidget {
           ),
           const SectionTitle(title: 'Actions'),
           FilledButton.icon(
-            onPressed: () {
-              onSave?.call();
+            onPressed: () async {
+              await onSave?.call();
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
@@ -198,6 +237,18 @@ class ResultScreen extends StatelessWidget {
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.background,
               backgroundColor: AppColors.gold.withValues(alpha: 0.95),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: onScanAgain,
+            icon: const Icon(Icons.camera_alt),
+            label: const Text('Scan Another Image'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+              foregroundColor: AppColors.gold,
+              backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
+              side: const BorderSide(color: AppColors.glassBorder),
             ),
           ),
           const SizedBox(height: 10),
@@ -257,6 +308,97 @@ class _ScreenHeader extends StatelessWidget {
           onPressed: () {},
         ),
       ],
+    );
+  }
+}
+
+class _ResultSummary extends StatelessWidget {
+  const _ResultSummary({
+    required this.result,
+    required this.source,
+  });
+
+  final ScanResult result;
+  final String source;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: result.variety.color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.energy_savings_leaf,
+                  color: result.variety.color,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Predicted Variety',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      result.variety.name,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      result.variety.scientificName,
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Pill(
+                icon: Icons.image,
+                label: source,
+                color: AppColors.blue,
+              ),
+              const _Pill(
+                icon: Icons.memory,
+                label: 'MobileNetV2 demo',
+                color: AppColors.gold,
+              ),
+              _Pill(
+                icon: result.verified ? Icons.verified : Icons.info,
+                label: result.verified ? 'High confidence' : 'Review suggested',
+                color: result.verified ? AppColors.freshGreen : AppColors.gold,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -391,9 +533,11 @@ class _TraitCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.text,
-              fontSize: 18,
+              fontSize: 16,
               fontWeight: FontWeight.w900,
             ),
           ),

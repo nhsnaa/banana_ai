@@ -21,8 +21,11 @@ class _ScanScreenState extends State<ScanScreen> {
   final ImagePicker _picker = ImagePicker();
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
+  bool _isAnalyzing = false;
 
   Future<void> _selectImage(ImageSource source, String label) async {
+    if (_isAnalyzing) return;
+
     final pickedFile = await _picker.pickImage(
       source: source,
       imageQuality: 85,
@@ -48,7 +51,7 @@ class _ScanScreenState extends State<ScanScreen> {
     );
   }
 
-  void _runDemoScan() {
+  Future<void> _runDemoScan() async {
     if (_selectedImageBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -59,6 +62,11 @@ class _ScanScreenState extends State<ScanScreen> {
       return;
     }
 
+    setState(() => _isAnalyzing = true);
+    await Future<void>.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
+
+    setState(() => _isAnalyzing = false);
     widget.onScanComplete(_selectedImageBytes!, _selectedSource ?? 'Camera');
   }
 
@@ -90,6 +98,7 @@ class _ScanScreenState extends State<ScanScreen> {
                           label: 'Select an image to begin',
                         ),
                 ),
+                if (_isAnalyzing) const Positioned.fill(child: _AnalysisOverlay()),
                 Positioned.fill(
                   child: Container(
                     decoration: BoxDecoration(
@@ -129,7 +138,7 @@ class _ScanScreenState extends State<ScanScreen> {
                           child: Text(
                             _selectedImageBytes == null
                                 ? 'Position banana inside frame'
-                                : 'Image selected — preview ready',
+                                : 'Image selected - preview ready',
                             style: const TextStyle(
                               color: AppColors.gold,
                               fontWeight: FontWeight.w800,
@@ -152,15 +161,21 @@ class _ScanScreenState extends State<ScanScreen> {
                   top: 14,
                   left: 14,
                   child: _StatusPill(
-                    icon: _selectedSource == null
-                        ? Icons.radar
-                        : Icons.image_search,
-                    label: _selectedSource == null
-                        ? 'Awaiting image'
-                        : '$_selectedSource selected',
-                    color: _selectedSource == null
-                        ? AppColors.muted
-                        : AppColors.freshGreen,
+                    icon: _isAnalyzing
+                        ? Icons.memory
+                        : _selectedSource == null
+                            ? Icons.radar
+                            : Icons.image_search,
+                    label: _isAnalyzing
+                        ? 'Analyzing'
+                        : _selectedSource == null
+                            ? 'Awaiting image'
+                            : '$_selectedSource selected',
+                    color: _isAnalyzing
+                        ? AppColors.gold
+                        : _selectedSource == null
+                            ? AppColors.muted
+                            : AppColors.freshGreen,
                   ),
                 ),
                 const Positioned(
@@ -180,7 +195,9 @@ class _ScanScreenState extends State<ScanScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _selectImage(ImageSource.gallery, 'Gallery'),
+                  onPressed: _isAnalyzing
+                      ? null
+                      : () => _selectImage(ImageSource.gallery, 'Gallery'),
                   icon: const Icon(Icons.photo_library),
                   label: const Text('Gallery'),
                   style: OutlinedButton.styleFrom(
@@ -193,7 +210,9 @@ class _ScanScreenState extends State<ScanScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => _selectImage(ImageSource.camera, 'Camera'),
+                  onPressed: _isAnalyzing
+                      ? null
+                      : () => _selectImage(ImageSource.camera, 'Camera'),
                   icon: const Icon(Icons.camera_alt),
                   label: const Text('Capture'),
                   style: FilledButton.styleFrom(
@@ -207,9 +226,18 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: _runDemoScan,
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('Run Demo Identification'),
+            onPressed: _isAnalyzing ? null : _runDemoScan,
+            icon: _isAnalyzing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: AppColors.background,
+                    ),
+                  )
+                : const Icon(Icons.auto_awesome),
+            label: Text(_isAnalyzing ? 'Analyzing Image' : 'Run Demo Identification'),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.background,
@@ -469,6 +497,60 @@ class _Corner extends StatelessWidget {
   }
 }
 
+class _AnalysisOverlay extends StatelessWidget {
+  const _AnalysisOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.48),
+      ),
+      child: Center(
+        child: Container(
+          width: 190,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.background.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 34,
+                height: 34,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: AppColors.gold,
+                ),
+              ),
+              SizedBox(height: 12),
+              Text(
+                'Analyzing image',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Checking colour, shape, and texture',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StatusPill extends StatelessWidget {
   const _StatusPill({
     required this.icon,
@@ -570,3 +652,4 @@ class _ConfidenceBadge extends StatelessWidget {
     );
   }
 }
+

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
+import '../services/scan_history_store.dart';
 import 'history_screen.dart';
 import 'library_screen.dart';
 import 'result_screen.dart';
@@ -24,7 +25,24 @@ class _MainShellState extends State<MainShell> {
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   bool _currentResultSaved = false;
-  final List<ScanResult> _scanHistory = List.of(demoScanResults);
+  final ScanHistoryStore _historyStore = ScanHistoryStore();
+  List<ScanResult> _scanHistory = [];
+  bool _isLoadingHistory = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    final scans = await _historyStore.load();
+    if (!mounted) return;
+    setState(() {
+      _scanHistory = scans;
+      _isLoadingHistory = false;
+    });
+  }
 
   void _handleScanComplete(Uint8List imageBytes, String source) {
     setState(() {
@@ -35,7 +53,11 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
-  void _saveCurrentResult() {
+  void _scanAnotherImage() {
+    setState(() => _index = 0);
+  }
+
+  Future<void> _saveCurrentResult() async {
     if (_currentResultSaved) return;
 
     final result = ScanResult(
@@ -49,10 +71,15 @@ class _MainShellState extends State<MainShell> {
       _scanHistory.insert(0, result);
       _currentResultSaved = true;
     });
+    await _historyStore.save(_scanHistory);
   }
 
-  void _clearHistory() {
-    setState(() => _scanHistory.clear());
+  Future<void> _clearHistory() async {
+    setState(() {
+      _scanHistory = [];
+      _currentResultSaved = false;
+    });
+    await _historyStore.clear();
   }
 
   String _formatNow() {
@@ -65,6 +92,14 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoadingHistory) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
     final screens = [
       ScanScreen(onScanComplete: _handleScanComplete),
       ResultScreen(
@@ -72,6 +107,7 @@ class _MainShellState extends State<MainShell> {
         source: _selectedSource,
         result: demoScanResults.first,
         onSave: _saveCurrentResult,
+        onScanAgain: _scanAnotherImage,
         isSaved: _currentResultSaved,
       ),
       const LibraryScreen(),
