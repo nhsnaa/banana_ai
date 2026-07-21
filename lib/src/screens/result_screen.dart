@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../data/banana_data.dart';
+import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/banana_art.dart';
@@ -14,14 +15,20 @@ class ResultScreen extends StatelessWidget {
     super.key,
     this.imageBytes,
     this.source,
+    this.result,
+    this.onSave,
+    this.isSaved = false,
   });
 
   final Uint8List? imageBytes;
   final String? source;
+  final ScanResult? result;
+  final VoidCallback? onSave;
+  final bool isSaved;
 
   @override
   Widget build(BuildContext context) {
-    final result = demoScanResults.first;
+    final result = this.result ?? demoScanResults.first;
     final subtitle = source != null
         ? 'Identification from $source image'
         : 'AI analysis complete';
@@ -172,16 +179,21 @@ class ResultScreen extends StatelessWidget {
           const SectionTitle(title: 'Actions'),
           FilledButton.icon(
             onPressed: () {
+              onSave?.call();
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Demo result saved to history.'),
+                SnackBar(
+                  content: Text(
+                    isSaved
+                        ? 'This result is already saved.'
+                        : 'Result saved to history.',
+                  ),
                   behavior: SnackBarBehavior.floating,
                   backgroundColor: AppColors.cardAlt,
                 ),
               );
             },
-            icon: const Icon(Icons.save),
-            label: const Text('Save to History'),
+            icon: Icon(isSaved ? Icons.check_circle : Icons.save),
+            label: Text(isSaved ? 'Saved to History' : 'Save to History'),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.background,

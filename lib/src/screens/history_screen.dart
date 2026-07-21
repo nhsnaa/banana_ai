@@ -1,15 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({
+    super.key,
+    required this.scans,
+    required this.onClearHistory,
+  });
+
+  final List<ScanResult> scans;
+  final VoidCallback onClearHistory;
 
   @override
   Widget build(BuildContext context) {
+    final totalScans = scans.length;
+    final uniqueVarieties = scans.map((scan) => scan.variety.name).toSet().length;
+    final averageConfidence = totalScans == 0
+        ? 0
+        : (scans.fold<int>(0, (sum, scan) => sum + scan.confidence) / totalScans)
+            .round();
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
@@ -34,7 +47,21 @@ class HistoryScreen extends StatelessWidget {
               ),
               IconButton.filledTonal(onPressed: () {}, icon: const Icon(Icons.tune)),
               const SizedBox(width: 8),
-              IconButton.filledTonal(onPressed: () {}, icon: const Icon(Icons.delete_outline)),
+              IconButton.filledTonal(
+                onPressed: scans.isEmpty
+                    ? null
+                    : () {
+                        onClearHistory();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Scan history cleared.'),
+                            behavior: SnackBarBehavior.floating,
+                            backgroundColor: AppColors.cardAlt,
+                          ),
+                        );
+                      },
+                icon: const Icon(Icons.delete_outline),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -51,13 +78,28 @@ class HistoryScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const Row(
+          Row(
             children: [
-              Expanded(child: _SummaryCard(value: '3', label: 'Total Scans')),
-              SizedBox(width: 10),
-              Expanded(child: _SummaryCard(value: '90%', label: 'Avg Confidence')),
-              SizedBox(width: 10),
-              Expanded(child: _SummaryCard(value: '3', label: 'Varieties Found')),
+              Expanded(
+                child: _SummaryCard(
+                  value: '$totalScans',
+                  label: 'Total Scans',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SummaryCard(
+                  value: '$averageConfidence%',
+                  label: 'Avg Confidence',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SummaryCard(
+                  value: '$uniqueVarieties',
+                  label: 'Varieties Found',
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -69,26 +111,30 @@ class HistoryScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          ...demoScanResults.map(
-            (scan) => _HistoryTile(
-              variety: scan.variety,
-              confidence: scan.confidence,
-              date: scan.dateLabel,
-              source: scan.source,
-              verified: scan.verified,
+          if (scans.isEmpty)
+            const _EmptyHistory()
+          else
+            ...scans.map(
+              (scan) => _HistoryTile(
+                variety: scan.variety,
+                confidence: scan.confidence,
+                date: scan.dateLabel,
+                source: scan.source,
+                verified: scan.verified,
+              ),
             ),
-          ),
           const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () {},
-            icon: const Icon(Icons.refresh),
-            label: const Text('Load More'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              foregroundColor: AppColors.gold,
-              side: const BorderSide(color: AppColors.border),
+          if (scans.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () {},
+              icon: const Icon(Icons.refresh),
+              label: const Text('Load More'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: AppColors.gold,
+                side: const BorderSide(color: AppColors.border),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -118,6 +164,37 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        children: const [
+          Icon(Icons.history_toggle_off, color: AppColors.gold, size: 38),
+          SizedBox(height: 12),
+          Text(
+            'No saved scans yet',
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Run a demo identification and save the result to see it here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted),
+          ),
         ],
       ),
     );

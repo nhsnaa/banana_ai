@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../data/banana_data.dart';
+import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import 'history_screen.dart';
 import 'library_screen.dart';
@@ -21,13 +23,44 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
+  bool _currentResultSaved = false;
+  final List<ScanResult> _scanHistory = List.of(demoScanResults);
 
   void _handleScanComplete(Uint8List imageBytes, String source) {
     setState(() {
       _selectedImageBytes = imageBytes;
       _selectedSource = source;
+      _currentResultSaved = false;
       _index = 1;
     });
+  }
+
+  void _saveCurrentResult() {
+    if (_currentResultSaved) return;
+
+    final result = ScanResult(
+      variety: demoScanResults.first.variety,
+      confidence: demoScanResults.first.confidence,
+      dateLabel: _formatNow(),
+      source: _selectedSource ?? 'Demo',
+    );
+
+    setState(() {
+      _scanHistory.insert(0, result);
+      _currentResultSaved = true;
+    });
+  }
+
+  void _clearHistory() {
+    setState(() => _scanHistory.clear());
+  }
+
+  String _formatNow() {
+    final now = DateTime.now();
+    final hour = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
+    final minute = now.minute.toString().padLeft(2, '0');
+    final suffix = now.hour >= 12 ? 'PM' : 'AM';
+    return 'Today, $hour:$minute $suffix';
   }
 
   @override
@@ -37,9 +70,15 @@ class _MainShellState extends State<MainShell> {
       ResultScreen(
         imageBytes: _selectedImageBytes,
         source: _selectedSource,
+        result: demoScanResults.first,
+        onSave: _saveCurrentResult,
+        isSaved: _currentResultSaved,
       ),
       const LibraryScreen(),
-      const HistoryScreen(),
+      HistoryScreen(
+        scans: _scanHistory,
+        onClearHistory: _clearHistory,
+      ),
       const SettingsScreen(),
     ];
 
