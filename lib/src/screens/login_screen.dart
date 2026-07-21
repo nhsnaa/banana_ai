@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import 'main_shell.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -136,7 +137,13 @@ class LoginScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 26),
                 TextButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RegisterScreen(),
+                      ),
+                    );
+                  },
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.gold,
                     textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -152,14 +159,14 @@ class LoginScreen extends StatelessWidget {
   }
 }
 
-class _LogoHeader extends StatefulWidget {
-  const _LogoHeader();
+class AuthLogoHeader extends StatefulWidget {
+  const AuthLogoHeader({super.key});
 
   @override
-  State<_LogoHeader> createState() => _LogoHeaderState();
+  State<AuthLogoHeader> createState() => _AuthLogoHeaderState();
 }
 
-class _LogoHeaderState extends State<_LogoHeader>
+class _AuthLogoHeaderState extends State<AuthLogoHeader>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _ringScale;
@@ -284,8 +291,9 @@ class _LogoHeaderState extends State<_LogoHeader>
   }
 }
 
-class _InputField extends StatelessWidget {
-  const _InputField({
+class AuthInputField extends StatelessWidget {
+  const AuthInputField({
+    super.key,
     required this.label,
     required this.icon,
     required this.hint,
@@ -337,6 +345,39 @@ class _InputField extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LogoHeader extends StatelessWidget {
+  const _LogoHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return const AuthLogoHeader();
+  }
+}
+
+class _InputField extends StatelessWidget {
+  const _InputField({
+    required this.label,
+    required this.icon,
+    required this.hint,
+    this.obscure = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final String hint;
+  final bool obscure;
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthInputField(
+      label: label,
+      icon: icon,
+      hint: hint,
+      obscure: obscure,
     );
   }
 }
