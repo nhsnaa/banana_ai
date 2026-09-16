@@ -24,6 +24,7 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
+  ScanResult _currentResult = demoScanResults.first;
   bool _currentResultSaved = false;
   final ScanHistoryStore _historyStore = ScanHistoryStore();
   List<ScanResult> _scanHistory = [];
@@ -44,10 +45,15 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
-  void _handleScanComplete(Uint8List imageBytes, String source) {
+  void _handleScanComplete(
+    Uint8List imageBytes,
+    String source,
+    ScanResult result,
+  ) {
     setState(() {
       _selectedImageBytes = imageBytes;
       _selectedSource = source;
+      _currentResult = result;
       _currentResultSaved = false;
       _index = 1;
     });
@@ -61,10 +67,11 @@ class _MainShellState extends State<MainShell> {
     if (_currentResultSaved) return;
 
     final result = ScanResult(
-      variety: demoScanResults.first.variety,
-      confidence: demoScanResults.first.confidence,
+      variety: _currentResult.variety,
+      confidence: _currentResult.confidence,
       dateLabel: _formatNow(),
       source: _selectedSource ?? 'Demo',
+      verified: _currentResult.verified,
     );
 
     setState(() {
@@ -105,7 +112,7 @@ class _MainShellState extends State<MainShell> {
       ResultScreen(
         imageBytes: _selectedImageBytes,
         source: _selectedSource,
-        result: demoScanResults.first,
+        result: _currentResult,
         onSave: _saveCurrentResult,
         onScanAgain: _scanAnotherImage,
         isSaved: _currentResultSaved,

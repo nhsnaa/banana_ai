@@ -71,7 +71,7 @@ class SettingsScreen extends StatelessWidget {
           const _SettingsTile(
             icon: Icons.model_training,
             title: 'AI Model',
-            subtitle: 'MobileNetV2 dummy prediction now, TFLite later',
+            subtitle: 'On-device TensorFlow Lite banana classifier',
           ),
           const SizedBox(height: 18),
           const Text(
@@ -97,7 +97,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 10),
                 Text(
-                  'This prototype demonstrates the mobile UI flow for banana image scanning, result display, variety information, and scan history. The real MobileNetV2 model can be connected later using TensorFlow Lite.',
+                  'This prototype demonstrates mobile banana image scanning, TensorFlow Lite classification, result display, variety information, and local scan history.',
                   style: TextStyle(color: AppColors.muted, height: 1.45),
                 ),
                 SizedBox(height: 14),

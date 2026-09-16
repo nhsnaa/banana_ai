@@ -21,9 +21,9 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(8),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: Container(
           width: double.infinity,
           margin: margin,
@@ -33,21 +33,20 @@ class AppCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                color.withValues(alpha: 0.24),
-                color.withValues(alpha: 0.14),
+                color.withValues(alpha: 0.42),
+                color.withValues(alpha: 0.26),
               ],
             ),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: AppColors.glassBorder,
-              width: 1.4,
+              color: AppColors.border.withValues(alpha: 0.78),
+              width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.gold.withValues(alpha: 0.12),
-                blurRadius: 22,
-                spreadRadius: 1,
-                offset: const Offset(0, 10),
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
@@ -71,7 +70,7 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+      padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
       child: Row(
         children: [
           Expanded(
@@ -79,8 +78,8 @@ class SectionTitle extends StatelessWidget {
               title,
               style: const TextStyle(
                 color: AppColors.text,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
               ),
             ),
           ),

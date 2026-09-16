@@ -206,9 +206,9 @@ class ResultScreen extends StatelessWidget {
                 const Divider(color: AppColors.border),
                 _InsightRow(
                   icon: Icons.warning_amber,
-                  title: 'Prototype result',
+                  title: 'Model guidance',
                   text:
-                      'This screen uses demo inference until the trained MobileNetV2 model is connected.',
+                      'The result comes from the on-device TensorFlow Lite classifier and should be reviewed when confidence is low.',
                   color: AppColors.gold,
                 ),
               ],

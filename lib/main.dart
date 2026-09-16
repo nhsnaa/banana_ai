@@ -21,11 +21,26 @@ class BananaIdApp extends StatelessWidget {
         scaffoldBackgroundColor: AppColors.background,
         canvasColor: AppColors.background,
         cardColor: AppColors.card.withValues(alpha: 0.27),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w900),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        ),
         navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: AppColors.card.withValues(alpha: 0.30),
-          indicatorColor: AppColors.gold.withValues(alpha: 0.22),
+          backgroundColor: Colors.transparent,
+          indicatorColor: AppColors.gold.withValues(alpha: 0.18),
           labelTextStyle: WidgetStateProperty.all(
-            const TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
+            const TextStyle(
+              color: AppColors.text,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
         colorScheme: ColorScheme.fromSeed(

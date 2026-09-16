@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/banana_data.dart';
+import '../models/banana_variety.dart';
+import '../services/banana_classifier.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import '../widgets/banana_art.dart';
@@ -11,7 +13,11 @@ import '../widgets/banana_art.dart';
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key, required this.onScanComplete});
 
-  final void Function(Uint8List imageBytes, String source) onScanComplete;
+  final void Function(
+    Uint8List imageBytes,
+    String source,
+    ScanResult result,
+  ) onScanComplete;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -19,9 +25,16 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   final ImagePicker _picker = ImagePicker();
+  final BananaClassifier _classifier = BananaClassifier();
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   bool _isAnalyzing = false;
+
+  @override
+  void dispose() {
+    _classifier.close();
+    super.dispose();
+  }
 
   Future<void> _selectImage(ImageSource source, String label) async {
     if (_isAnalyzing) return;
@@ -63,11 +76,36 @@ class _ScanScreenState extends State<ScanScreen> {
     }
 
     setState(() => _isAnalyzing = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1400));
-    if (!mounted) return;
+    try {
+      final prediction = await _classifier.classify(_selectedImageBytes!);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (!mounted) return;
 
-    setState(() => _isAnalyzing = false);
-    widget.onScanComplete(_selectedImageBytes!, _selectedSource ?? 'Camera');
+      final result = ScanResult(
+        variety: prediction.variety,
+        confidence: prediction.confidence,
+        dateLabel: 'Just now',
+        source: _selectedSource ?? 'Camera',
+        verified: prediction.confidence >= 80,
+      );
+
+      setState(() => _isAnalyzing = false);
+      widget.onScanComplete(
+        _selectedImageBytes!,
+        _selectedSource ?? 'Camera',
+        result,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isAnalyzing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Model prediction failed: $error'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
   }
 
   @override
@@ -237,7 +275,7 @@ class _ScanScreenState extends State<ScanScreen> {
                     ),
                   )
                 : const Icon(Icons.auto_awesome),
-            label: Text(_isAnalyzing ? 'Analyzing Image' : 'Run Demo Identification'),
+            label: Text(_isAnalyzing ? 'Analyzing Image' : 'Identify Banana'),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.background,
@@ -400,8 +438,8 @@ class _ScanStats extends StatelessWidget {
         Expanded(
           child: _MiniStat(
             icon: Icons.offline_bolt,
-            value: 'TFLite',
-            label: 'Demo Mode',
+            value: '83.12%',
+            label: 'Test Acc.',
             color: AppColors.freshGreen,
           ),
         ),
