@@ -77,7 +77,7 @@ class _ScanScreenState extends State<ScanScreen> {
     setState(() => _isAnalyzing = true);
     try {
       final prediction = await _classifier.classify(_selectedImageBytes!);
-      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await Future<void>.delayed(const Duration(milliseconds: 900));
       if (!mounted) return;
 
       final result = ScanResult(
@@ -95,16 +95,69 @@ class _ScanScreenState extends State<ScanScreen> {
         result,
       );
     } catch (error) {
+      debugPrint('Banana classifier error: $error');
       if (!mounted) return;
       setState(() => _isAnalyzing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Model prediction failed: $error'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      await _showPredictionError();
     }
+  }
+
+  Future<void> _showPredictionError() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.card,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          title: const Row(
+            children: [
+              Icon(Icons.image_not_supported_outlined, color: AppColors.gold),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Could not analyze image',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: const Text(
+            'Try a clear photo with the banana visible, well lit, and filling most of the frame.',
+            style: TextStyle(color: AppColors.muted, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                final useCamera = _selectedSource == 'Camera';
+                Navigator.of(dialogContext).pop();
+                _selectImage(
+                  useCamera ? ImageSource.camera : ImageSource.gallery,
+                  useCamera ? 'Camera' : 'Gallery',
+                );
+              },
+              child: const Text('Choose Another'),
+            ),
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _identifyBanana();
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try Again'),
+              style: FilledButton.styleFrom(
+                foregroundColor: AppColors.background,
+                backgroundColor: AppColors.gold,
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -135,7 +188,6 @@ class _ScanScreenState extends State<ScanScreen> {
                           label: 'Select an image to begin',
                         ),
                 ),
-                if (_isAnalyzing) const Positioned.fill(child: _AnalysisOverlay()),
                 Positioned.fill(
                   child: Container(
                     decoration: BoxDecoration(
@@ -224,6 +276,8 @@ class _ScanScreenState extends State<ScanScreen> {
                     color: AppColors.blue,
                   ),
                 ),
+                if (_isAnalyzing)
+                  const Positioned.fill(child: _AnalysisOverlay()),
               ],
             ),
           ),
@@ -496,44 +550,84 @@ class _AnalysisOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.48),
+        color: AppColors.background.withValues(alpha: 0.82),
       ),
       child: Center(
         child: Container(
-          width: 190,
-          padding: const EdgeInsets.all(16),
+          width: 220,
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.background.withValues(alpha: 0.78),
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.glassBorder),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 34,
-                height: 34,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: AppColors.gold,
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.gold.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    color: AppColors.gold,
+                  ),
                 ),
               ),
-              SizedBox(height: 12),
-              Text(
+              const SizedBox(height: 14),
+              const Text(
                 'Analyzing image',
                 style: TextStyle(
                   color: AppColors.text,
+                  fontSize: 16,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              SizedBox(height: 4),
-              Text(
+              const SizedBox(height: 5),
+              const Text(
                 'Checking colour, shape, and texture',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.muted,
                   fontSize: 12,
                 ),
+              ),
+              const SizedBox(height: 16),
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.12, end: 0.88),
+                duration: const Duration(milliseconds: 850),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, _) {
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: value,
+                      minHeight: 6,
+                      backgroundColor: AppColors.background,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.freshGreen,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 9),
+              const Text(
+                'Running MobileNetV2 on this device',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.mint, fontSize: 11),
               ),
             ],
           ),

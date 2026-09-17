@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
 
@@ -56,6 +57,12 @@ class BananaClassifier {
     _interpreter!.run(input, output);
 
     final scores = output.first;
+    debugPrint(
+      'Banana model scores: ${List.generate(
+        _modelLabels.length,
+        (index) => '${_modelLabels[index]} ${(scores[index] * 100).toStringAsFixed(1)}%',
+      ).join(' | ')}',
+    );
     final bestIndex = _bestScoreIndex(scores);
     final label = _modelLabels[bestIndex];
     final variety = _varietyForLabel(label);

@@ -23,6 +23,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  int _scanSession = 0;
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   ScanResult? _currentResult;
@@ -61,7 +62,25 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _scanAnotherImage() {
-    setState(() => _index = 0);
+    setState(() {
+      _scanSession++;
+      _index = 0;
+    });
+  }
+
+  void _selectDestination(int value) {
+    if (value == 1 && _currentResult == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Scan a banana image first to view a result.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.cardAlt,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _index = value);
   }
 
   Future<void> _saveCurrentResult() async {
@@ -121,7 +140,10 @@ class _MainShellState extends State<MainShell> {
     }
 
     final screens = [
-      ScanScreen(onScanComplete: _handleScanComplete),
+      ScanScreen(
+        key: ValueKey(_scanSession),
+        onScanComplete: _handleScanComplete,
+      ),
       ResultScreen(
         imageBytes: _selectedImageBytes,
         source: _selectedSource,
@@ -139,7 +161,10 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      body: screens[_index],
+      body: IndexedStack(
+        index: _index,
+        children: screens,
+      ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
         child: ClipRRect(
@@ -154,7 +179,7 @@ class _MainShellState extends State<MainShell> {
               ),
               child: NavigationBar(
                 selectedIndex: _index,
-                onDestinationSelected: (value) => setState(() => _index = value),
+                onDestinationSelected: _selectDestination,
                 backgroundColor: Colors.transparent,
                 surfaceTintColor: AppColors.background,
                 indicatorColor: AppColors.gold.withValues(alpha: 0.22),
@@ -174,5 +199,3 @@ class _MainShellState extends State<MainShell> {
     );
   }
 }
-
-/** flutter run -d A6UOEYIZ8PH6INON **/ 

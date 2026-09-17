@@ -69,7 +69,11 @@ class ResultScreen extends StatelessWidget {
               ),
             ),
           ),
-          _ResultSummary(result: result, source: source ?? 'Scan'),
+          _ResultSummary(
+            result: result,
+            source: source ?? 'Scan',
+            needsReview: needsReview,
+          ),
           if (needsReview) ...[
             const SectionTitle(title: 'Review Recommended'),
             const _LowConfidenceNotice(),
@@ -131,7 +135,13 @@ class ResultScreen extends StatelessWidget {
               );
             },
             icon: Icon(isSaved ? Icons.check_circle : Icons.save),
-            label: Text(isSaved ? 'Saved to History' : 'Save to History'),
+            label: Text(
+              isSaved
+                  ? 'Saved to History'
+                  : needsReview
+                      ? 'Save Possible Match'
+                      : 'Save to History',
+            ),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.background,
@@ -508,10 +518,12 @@ class _ResultSummary extends StatelessWidget {
   const _ResultSummary({
     required this.result,
     required this.source,
+    required this.needsReview,
   });
 
   final ScanResult result;
   final String source;
+  final bool needsReview;
 
   @override
   Widget build(BuildContext context) {
@@ -540,20 +552,26 @@ class _ResultSummary extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Predicted Variety',
+                    Text(
+                      needsReview
+                          ? 'Unable to identify confidently'
+                          : 'Identified variety',
                       style: TextStyle(
-                        color: AppColors.muted,
+                        color: needsReview ? AppColors.gold : AppColors.muted,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      result.variety.name,
+                      needsReview
+                          ? 'Possible match: ${result.variety.name}'
+                          : result.variety.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.text,
-                        fontSize: 20,
+                        fontSize: 19,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -583,17 +601,17 @@ class _ResultSummary extends StatelessWidget {
                 color: AppColors.gold,
               ),
               _Pill(
-                icon: result.confidence >= 80
-                    ? Icons.verified
-                    : result.verified
-                        ? Icons.info
-                        : Icons.warning_amber,
-                label: result.confidence >= 80
-                    ? 'Strong match'
-                    : result.verified
-                        ? 'Moderate confidence'
-                        : 'Review suggested',
-                color: result.verified ? AppColors.freshGreen : AppColors.gold,
+                icon: needsReview
+                    ? Icons.warning_amber
+                    : result.confidence >= 80
+                        ? Icons.verified
+                        : Icons.info_outline,
+                label: needsReview
+                    ? 'Possible match only'
+                    : result.confidence >= 80
+                        ? 'Strong match'
+                        : 'Moderate confidence',
+                color: needsReview ? AppColors.gold : AppColors.freshGreen,
               ),
             ],
           ),
@@ -617,7 +635,7 @@ class _LowConfidenceNotice extends StatelessWidget {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'The prediction is uncertain. Use a clear, well-lit photo with the banana filling most of the frame, then scan again.',
+              'This image could not be identified confidently. The variety below is only a possible match. Use a clear, well-lit photo with the banana filling most of the frame, then scan again.',
               style: TextStyle(color: AppColors.text, height: 1.4),
             ),
           ),
