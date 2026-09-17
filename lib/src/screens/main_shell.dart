@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
+import '../services/app_preferences_store.dart';
 import '../services/scan_history_store.dart';
 import 'history_screen.dart';
 import 'library_screen.dart';
@@ -29,13 +30,16 @@ class _MainShellState extends State<MainShell> {
   ScanResult? _currentResult;
   bool _currentResultSaved = false;
   final ScanHistoryStore _historyStore = ScanHistoryStore();
+  final AppPreferencesStore _preferencesStore = AppPreferencesStore();
   List<ScanResult> _scanHistory = [];
+  AppPreferences _preferences = AppPreferences.defaults;
   bool _isLoadingHistory = true;
 
   @override
   void initState() {
     super.initState();
     _loadHistory();
+    _loadPreferences();
   }
 
   Future<void> _loadHistory() async {
@@ -45,6 +49,17 @@ class _MainShellState extends State<MainShell> {
       _scanHistory = scans;
       _isLoadingHistory = false;
     });
+  }
+
+  Future<void> _loadPreferences() async {
+    final preferences = await _preferencesStore.load();
+    if (!mounted) return;
+    setState(() => _preferences = preferences);
+  }
+
+  Future<void> _updatePreferences(AppPreferences value) async {
+    setState(() => _preferences = value);
+    await _preferencesStore.save(value);
   }
 
   void _handleScanComplete(
@@ -143,6 +158,7 @@ class _MainShellState extends State<MainShell> {
       ScanScreen(
         key: ValueKey(_scanSession),
         onScanComplete: _handleScanComplete,
+        showImageTips: _preferences.showScanTips,
       ),
       ResultScreen(
         imageBytes: _selectedImageBytes,
@@ -157,7 +173,10 @@ class _MainShellState extends State<MainShell> {
         scans: _scanHistory,
         onClearHistory: _clearHistory,
       ),
-      const SettingsScreen(),
+      SettingsScreen(
+        preferences: _preferences,
+        onPreferencesChanged: _updatePreferences,
+      ),
     ];
 
     return Scaffold(

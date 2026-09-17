@@ -10,13 +10,18 @@ import '../widgets/app_card.dart';
 import '../widgets/banana_art.dart';
 
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key, required this.onScanComplete});
+  const ScanScreen({
+    super.key,
+    required this.onScanComplete,
+    required this.showImageTips,
+  });
 
   final void Function(
     Uint8List imageBytes,
     String source,
     ScanResult result,
   ) onScanComplete;
+  final bool showImageTips;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -336,32 +341,34 @@ class _ScanScreenState extends State<ScanScreen> {
               textStyle: const TextStyle(fontWeight: FontWeight.w900),
             ),
           ),
-          const SectionTitle(title: 'Image Quality Tips', action: 'See all'),
-          SizedBox(
-            height: 132,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: const [
-                _TipCard(
-                  icon: Icons.wb_sunny,
-                  title: 'Good Lighting',
-                  text: 'Natural light works best.',
-                ),
-                SizedBox(width: 10),
-                _TipCard(
-                  icon: Icons.center_focus_strong,
-                  title: 'Close-Up Shot',
-                  text: 'Fill the frame with banana.',
-                ),
-                SizedBox(width: 10),
-                _TipCard(
-                  icon: Icons.cleaning_services,
-                  title: 'Plain Background',
-                  text: 'Avoid clutter behind fruit.',
-                ),
-              ],
+          if (widget.showImageTips) ...[
+            const SectionTitle(title: 'Image Quality Tips'),
+            SizedBox(
+              height: 132,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: const [
+                  _TipCard(
+                    icon: Icons.wb_sunny,
+                    title: 'Good Lighting',
+                    text: 'Natural light works best.',
+                  ),
+                  SizedBox(width: 10),
+                  _TipCard(
+                    icon: Icons.center_focus_strong,
+                    title: 'Close-Up Shot',
+                    text: 'Fill the frame with banana.',
+                  ),
+                  SizedBox(width: 10),
+                  _TipCard(
+                    icon: Icons.cleaning_services,
+                    title: 'Plain Background',
+                    text: 'Avoid clutter behind fruit.',
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
