@@ -50,6 +50,7 @@ class ScanHistoryStore {
       'dateLabel': scan.dateLabel,
       'source': scan.source,
       'verified': scan.verified,
+      'imageThumbnailBase64': scan.imageThumbnailBase64,
     });
   }
 
@@ -68,6 +69,7 @@ class ScanHistoryStore {
         dateLabel: decoded['dateLabel'] as String? ?? 'Unknown date',
         source: decoded['source'] as String? ?? 'Unknown source',
         verified: decoded['verified'] as bool? ?? true,
+        imageThumbnailBase64: decoded['imageThumbnailBase64'] as String?,
       );
     } catch (_) {
       return null;

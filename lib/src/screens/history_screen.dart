@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../models/banana_variety.dart';
@@ -161,6 +164,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   date: scan.dateLabel,
                   source: scan.source,
                   verified: scan.verified,
+                  imageThumbnailBase64: scan.imageThumbnailBase64,
                 ),
               ),
           ],
@@ -268,6 +272,7 @@ class _HistoryTile extends StatelessWidget {
     required this.date,
     required this.source,
     required this.verified,
+    this.imageThumbnailBase64,
   });
 
   final BananaVariety variety;
@@ -275,10 +280,12 @@ class _HistoryTile extends StatelessWidget {
   final String date;
   final String source;
   final bool verified;
+  final String? imageThumbnailBase64;
 
   @override
   Widget build(BuildContext context) {
     final statusColor = verified ? AppColors.freshGreen : AppColors.gold;
+    final thumbnailBytes = _decodeThumbnail(imageThumbnailBase64);
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       child: Column(
@@ -292,7 +299,10 @@ class _HistoryTile extends StatelessWidget {
                   color: variety.color.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(Icons.spa, color: variety.color, size: 36),
+                clipBehavior: Clip.antiAlias,
+                child: thumbnailBytes == null
+                    ? Icon(Icons.spa, color: variety.color, size: 36)
+                    : Image.memory(thumbnailBytes, fit: BoxFit.cover),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -331,13 +341,13 @@ class _HistoryTile extends StatelessWidget {
           Row(
             children: [
               Icon(
-                verified ? Icons.verified : Icons.info,
+                verified ? Icons.check_circle : Icons.warning_amber,
                 color: statusColor,
                 size: 16,
               ),
               const SizedBox(width: 5),
               Text(
-                verified ? 'Verified' : 'Unverified',
+                verified ? 'Confidence okay' : 'Review suggested',
                 style: TextStyle(color: statusColor, fontWeight: FontWeight.w800),
               ),
               const SizedBox(width: 12),
@@ -351,5 +361,14 @@ class _HistoryTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Uint8List? _decodeThumbnail(String? value) {
+    if (value == null || value.isEmpty) return null;
+    try {
+      return base64Decode(value);
+    } catch (_) {
+      return null;
+    }
   }
 }

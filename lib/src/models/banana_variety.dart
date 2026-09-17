@@ -37,6 +37,7 @@ class ScanResult {
     required this.dateLabel,
     required this.source,
     this.verified = true,
+    this.imageThumbnailBase64,
   });
 
   final BananaVariety variety;
@@ -44,4 +45,5 @@ class ScanResult {
   final String dateLabel;
   final String source;
   final bool verified;
+  final String? imageThumbnailBase64;
 }

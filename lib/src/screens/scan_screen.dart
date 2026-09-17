@@ -85,7 +85,7 @@ class _ScanScreenState extends State<ScanScreen> {
         confidence: prediction.confidence,
         dateLabel: 'Just now',
         source: _selectedSource ?? 'Camera',
-        verified: prediction.confidence >= 80,
+        verified: prediction.confidence >= 70,
       );
 
       setState(() => _isAnalyzing = false);

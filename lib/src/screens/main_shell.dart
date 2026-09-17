@@ -1,9 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 
-import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../services/scan_history_store.dart';
@@ -73,6 +74,7 @@ class _MainShellState extends State<MainShell> {
       dateLabel: _formatNow(),
       source: _selectedSource ?? 'Scan',
       verified: currentResult.verified,
+      imageThumbnailBase64: _createThumbnail(_selectedImageBytes),
     );
 
     setState(() {
@@ -80,6 +82,16 @@ class _MainShellState extends State<MainShell> {
       _currentResultSaved = true;
     });
     await _historyStore.save(_scanHistory);
+  }
+
+  String? _createThumbnail(Uint8List? imageBytes) {
+    if (imageBytes == null) return null;
+
+    final image = img.decodeImage(imageBytes);
+    if (image == null) return null;
+
+    final thumbnail = img.copyResize(image, width: 240);
+    return base64Encode(img.encodeJpg(thumbnail, quality: 72));
   }
 
   Future<void> _clearHistory() async {

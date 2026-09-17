@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
@@ -38,28 +37,8 @@ class ResultScreen extends StatelessWidget {
     final subtitle = source != null
         ? 'Identification from $source image'
         : 'AI analysis complete';
-    final alternatives = bananaVarieties
-        .where((variety) => variety.name != result.variety.name)
-        .take(2)
-        .toList();
-    final secondaryConfidence = (100 - result.confidence - 1).clamp(1, 12).toInt();
-    final topMatches = <({String name, int value, Color color})>[
-      (
-        name: result.variety.name,
-        value: result.confidence,
-        color: AppColors.freshGreen,
-      ),
-      (
-        name: alternatives.first.name,
-        value: secondaryConfidence,
-        color: AppColors.gold,
-      ),
-      (
-        name: 'Others',
-        value: 1,
-        color: AppColors.muted,
-      ),
-    ];
+    final needsReview = result.confidence < 70;
+    final confidenceColor = needsReview ? AppColors.gold : AppColors.freshGreen;
 
     return SafeArea(
       child: ListView(
@@ -106,8 +85,8 @@ class ResultScreen extends StatelessWidget {
                   left: 14,
                   child: _Pill(
                     icon: Icons.check_circle,
-                    label: source != null ? 'AI Identified' : 'AI Identified',
-                    color: AppColors.freshGreen,
+                    label: needsReview ? 'Review Result' : 'AI Identified',
+                    color: confidenceColor,
                   ),
                 ),
                 Positioned(
@@ -118,7 +97,7 @@ class ResultScreen extends StatelessWidget {
                     height: 78,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.gold, width: 6),
+                      border: Border.all(color: confidenceColor, width: 6),
                       color: Colors.black.withValues(alpha: 0.28),
                     ),
                     child: Center(
@@ -148,21 +127,27 @@ class ResultScreen extends StatelessWidget {
             ),
           ),
           _ResultSummary(result: result, source: source ?? 'Scan'),
-          const SectionTitle(title: 'Confidence Score', action: 'Top Matches'),
+          if (needsReview) ...[
+            const SectionTitle(title: 'Review Recommended'),
+            const _LowConfidenceNotice(),
+          ],
+          const SectionTitle(title: 'Prediction Confidence'),
           AppCard(
             child: Column(
-              children: topMatches
-                  .map(
-                    (match) => Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: _ConfidenceRow(
-                        name: match.name,
-                        value: match.value,
-                        color: match.color,
-                      ),
-                    ),
-                  )
-                  .toList(),
+              children: [
+                _ConfidenceRow(
+                  name: result.variety.name,
+                  value: result.confidence,
+                  color: confidenceColor,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  needsReview
+                      ? 'This score is below 70%. Try another clear photo before relying on the result.'
+                      : 'The model found a sufficiently strong visual match for this prediction.',
+                  style: const TextStyle(color: AppColors.muted, height: 1.4),
+                ),
+              ],
             ),
           ),
           const SectionTitle(title: 'Trait Analysis'),
@@ -451,11 +436,43 @@ class _ResultSummary extends StatelessWidget {
                 color: AppColors.gold,
               ),
               _Pill(
-                icon: result.verified ? Icons.verified : Icons.info,
-                label: result.verified ? 'High confidence' : 'Review suggested',
+                icon: result.confidence >= 80
+                    ? Icons.verified
+                    : result.verified
+                        ? Icons.info
+                        : Icons.warning_amber,
+                label: result.confidence >= 80
+                    ? 'Strong match'
+                    : result.verified
+                        ? 'Moderate confidence'
+                        : 'Review suggested',
                 color: result.verified ? AppColors.freshGreen : AppColors.gold,
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LowConfidenceNotice extends StatelessWidget {
+  const _LowConfidenceNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      color: AppColors.cardAlt,
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_rounded, color: AppColors.gold, size: 24),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'The prediction is uncertain. Use a clear, well-lit photo with the banana filling most of the frame, then scan again.',
+              style: TextStyle(color: AppColors.text, height: 1.4),
+            ),
           ),
         ],
       ),
