@@ -4,9 +4,59 @@ import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import 'main_shell.dart';
 import 'register_screen.dart';
+import '../services/auth_service.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _authService = AuthService();
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _signIn() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final user = await _authService.signIn(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => MainShell(currentUser: user)),
+      );
+    } on AuthException catch (error) {
+      _showMessage(error.message, isError: true);
+    } catch (_) {
+      _showMessage('Unable to sign in right now. Please try again.', isError: true);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isError ? AppColors.danger : AppColors.cardAlt,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,17 +123,19 @@ class LoginScreen extends StatelessWidget {
                         style: TextStyle(color: AppColors.muted),
                       ),
                       const SizedBox(height: 26),
-                      const _InputField(
+                      _InputField(
                         label: 'Email address',
                         icon: Icons.mail_outline,
                         hint: 'you@example.com',
+                        controller: _emailController,
                       ),
                       const SizedBox(height: 16),
-                      const _InputField(
+                      _InputField(
                         label: 'Password',
                         icon: Icons.lock_outline,
                         hint: 'Enter your password',
                         obscure: true,
+                        controller: _passwordController,
                       ),
                       Align(
                         alignment: Alignment.centerRight,
@@ -101,15 +153,18 @@ class LoginScreen extends StatelessWidget {
                         width: double.infinity,
                         height: 56,
                         child: FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const MainShell(),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.login),
-                          label: const Text('Sign In'),
+                          onPressed: _isSubmitting ? null : _signIn,
+                          icon: _isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AppColors.background,
+                                  ),
+                                )
+                              : const Icon(Icons.login),
+                          label: Text(_isSubmitting ? 'Signing In' : 'Sign In'),
                           style: FilledButton.styleFrom(
                             foregroundColor: AppColors.background,
                             backgroundColor: AppColors.gold.withValues(alpha: 0.95),
@@ -122,7 +177,9 @@ class LoginScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
                       OutlinedButton.icon(
-                        onPressed: () {},
+                        onPressed: () => _showMessage(
+                          'Biometric login will be available in a future update.',
+                        ),
                         icon: const Icon(Icons.fingerprint),
                         label: const Text('Use Biometric Login'),
                         style: OutlinedButton.styleFrom(
@@ -297,12 +354,14 @@ class AuthInputField extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.hint,
+    this.controller,
     this.obscure = false,
   });
 
   final String label;
   final IconData icon;
   final String hint;
+  final TextEditingController? controller;
   final bool obscure;
 
   @override
@@ -320,7 +379,13 @@ class AuthInputField extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         TextField(
+          controller: controller,
           obscureText: obscure,
+          keyboardType: label.toLowerCase().contains('email')
+              ? TextInputType.emailAddress
+              : TextInputType.text,
+          autocorrect: !obscure,
+          enableSuggestions: !obscure,
           style: const TextStyle(color: AppColors.text),
           decoration: InputDecoration(
             hintText: hint,
@@ -363,12 +428,14 @@ class _InputField extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.hint,
+    required this.controller,
     this.obscure = false,
   });
 
   final String label;
   final IconData icon;
   final String hint;
+  final TextEditingController controller;
   final bool obscure;
 
   @override
@@ -377,6 +444,7 @@ class _InputField extends StatelessWidget {
       label: label,
       icon: icon,
       hint: hint,
+      controller: controller,
       obscure: obscure,
     );
   }

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'src/models/app_user.dart';
+import 'src/screens/main_shell.dart';
 import 'src/screens/login_screen.dart';
+import 'src/services/auth_service.dart';
 import 'src/theme/app_colors.dart';
 
 void main() {
@@ -60,7 +63,35 @@ class BananaIdApp extends StatelessWidget {
           child: child!,
         );
       },
-      home: const LoginScreen(),
+      home: const _AuthenticationGate(),
+    );
+  }
+}
+
+class _AuthenticationGate extends StatefulWidget {
+  const _AuthenticationGate();
+
+  @override
+  State<_AuthenticationGate> createState() => _AuthenticationGateState();
+}
+
+class _AuthenticationGateState extends State<_AuthenticationGate> {
+  final AuthService _authService = AuthService();
+  late final Future<AppUser?> _userFuture = _authService.currentUser();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppUser?>(
+      future: _userFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final user = snapshot.data;
+        return user == null ? const LoginScreen() : MainShell(currentUser: user);
+      },
     );
   }
 }

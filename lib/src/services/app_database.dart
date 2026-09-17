@@ -1,0 +1,130 @@
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../data/banana_data.dart';
+
+class AppDatabase {
+  AppDatabase._();
+
+  static final AppDatabase instance = AppDatabase._();
+  static const _databaseName = 'banana_id.db';
+  static const _databaseVersion = 1;
+
+  Database? _database;
+
+  Future<Database> get database async {
+    final database = _database;
+    if (database != null) return database;
+
+    final databasePath = await getDatabasesPath();
+    final path = join(databasePath, _databaseName);
+    final openedDatabase = await openDatabase(
+      path,
+      version: _databaseVersion,
+      onConfigure: (database) async {
+        await database.execute('PRAGMA foreign_keys = ON');
+      },
+      onCreate: _createSchema,
+    );
+    await _seedBananaVarieties(openedDatabase);
+    _database = openedDatabase;
+    return openedDatabase;
+  }
+
+  Future<void> _seedBananaVarieties(Database database) async {
+    final batch = database.batch();
+    for (final variety in bananaVarieties) {
+      batch.insert(
+        'banana_varieties',
+        {
+          'name_english': variety.name.replaceFirst('Pisang ', ''),
+          'name_malay': variety.name,
+          'description': variety.description,
+          'characteristics': variety.texture,
+          'taste_profile': variety.flavour,
+          'common_uses': variety.commonUses.join(', '),
+          'image_url': null,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> _createSchema(Database database, int version) async {
+    await database.execute('''
+      CREATE TABLE users (
+        user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    await database.execute('''
+      CREATE TABLE banana_varieties (
+        variety_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name_english TEXT NOT NULL,
+        name_malay TEXT NOT NULL UNIQUE,
+        description TEXT,
+        characteristics TEXT,
+        taste_profile TEXT,
+        common_uses TEXT,
+        image_url TEXT
+      )
+    ''');
+
+    await database.execute('''
+      CREATE TABLE scans (
+        scan_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        image_path TEXT,
+        image_thumbnail TEXT,
+        scan_type TEXT NOT NULL CHECK (scan_type IN ('Camera', 'Gallery')),
+        scanned_date TEXT NOT NULL,
+        location TEXT,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+      )
+    ''');
+
+    await database.execute('''
+      CREATE TABLE scan_results (
+        result_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        scan_id INTEGER NOT NULL,
+        variety_id INTEGER NOT NULL,
+        confidence_score INTEGER NOT NULL CHECK (confidence_score BETWEEN 0 AND 100),
+        is_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (is_confirmed IN (0, 1)),
+        FOREIGN KEY (scan_id) REFERENCES scans(scan_id) ON DELETE CASCADE,
+        FOREIGN KEY (variety_id) REFERENCES banana_varieties(variety_id)
+      )
+    ''');
+
+    await database.execute('''
+      CREATE TABLE feedback (
+        feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        ease_of_use_rating INTEGER NOT NULL CHECK (ease_of_use_rating BETWEEN 1 AND 5),
+        accuracy_rating INTEGER NOT NULL CHECK (accuracy_rating BETWEEN 1 AND 5),
+        usefulness_rating INTEGER NOT NULL CHECK (usefulness_rating BETWEEN 1 AND 5),
+        satisfaction_rating INTEGER NOT NULL CHECK (satisfaction_rating BETWEEN 1 AND 5),
+        comment TEXT,
+        submitted_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+      )
+    ''');
+
+    await database.execute('''
+      CREATE TABLE model_performance (
+        metric_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        variety_id INTEGER NOT NULL,
+        accuracy REAL NOT NULL,
+        precision_score REAL NOT NULL,
+        recall REAL NOT NULL,
+        f1_score REAL NOT NULL,
+        recorded_at TEXT NOT NULL,
+        FOREIGN KEY (variety_id) REFERENCES banana_varieties(variety_id)
+      )
+    ''');
+  }
+}

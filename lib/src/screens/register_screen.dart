@@ -4,9 +4,69 @@ import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import 'login_screen.dart';
 import 'main_shell.dart';
+import '../services/auth_service.dart';
 
-class RegisterScreen extends StatelessWidget {
+class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  final _authService = AuthService();
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createAccount() async {
+    if (_isSubmitting) return;
+    if (_passwordController.text != _confirmPasswordController.text) {
+      _showMessage('Passwords do not match.', isError: true);
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final user = await _authService.register(
+        name: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => MainShell(currentUser: user)),
+      );
+    } on AuthException catch (error) {
+      _showMessage(error.message, isError: true);
+    } catch (_) {
+      _showMessage('Unable to create an account right now. Please try again.', isError: true);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isError ? AppColors.danger : AppColors.cardAlt,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,45 +142,52 @@ class RegisterScreen extends StatelessWidget {
                         style: TextStyle(color: AppColors.muted),
                       ),
                       const SizedBox(height: 26),
-                      const AuthInputField(
+                      AuthInputField(
                         label: 'Full name',
                         icon: Icons.person_outline,
                         hint: 'Enter your name',
+                        controller: _nameController,
                       ),
                       const SizedBox(height: 16),
-                      const AuthInputField(
+                      AuthInputField(
                         label: 'Email address',
                         icon: Icons.mail_outline,
                         hint: 'you@example.com',
+                        controller: _emailController,
                       ),
                       const SizedBox(height: 16),
-                      const AuthInputField(
+                      AuthInputField(
                         label: 'Password',
                         icon: Icons.lock_outline,
                         hint: 'Create a password',
                         obscure: true,
+                        controller: _passwordController,
                       ),
                       const SizedBox(height: 16),
-                      const AuthInputField(
+                      AuthInputField(
                         label: 'Confirm password',
                         icon: Icons.verified_user_outlined,
                         hint: 'Re-enter password',
                         obscure: true,
+                        controller: _confirmPasswordController,
                       ),
                       const SizedBox(height: 22),
                       SizedBox(
                         width: double.infinity,
                         height: 56,
                         child: FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const MainShell(),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.person_add_alt_1),
-                          label: const Text('Create Account'),
+                          onPressed: _isSubmitting ? null : _createAccount,
+                          icon: _isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AppColors.background,
+                                  ),
+                                )
+                              : const Icon(Icons.person_add_alt_1),
+                          label: Text(_isSubmitting ? 'Creating Account' : 'Create Account'),
                           style: FilledButton.styleFrom(
                             foregroundColor: AppColors.background,
                             backgroundColor: AppColors.gold.withValues(alpha: 0.95),

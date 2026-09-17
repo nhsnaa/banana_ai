@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
+import '../models/app_user.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../services/app_preferences_store.dart';
@@ -16,7 +17,9 @@ import 'scan_screen.dart';
 import 'settings_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, required this.currentUser});
+
+  final AppUser currentUser;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -25,6 +28,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
   int _scanSession = 0;
+  late AppUser _currentUser;
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   ScanResult? _currentResult;
@@ -38,12 +42,17 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    _currentUser = widget.currentUser;
     _loadHistory();
     _loadPreferences();
   }
 
+  void _updateCurrentUser(AppUser user) {
+    setState(() => _currentUser = user);
+  }
+
   Future<void> _loadHistory() async {
-    final scans = await _historyStore.load();
+    final scans = await _historyStore.load(userId: _currentUser.id);
     if (!mounted) return;
     setState(() {
       _scanHistory = scans;
@@ -58,22 +67,55 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _updatePreferences(AppPreferences value) async {
-    setState(() => _preferences = value);
     await _preferencesStore.save(value);
+    if (!mounted) return;
+    setState(() => _preferences = value);
   }
 
-  void _handleScanComplete(
+  Future<void> _handleScanComplete(
     Uint8List imageBytes,
     String source,
     ScanResult result,
   ) {
+    final scannedAt = DateTime.now();
+    final savedResult = ScanResult(
+      variety: result.variety,
+      confidence: result.confidence,
+      dateLabel: _formatNow(scannedAt),
+      source: source,
+      verified: result.verified,
+      imageThumbnailBase64: _createThumbnail(imageBytes),
+    );
+
     setState(() {
       _selectedImageBytes = imageBytes;
       _selectedSource = source;
-      _currentResult = result;
+      _currentResult = savedResult;
       _currentResultSaved = false;
       _index = 1;
     });
+
+    try {
+      await _historyStore.save(
+        userId: _currentUser.id,
+        scan: savedResult,
+        scannedAt: scannedAt,
+      );
+      if (!mounted) return;
+      setState(() {
+        _scanHistory.insert(0, savedResult);
+        _currentResultSaved = true;
+      });
+    } catch (error) {
+      debugPrint('Unable to save scan history: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Result found, but it could not be saved to History.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _scanAnotherImage() {
@@ -102,10 +144,11 @@ class _MainShellState extends State<MainShell> {
     final currentResult = _currentResult;
     if (_currentResultSaved || currentResult == null) return;
 
+    final scannedAt = DateTime.now();
     final result = ScanResult(
       variety: currentResult.variety,
       confidence: currentResult.confidence,
-      dateLabel: _formatNow(),
+      dateLabel: _formatNow(scannedAt),
       source: _selectedSource ?? 'Scan',
       verified: currentResult.verified,
       imageThumbnailBase64: _createThumbnail(_selectedImageBytes),
@@ -115,7 +158,11 @@ class _MainShellState extends State<MainShell> {
       _scanHistory.insert(0, result);
       _currentResultSaved = true;
     });
-    await _historyStore.save(_scanHistory);
+    await _historyStore.save(
+      userId: _currentUser.id,
+      scan: result,
+      scannedAt: scannedAt,
+    );
   }
 
   String? _createThumbnail(Uint8List? imageBytes) {
@@ -133,11 +180,10 @@ class _MainShellState extends State<MainShell> {
       _scanHistory = [];
       _currentResultSaved = false;
     });
-    await _historyStore.clear();
+    await _historyStore.clear(userId: _currentUser.id);
   }
 
-  String _formatNow() {
-    final now = DateTime.now();
+  String _formatNow(DateTime now) {
     final hour = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
     final minute = now.minute.toString().padLeft(2, '0');
     final suffix = now.hour >= 12 ? 'PM' : 'AM';
@@ -174,6 +220,8 @@ class _MainShellState extends State<MainShell> {
         onClearHistory: _clearHistory,
       ),
       SettingsScreen(
+        user: _currentUser,
+        onUserChanged: _updateCurrentUser,
         preferences: _preferences,
         onPreferencesChanged: _updatePreferences,
       ),
@@ -185,18 +233,19 @@ class _MainShellState extends State<MainShell> {
         children: screens,
       ),
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(8),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
               decoration: BoxDecoration(
                 color: AppColors.card.withValues(alpha: 0.26),
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.glassBorder, width: 1.2),
               ),
               child: NavigationBar(
+                height: 68,
                 selectedIndex: _index,
                 onDestinationSelected: _selectDestination,
                 backgroundColor: Colors.transparent,

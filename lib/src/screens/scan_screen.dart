@@ -16,7 +16,7 @@ class ScanScreen extends StatefulWidget {
     required this.showImageTips,
   });
 
-  final void Function(
+  final Future<void> Function(
     Uint8List imageBytes,
     String source,
     ScanResult result,
@@ -94,7 +94,7 @@ class _ScanScreenState extends State<ScanScreen> {
       );
 
       setState(() => _isAnalyzing = false);
-      widget.onScanComplete(
+      await widget.onScanComplete(
         _selectedImageBytes!,
         _selectedSource ?? 'Camera',
         result,

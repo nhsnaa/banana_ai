@@ -1,78 +1,90 @@
-import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
+import 'app_database.dart';
 
 class ScanHistoryStore {
-  ScanHistoryStore({SharedPreferences? preferences})
-      : _preferences = preferences;
+  ScanHistoryStore({AppDatabase? database})
+      : _database = database ?? AppDatabase.instance;
 
-  static const String _storageKey = 'banana_ai_scan_history_v2';
+  final AppDatabase _database;
 
-  final SharedPreferences? _preferences;
+  Future<List<ScanResult>> load({required int userId}) async {
+    final database = await _database.database;
+    final rows = await database.rawQuery('''
+      SELECT scans.image_thumbnail, scans.scan_type, scans.scanned_date,
+             scan_results.confidence_score, scan_results.is_confirmed,
+             banana_varieties.name_malay
+      FROM scans
+      INNER JOIN scan_results ON scan_results.scan_id = scans.scan_id
+      INNER JOIN banana_varieties ON banana_varieties.variety_id = scan_results.variety_id
+      WHERE scans.user_id = ?
+      ORDER BY scans.scanned_date DESC
+    ''', [userId]);
 
-  Future<SharedPreferences> get _prefs async {
-    if (_preferences != null) {
-      return _preferences!;
-    }
-    return SharedPreferences.getInstance();
+    return rows.map((row) {
+      final name = row['name_malay'] as String;
+      final variety = bananaVarieties.firstWhere(
+        (item) => item.name == name,
+        orElse: () => bananaVarieties.first,
+      );
+      final scannedAt = DateTime.tryParse(row['scanned_date'] as String) ?? DateTime.now();
+      return ScanResult(
+        variety: variety,
+        confidence: (row['confidence_score'] as num).round(),
+        dateLabel: _formatDate(scannedAt),
+        source: row['scan_type'] as String,
+        verified: (row['is_confirmed'] as num) == 1,
+        imageThumbnailBase64: row['image_thumbnail'] as String?,
+      );
+    }).toList();
   }
 
-  Future<List<ScanResult>> load() async {
-    final prefs = await _prefs;
-    if (!prefs.containsKey(_storageKey)) {
-      return [];
-    }
+  Future<void> save({
+    required int userId,
+    required ScanResult scan,
+    required DateTime scannedAt,
+  }) async {
+    final database = await _database.database;
+    await database.transaction((transaction) async {
+      final varietyRows = await transaction.query(
+        'banana_varieties',
+        columns: ['variety_id'],
+        where: 'name_malay = ?',
+        whereArgs: [scan.variety.name],
+        limit: 1,
+      );
+      if (varietyRows.isEmpty) {
+        throw StateError('The selected banana variety is not available.');
+      }
 
-    final payload = prefs.getStringList(_storageKey) ?? const <String>[];
-    return payload.map(_decode).whereType<ScanResult>().toList();
-  }
-
-  Future<void> save(List<ScanResult> scans) async {
-    final prefs = await _prefs;
-    await prefs.setStringList(
-      _storageKey,
-      scans.map(_encode).toList(),
-    );
-  }
-
-  Future<void> clear() async {
-    final prefs = await _prefs;
-    await prefs.setStringList(_storageKey, const <String>[]);
-  }
-
-  String _encode(ScanResult scan) {
-    return jsonEncode({
-      'variety': scan.variety.name,
-      'confidence': scan.confidence,
-      'dateLabel': scan.dateLabel,
-      'source': scan.source,
-      'verified': scan.verified,
-      'imageThumbnailBase64': scan.imageThumbnailBase64,
+      final scanId = await transaction.insert('scans', {
+        'user_id': userId,
+        'image_thumbnail': scan.imageThumbnailBase64,
+        'scan_type': scan.source == 'Camera' ? 'Camera' : 'Gallery',
+        'scanned_date': scannedAt.toIso8601String(),
+      });
+      await transaction.insert('scan_results', {
+        'scan_id': scanId,
+        'variety_id': varietyRows.first['variety_id'],
+        'confidence_score': scan.confidence,
+        'is_confirmed': scan.verified ? 1 : 0,
+      });
     });
   }
 
-  ScanResult? _decode(String value) {
-    try {
-      final decoded = jsonDecode(value) as Map<String, dynamic>;
-      final varietyName = decoded['variety'] as String?;
-      final variety = bananaVarieties.firstWhere(
-        (item) => item.name == varietyName,
-        orElse: () => bananaVarieties.first,
-      );
+  Future<void> clear({required int userId}) async {
+    final database = await _database.database;
+    await database.delete('scans', where: 'user_id = ?', whereArgs: [userId]);
+  }
 
-      return ScanResult(
-        variety: variety,
-        confidence: (decoded['confidence'] as num?)?.round() ?? 0,
-        dateLabel: decoded['dateLabel'] as String? ?? 'Unknown date',
-        source: decoded['source'] as String? ?? 'Unknown source',
-        verified: decoded['verified'] as bool? ?? true,
-        imageThumbnailBase64: decoded['imageThumbnailBase64'] as String?,
-      );
-    } catch (_) {
-      return null;
-    }
+  String _formatDate(DateTime value) {
+    final now = DateTime.now();
+    final isToday = now.year == value.year && now.month == value.month && now.day == value.day;
+    final hour = value.hour > 12 ? value.hour - 12 : (value.hour == 0 ? 12 : value.hour);
+    final minute = value.minute.toString().padLeft(2, '0');
+    final suffix = value.hour >= 12 ? 'PM' : 'AM';
+    return isToday
+        ? 'Today, $hour:$minute $suffix'
+        : '${value.day}/${value.month}/${value.year}, $hour:$minute $suffix';
   }
 }
