@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import 'result_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
@@ -24,6 +25,20 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+
+  void _openSavedScan(ScanResult scan) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ResultScreen(
+          imageBytes: _decodeThumbnail(scan.imageThumbnailBase64),
+          source: scan.source,
+          result: scan,
+          isSaved: true,
+          isHistoryView: true,
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -165,6 +180,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   source: scan.source,
                   verified: scan.verified,
                   imageThumbnailBase64: scan.imageThumbnailBase64,
+                  onTap: () => _openSavedScan(scan),
                 ),
               ),
           ],
@@ -272,6 +288,7 @@ class _HistoryTile extends StatelessWidget {
     required this.date,
     required this.source,
     required this.verified,
+    required this.onTap,
     this.imageThumbnailBase64,
   });
 
@@ -280,21 +297,27 @@ class _HistoryTile extends StatelessWidget {
   final String date;
   final String source;
   final bool verified;
+  final VoidCallback onTap;
   final String? imageThumbnailBase64;
 
   @override
   Widget build(BuildContext context) {
     final statusColor = verified ? AppColors.freshGreen : AppColors.gold;
     final thumbnailBytes = _decodeThumbnail(imageThumbnailBase64);
-    return AppCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Column(
+    return Semantics(
+      button: true,
+      label: 'Open saved scan for ${variety.name}',
+      child: GestureDetector(
+        onTap: onTap,
+        child: AppCard(
+          margin: const EdgeInsets.only(bottom: 10),
+          child: Column(
         children: [
           Row(
             children: [
               Container(
-                width: 76,
-                height: 76,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
                   color: variety.color.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
@@ -304,22 +327,29 @@ class _HistoryTile extends StatelessWidget {
                     ? Icon(Icons.spa, color: variety.color, size: 36)
                     : Image.memory(thumbnailBytes, fit: BoxFit.cover),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       variety.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.text,
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(variety.scientificName, style: const TextStyle(color: AppColors.muted)),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 2),
+                    Text(
+                      variety.scientificName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                    const SizedBox(height: 7),
                     LinearProgressIndicator(
                       value: confidence / 100,
                       minHeight: 7,
@@ -330,45 +360,78 @@ class _HistoryTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Text(
                 '$confidence%',
                 style: TextStyle(color: statusColor, fontWeight: FontWeight.w900),
               ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Icon(
-                verified ? Icons.check_circle : Icons.warning_amber,
+              _HistoryMeta(
+                icon: verified ? Icons.check_circle : Icons.warning_amber,
+                label: verified ? 'Confidence okay' : 'Review suggested',
                 color: statusColor,
-                size: 16,
               ),
-              const SizedBox(width: 5),
-              Text(
-                verified ? 'Confidence okay' : 'Review suggested',
-                style: TextStyle(color: statusColor, fontWeight: FontWeight.w800),
+              _HistoryMeta(
+                icon: Icons.camera_alt,
+                label: source,
+                color: AppColors.muted,
               ),
-              const SizedBox(width: 12),
-              const Icon(Icons.camera_alt, color: AppColors.muted, size: 16),
-              const SizedBox(width: 5),
-              Text(source, style: const TextStyle(color: AppColors.muted)),
-              const Spacer(),
-              Text(date, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+              _HistoryMeta(
+                icon: Icons.schedule,
+                label: date,
+                color: AppColors.muted,
+              ),
             ],
           ),
         ],
+          ),
+        ),
       ),
     );
   }
+}
 
-  Uint8List? _decodeThumbnail(String? value) {
-    if (value == null || value.isEmpty) return null;
-    try {
-      return base64Decode(value);
-    } catch (_) {
-      return null;
-    }
+class _HistoryMeta extends StatelessWidget {
+  const _HistoryMeta({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: 15),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
+
+Uint8List? _decodeThumbnail(String? value) {
+  if (value == null || value.isEmpty) return null;
+  try {
+    return base64Decode(value);
+  } catch (_) {
+    return null;
   }
 }

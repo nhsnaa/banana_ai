@@ -18,6 +18,7 @@ class ResultScreen extends StatelessWidget {
     this.onSave,
     this.onScanAgain,
     this.isSaved = false,
+    this.isHistoryView = false,
   });
 
   final Uint8List? imageBytes;
@@ -26,6 +27,7 @@ class ResultScreen extends StatelessWidget {
   final Future<void> Function()? onSave;
   final VoidCallback? onScanAgain;
   final bool isSaved;
+  final bool isHistoryView;
 
   @override
   Widget build(BuildContext context) {
@@ -40,88 +42,29 @@ class ResultScreen extends StatelessWidget {
     final needsReview = result.confidence < 70;
     final confidenceColor = needsReview ? AppColors.gold : AppColors.freshGreen;
 
-    return SafeArea(
-      child: ListView(
+    return _ResultPageSurface(
+      child: SafeArea(
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
-          const _ScreenHeader(),
+          _ScreenHeader(
+            showBackButton: isHistoryView,
+            showActions: !isHistoryView,
+          ),
           const SizedBox(height: 14),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: imageBytes != null
-                      ? Image.memory(
-                          imageBytes!,
-                          height: 210,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        )
-                      : BananaArt(
-                          height: 210,
-                          label: result.variety.name,
-                          accent: result.variety.color,
-                        ),
-                ),
-                if (imageBytes != null)
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.28),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  top: 14,
-                  left: 14,
-                  child: _Pill(
-                    icon: Icons.check_circle,
-                    label: needsReview ? 'Review Result' : 'AI Identified',
-                    color: confidenceColor,
-                  ),
-                ),
-                Positioned(
-                  right: 18,
-                  bottom: 18,
-                  child: Container(
-                    width: 78,
-                    height: 78,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: confidenceColor, width: 6),
-                      color: Colors.black.withValues(alpha: 0.28),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${result.confidence}%',
-                        style: const TextStyle(
-                          color: AppColors.text,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          _ResultHero(
+            imageBytes: imageBytes,
+            result: result,
+            confidenceColor: confidenceColor,
+            needsReview: needsReview,
           ),
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(top: 2, bottom: 12),
             child: Text(
               subtitle,
               style: const TextStyle(
-                color: AppColors.mint,
-                fontSize: 14,
+                color: AppColors.muted,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -131,33 +74,19 @@ class ResultScreen extends StatelessWidget {
             const SectionTitle(title: 'Review Recommended'),
             const _LowConfidenceNotice(),
           ],
-          const SectionTitle(title: 'Prediction Confidence'),
-          AppCard(
-            child: Column(
-              children: [
-                _ConfidenceRow(
-                  name: result.variety.name,
-                  value: result.confidence,
-                  color: confidenceColor,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  needsReview
-                      ? 'This score is below 70%. Try another clear photo before relying on the result.'
-                      : 'The model found a sufficiently strong visual match for this prediction.',
-                  style: const TextStyle(color: AppColors.muted, height: 1.4),
-                ),
-              ],
-            ),
+          _ConfidencePanel(
+            result: result,
+            color: confidenceColor,
+            needsReview: needsReview,
           ),
-          const SectionTitle(title: 'Trait Analysis'),
+          const SectionTitle(title: 'At a Glance'),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            childAspectRatio: 1.28,
+            childAspectRatio: 1.42,
             children: [
               _TraitCard(
                 icon: Icons.straighten,
@@ -165,46 +94,27 @@ class ResultScreen extends StatelessWidget {
                 value: result.variety.length,
               ),
               _TraitCard(
-                icon: Icons.palette,
+                icon: Icons.palette_outlined,
                 title: 'Category',
                 value: result.variety.category,
               ),
               _TraitCard(
-                icon: Icons.restaurant,
-                title: 'Best Use',
+                icon: Icons.restaurant_outlined,
+                title: 'Best use',
                 value: result.variety.commonUses.first,
               ),
               _TraitCard(
-                icon: Icons.place,
+                icon: Icons.place_outlined,
                 title: 'Region',
                 value: result.variety.region,
               ),
             ],
           ),
-          const SectionTitle(title: 'Comparison Insights'),
-          AppCard(
-            child: Column(
-              children: [
-                _InsightRow(
-                  icon: Icons.check_circle,
-                  title: 'Strong visual match',
-                  text:
-                      'The prediction is based on visible fruit colour, shape, and texture cues.',
-                  color: AppColors.freshGreen,
-                ),
-                const Divider(color: AppColors.border),
-                _InsightRow(
-                  icon: Icons.warning_amber,
-                  title: 'Model guidance',
-                  text:
-                      'The result comes from the on-device TensorFlow Lite classifier and should be reviewed when confidence is low.',
-                  color: AppColors.gold,
-                ),
-              ],
-            ),
-          ),
+          const SectionTitle(title: 'About This Result'),
+          _ResultNote(needsReview: needsReview),
           const SectionTitle(title: 'Actions'),
-          FilledButton.icon(
+          if (!isHistoryView) ...[
+            FilledButton.icon(
             onPressed: () async {
               await onSave?.call();
               if (!context.mounted) return;
@@ -228,8 +138,8 @@ class ResultScreen extends StatelessWidget {
               backgroundColor: AppColors.gold.withValues(alpha: 0.95),
             ),
           ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
             onPressed: onScanAgain,
             icon: const Icon(Icons.camera_alt),
             label: const Text('Scan Another Image'),
@@ -239,8 +149,9 @@ class ResultScreen extends StatelessWidget {
               backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
               side: const BorderSide(color: AppColors.glassBorder),
             ),
-          ),
-          const SizedBox(height: 10),
+            ),
+            const SizedBox(height: 10),
+          ],
           OutlinedButton.icon(
             onPressed: () {
               Navigator.of(context).push(
@@ -249,8 +160,8 @@ class ResultScreen extends StatelessWidget {
                 ),
               );
             },
-            icon: const Icon(Icons.menu_book),
-            label: const Text('Explore Variety'),
+            icon: const Icon(Icons.menu_book_outlined),
+            label: const Text('Explore Variety Details'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.text,
@@ -259,43 +170,277 @@ class ResultScreen extends StatelessWidget {
             ),
           ),
         ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultHero extends StatelessWidget {
+  const _ResultHero({
+    required this.imageBytes,
+    required this.result,
+    required this.confidenceColor,
+    required this.needsReview,
+  });
+
+  final Uint8List? imageBytes;
+  final ScanResult result;
+  final Color confidenceColor;
+  final bool needsReview;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        height: 220,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            imageBytes != null
+                ? Image.memory(imageBytes!, fit: BoxFit.cover)
+                : BananaArt(
+                    height: 220,
+                    label: result.variety.name,
+                    accent: result.variety.color,
+                  ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.08),
+                    Colors.black.withValues(alpha: 0.66),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: 14,
+              left: 14,
+              child: _Pill(
+                icon: needsReview ? Icons.info_outline : Icons.auto_awesome,
+                label: needsReview ? 'Review result' : 'AI identified',
+                color: confidenceColor,
+              ),
+            ),
+            Positioned(
+              left: 16,
+              bottom: 17,
+              child: Text(
+                needsReview ? 'Needs another look' : 'Visual match found',
+                style: const TextStyle(
+                  color: AppColors.text,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            Positioned(
+              right: 16,
+              bottom: 14,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.48),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: confidenceColor, width: 2),
+                ),
+                child: Text(
+                  '${result.confidence}%',
+                  style: TextStyle(
+                    color: confidenceColor,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConfidencePanel extends StatelessWidget {
+  const _ConfidencePanel({
+    required this.result,
+    required this.color,
+    required this.needsReview,
+  });
+
+  final ScanResult result;
+  final Color color;
+  final bool needsReview;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.insights_outlined, color: color),
+              const SizedBox(width: 9),
+              const Expanded(
+                child: Text(
+                  'Prediction confidence',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                '${result.confidence}%',
+                style: TextStyle(color: color, fontWeight: FontWeight.w900),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LinearProgressIndicator(
+            value: result.confidence / 100,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(8),
+            backgroundColor: AppColors.background,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            needsReview
+                ? 'Below 70%. Take another clear photo before relying on this result.'
+                : 'A useful visual match was found from the submitted image.',
+            style: const TextStyle(color: AppColors.muted, height: 1.35),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultNote extends StatelessWidget {
+  const _ResultNote({required this.needsReview});
+
+  final bool needsReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = needsReview ? AppColors.gold : AppColors.freshGreen;
+    final icon = needsReview ? Icons.tips_and_updates_outlined : Icons.verified_outlined;
+    final title = needsReview ? 'Use this as a guide' : 'Result ready to explore';
+    final text = needsReview
+        ? 'Lighting, ripeness, and background can affect the prediction. A second photo can help confirm it.'
+        : 'This prediction uses visible fruit colour, shape, and texture from the submitted image.';
+
+    return AppCard(
+      color: AppColors.cardAlt,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 23),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(text, style: const TextStyle(color: AppColors.muted, height: 1.35)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultPageSurface extends StatelessWidget {
+  const _ResultPageSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+
+    return MediaQuery(
+      data: mediaQuery.copyWith(textScaler: TextScaler.noScaling),
+      child: DefaultTextStyle(
+        style: const TextStyle(
+          color: AppColors.text,
+          fontFamily: 'Roboto',
+          fontSize: 14,
+          decoration: TextDecoration.none,
+        ),
+        child: child,
       ),
     );
   }
 }
 
 class _ScreenHeader extends StatelessWidget {
-  const _ScreenHeader();
+  const _ScreenHeader({
+    this.showBackButton = false,
+    this.showActions = true,
+  });
+
+  final bool showBackButton;
+  final bool showActions;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
+        if (showBackButton) ...[
+          _GlassIconButton(
+            icon: Icons.arrow_back,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(width: 10),
+        ],
         const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Identification Result',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.text,
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              Text('AI analysis complete', style: TextStyle(color: AppColors.mint)),
+              Text(
+                'AI analysis complete',
+                style: TextStyle(color: AppColors.mint, fontSize: 13),
+              ),
             ],
           ),
         ),
-        _GlassIconButton(
-          icon: Icons.share,
-          onPressed: () {},
-        ),
-        const SizedBox(width: 8),
-        _GlassIconButton(
-          icon: Icons.bookmark_border,
-          onPressed: () {},
-        ),
+        if (showActions) ...[
+          _GlassIconButton(
+            icon: Icons.share,
+            onPressed: () {},
+          ),
+          const SizedBox(width: 8),
+          _GlassIconButton(
+            icon: Icons.bookmark_border,
+            onPressed: () {},
+          ),
+        ],
       ],
     );
   }
@@ -306,8 +451,9 @@ class _NoResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(
+    return _ResultPageSurface(
+      child: SafeArea(
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           const _ScreenHeader(),
@@ -352,6 +498,7 @@ class _NoResultView extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -452,7 +599,7 @@ class _ResultSummary extends StatelessWidget {
           ),
         ],
       ),
-    );
+     );
   }
 }
 
@@ -538,7 +685,19 @@ class _Pill extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 16),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 130),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         ],
       ),
     );

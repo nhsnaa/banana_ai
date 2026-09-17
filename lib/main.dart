@@ -52,6 +52,14 @@ class BananaIdApp extends StatelessWidget {
         ),
         fontFamily: 'Roboto',
       ),
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+
+        return MediaQuery(
+          data: mediaQuery.copyWith(textScaler: TextScaler.noScaling),
+          child: child!,
+        );
+      },
       home: const LoginScreen(),
     );
   }
