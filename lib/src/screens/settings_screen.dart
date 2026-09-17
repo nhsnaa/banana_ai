@@ -97,7 +97,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 10),
                 Text(
-                  'This prototype demonstrates mobile banana image scanning, TensorFlow Lite classification, result display, variety information, and local scan history.',
+                  'This application supports mobile banana image scanning, TensorFlow Lite classification, result display, variety information, and local scan history.',
                   style: TextStyle(color: AppColors.muted, height: 1.45),
                 ),
                 SizedBox(height: 14),

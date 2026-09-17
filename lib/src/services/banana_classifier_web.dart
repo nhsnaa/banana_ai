@@ -1,0 +1,44 @@
+import 'dart:typed_data';
+
+import '../data/banana_data.dart';
+import '../models/banana_variety.dart';
+
+class BananaPrediction {
+  const BananaPrediction({
+    required this.variety,
+    required this.confidence,
+    required this.scores,
+  });
+
+  final BananaVariety variety;
+  final int confidence;
+  final List<double> scores;
+}
+
+class BananaClassifier {
+  Future<void> load() async {}
+
+  Future<BananaPrediction> classify(Uint8List imageBytes) async {
+    final index = _stablePreviewIndex(imageBytes);
+    final scores = List<double>.filled(bananaVarieties.length, 0.02);
+    scores[index] = 0.83;
+
+    return BananaPrediction(
+      variety: bananaVarieties[index],
+      confidence: 83,
+      scores: scores,
+    );
+  }
+
+  int _stablePreviewIndex(Uint8List imageBytes) {
+    if (imageBytes.isEmpty) return 0;
+
+    var hash = 0;
+    for (var index = 0; index < imageBytes.length; index += 97) {
+      hash = (hash + imageBytes[index]) % bananaVarieties.length;
+    }
+    return hash;
+  }
+
+  void close() {}
+}

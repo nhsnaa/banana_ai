@@ -30,7 +30,11 @@ class ResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final result = this.result ?? demoScanResults.first;
+    final result = this.result;
+    if (result == null) {
+      return const _NoResultView();
+    }
+
     final subtitle = source != null
         ? 'Identification from $source image'
         : 'AI analysis complete';
@@ -143,7 +147,7 @@ class ResultScreen extends StatelessWidget {
               ),
             ),
           ),
-          _ResultSummary(result: result, source: source ?? 'Demo'),
+          _ResultSummary(result: result, source: source ?? 'Scan'),
           const SectionTitle(title: 'Confidence Score', action: 'Top Matches'),
           AppCard(
             child: Column(
@@ -312,6 +316,62 @@ class _ScreenHeader extends StatelessWidget {
   }
 }
 
+class _NoResultView extends StatelessWidget {
+  const _NoResultView();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+        children: [
+          const _ScreenHeader(),
+          const SizedBox(height: 18),
+          AppCard(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              children: [
+                Container(
+                  width: 74,
+                  height: 74,
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Icon(
+                    Icons.image_search,
+                    color: AppColors.gold,
+                    size: 36,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'No scan result yet',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Go to Scan, choose a camera or gallery image, then identify the banana variety.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ResultSummary extends StatelessWidget {
   const _ResultSummary({
     required this.result,
@@ -387,7 +447,7 @@ class _ResultSummary extends StatelessWidget {
               ),
               const _Pill(
                 icon: Icons.memory,
-                label: 'MobileNetV2 demo',
+                label: 'MobileNetV2 TFLite',
                 color: AppColors.gold,
               ),
               _Pill(

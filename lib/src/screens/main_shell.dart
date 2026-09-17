@@ -24,7 +24,7 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
-  ScanResult _currentResult = demoScanResults.first;
+  ScanResult? _currentResult;
   bool _currentResultSaved = false;
   final ScanHistoryStore _historyStore = ScanHistoryStore();
   List<ScanResult> _scanHistory = [];
@@ -64,14 +64,15 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _saveCurrentResult() async {
-    if (_currentResultSaved) return;
+    final currentResult = _currentResult;
+    if (_currentResultSaved || currentResult == null) return;
 
     final result = ScanResult(
-      variety: _currentResult.variety,
-      confidence: _currentResult.confidence,
+      variety: currentResult.variety,
+      confidence: currentResult.confidence,
       dateLabel: _formatNow(),
-      source: _selectedSource ?? 'Demo',
-      verified: _currentResult.verified,
+      source: _selectedSource ?? 'Scan',
+      verified: currentResult.verified,
     );
 
     setState(() {

@@ -1,0 +1,122 @@
+import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
+import 'package:tflite_flutter/tflite_flutter.dart';
+
+import '../data/banana_data.dart';
+import '../models/banana_variety.dart';
+
+class BananaPrediction {
+  const BananaPrediction({
+    required this.variety,
+    required this.confidence,
+    required this.scores,
+  });
+
+  final BananaVariety variety;
+  final int confidence;
+  final List<double> scores;
+}
+
+class BananaClassifier {
+  static const String _modelPath = 'assets/banana_classifier_model.tflite';
+  static const int _imageSize = 224;
+
+  static const List<String> _modelLabels = [
+    'Cavendish',
+    'Mas Pisang',
+    'Pisang Raja Udang',
+    'Pisang Shaba',
+    'Pisang Tanduk',
+  ];
+
+  Interpreter? _interpreter;
+
+  Future<void> load() async {
+    _interpreter ??= await Interpreter.fromAsset(_modelPath);
+  }
+
+  Future<BananaPrediction> classify(Uint8List imageBytes) async {
+    await load();
+
+    final sourceImage = img.decodeImage(imageBytes);
+    if (sourceImage == null) {
+      throw const FormatException('Unable to decode selected image.');
+    }
+
+    final resized = img.copyResize(
+      sourceImage,
+      width: _imageSize,
+      height: _imageSize,
+      interpolation: img.Interpolation.linear,
+    );
+
+    final input = _buildInput(resized);
+    final output = [List<double>.filled(_modelLabels.length, 0)];
+    _interpreter!.run(input, output);
+
+    final scores = output.first;
+    final bestIndex = _bestScoreIndex(scores);
+    final label = _modelLabels[bestIndex];
+    final variety = _varietyForLabel(label);
+
+    return BananaPrediction(
+      variety: variety,
+      confidence: (scores[bestIndex] * 100).round().clamp(0, 100).toInt(),
+      scores: scores,
+    );
+  }
+
+  List<List<List<List<double>>>> _buildInput(img.Image image) {
+    return [
+      List.generate(
+        _imageSize,
+        (y) => List.generate(
+          _imageSize,
+          (x) {
+            final pixel = image.getPixel(x, y);
+            return [
+              (pixel.r / 127.5) - 1.0,
+              (pixel.g / 127.5) - 1.0,
+              (pixel.b / 127.5) - 1.0,
+            ];
+          },
+        ),
+      ),
+    ];
+  }
+
+  int _bestScoreIndex(List<double> scores) {
+    var bestIndex = 0;
+    var bestScore = scores.first;
+
+    for (var index = 1; index < scores.length; index++) {
+      if (scores[index] > bestScore) {
+        bestIndex = index;
+        bestScore = scores[index];
+      }
+    }
+
+    return bestIndex;
+  }
+
+  BananaVariety _varietyForLabel(String label) {
+    return bananaVarieties.firstWhere(
+      (variety) => _normalize(variety.name) == _normalize(label),
+      orElse: () => bananaVarieties.first,
+    );
+  }
+
+  String _normalize(String value) {
+    return value
+        .toLowerCase()
+        .replaceAll('pisang ', '')
+        .replaceAll(' pisang', '')
+        .trim();
+  }
+
+  void close() {
+    _interpreter?.close();
+    _interpreter = null;
+  }
+}

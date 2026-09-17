@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
 import '../services/banana_classifier.dart';
 import '../theme/app_colors.dart';
@@ -64,7 +63,7 @@ class _ScanScreenState extends State<ScanScreen> {
     );
   }
 
-  Future<void> _runDemoScan() async {
+  Future<void> _identifyBanana() async {
     if (_selectedImageBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -264,7 +263,7 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: _isAnalyzing ? null : _runDemoScan,
+            onPressed: _isAnalyzing ? null : _identifyBanana,
             icon: _isAnalyzing
                 ? const SizedBox(
                     width: 18,
@@ -307,51 +306,6 @@ class _ScanScreenState extends State<ScanScreen> {
                   text: 'Avoid clutter behind fruit.',
                 ),
               ],
-            ),
-          ),
-          const SectionTitle(title: 'Recent Scans', action: 'View all'),
-          ...demoScanResults.map(
-            (scan) => AppCard(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      color: scan.variety.color.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.spa,
-                      color: scan.variety.color,
-                      size: 30,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          scan.variety.name,
-                          style: const TextStyle(
-                            color: AppColors.text,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${scan.dateLabel} - ${scan.confidence}% confidence',
-                          style: const TextStyle(color: AppColors.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _ConfidenceBadge(value: scan.confidence),
-                ],
-              ),
             ),
           ),
         ],
@@ -447,8 +401,8 @@ class _ScanStats extends StatelessWidget {
         Expanded(
           child: _MiniStat(
             icon: Icons.history,
-            value: '3',
-            label: 'Recent',
+            value: 'Local',
+            label: 'History',
             color: AppColors.blue,
           ),
         ),
@@ -669,25 +623,4 @@ class _TipCard extends StatelessWidget {
   }
 }
 
-class _ConfidenceBadge extends StatelessWidget {
-  const _ConfidenceBadge({required this.value});
-
-  final int value;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = value >= 85 ? AppColors.freshGreen : AppColors.gold;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        '$value%',
-        style: TextStyle(color: color, fontWeight: FontWeight.w900),
-      ),
-    );
-  }
-}
 

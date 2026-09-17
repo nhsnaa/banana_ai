@@ -80,24 +80,3 @@ const bananaVarieties = <BananaVariety>[
   ),
 ];
 
-final demoScanResults = <ScanResult>[
-  ScanResult(
-    variety: bananaVarieties[2],
-    confidence: 96,
-    dateLabel: 'Today, 09:14 AM',
-    source: 'Camera',
-  ),
-  ScanResult(
-    variety: bananaVarieties[3],
-    confidence: 87,
-    dateLabel: 'Yesterday, 03:28 PM',
-    source: 'Gallery',
-    verified: false,
-  ),
-  ScanResult(
-    variety: bananaVarieties[4],
-    confidence: 88,
-    dateLabel: 'Sun, 10:33 AM',
-    source: 'Camera',
-  ),
-];

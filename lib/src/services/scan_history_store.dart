@@ -9,7 +9,7 @@ class ScanHistoryStore {
   ScanHistoryStore({SharedPreferences? preferences})
       : _preferences = preferences;
 
-  static const String _storageKey = 'banana_ai_scan_history';
+  static const String _storageKey = 'banana_ai_scan_history_v2';
 
   final SharedPreferences? _preferences;
 
@@ -23,7 +23,7 @@ class ScanHistoryStore {
   Future<List<ScanResult>> load() async {
     final prefs = await _prefs;
     if (!prefs.containsKey(_storageKey)) {
-      return List.of(demoScanResults);
+      return [];
     }
 
     final payload = prefs.getStringList(_storageKey) ?? const <String>[];

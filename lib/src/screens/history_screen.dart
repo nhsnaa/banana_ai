@@ -67,116 +67,103 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ],
                 ),
               ),
-              IconButton.filledTonal(onPressed: () {}, icon: const Icon(Icons.tune)),
-              const SizedBox(width: 8),
-              IconButton.filledTonal(
-                onPressed: widget.scans.isEmpty
-                    ? null
-                    : () async {
-                        await widget.onClearHistory();
-                        if (!context.mounted) return;
-                        setState(() {
-                          _query = '';
-                          _searchController.clear();
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Scan history cleared.'),
-                            behavior: SnackBarBehavior.floating,
-                            backgroundColor: AppColors.cardAlt,
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.delete_outline),
-              ),
+              if (widget.scans.isNotEmpty)
+                IconButton.filledTonal(
+                  onPressed: () async {
+                    await widget.onClearHistory();
+                    if (!context.mounted) return;
+                    setState(() {
+                      _query = '';
+                      _searchController.clear();
+                    });
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Scan history cleared.'),
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: AppColors.cardAlt,
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                ),
             ],
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _searchController,
-            onChanged: (value) => setState(() => _query = value),
-            decoration: InputDecoration(
-              hintText: 'Search by variety name...',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _query = '';
-                          _searchController.clear();
-                        });
-                      },
-                      icon: const Icon(Icons.close),
-                    ),
-              filled: true,
-              fillColor: AppColors.card,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _SummaryCard(
-                  value: '$totalScans',
-                  label: 'Total Scans',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SummaryCard(
-                  value: '$averageConfidence%',
-                  label: 'Avg Confidence',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SummaryCard(
-                  value: '$uniqueVarieties',
-                  label: 'Varieties Found',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Recent',
-            style: TextStyle(
-              color: AppColors.muted,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 10),
           if (widget.scans.isEmpty)
             const _EmptyHistory()
-          else if (filteredScans.isEmpty)
-            const _FilteredEmptyHistory()
-          else
-            ...filteredScans.map(
-              (scan) => _HistoryTile(
-                variety: scan.variety,
-                confidence: scan.confidence,
-                date: scan.dateLabel,
-                source: scan.source,
-                verified: scan.verified,
+          else ...[
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value),
+              decoration: InputDecoration(
+                hintText: 'Search by variety name...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        onPressed: () {
+                          setState(() {
+                            _query = '';
+                            _searchController.clear();
+                          });
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
+                filled: true,
+                fillColor: AppColors.card,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
-          const SizedBox(height: 10),
-          if (filteredScans.isNotEmpty)
-            OutlinedButton.icon(
-              onPressed: () {},
-              icon: const Icon(Icons.refresh),
-              label: const Text('Load More'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                foregroundColor: AppColors.gold,
-                side: const BorderSide(color: AppColors.border),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _SummaryCard(
+                    value: '$totalScans',
+                    label: 'Total Scans',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SummaryCard(
+                    value: '$averageConfidence%',
+                    label: 'Avg Confidence',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SummaryCard(
+                    value: '$uniqueVarieties',
+                    label: 'Varieties Found',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Saved Scans',
+              style: TextStyle(
+                color: AppColors.muted,
+                fontWeight: FontWeight.w900,
               ),
             ),
+            const SizedBox(height: 10),
+            if (filteredScans.isEmpty)
+              const _FilteredEmptyHistory()
+            else
+              ...filteredScans.map(
+                (scan) => _HistoryTile(
+                  variety: scan.variety,
+                  confidence: scan.confidence,
+                  date: scan.dateLabel,
+                  source: scan.source,
+                  verified: scan.verified,
+                ),
+              ),
+          ],
         ],
       ),
     );
@@ -233,7 +220,7 @@ class _EmptyHistory extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            'Run a demo identification and save the result to see it here.',
+            'Identify a banana and save the result to see it here.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),
