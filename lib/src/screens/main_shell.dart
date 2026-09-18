@@ -10,6 +10,7 @@ import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../services/app_preferences_store.dart';
 import '../services/scan_history_store.dart';
+import 'dashboard_screen.dart';
 import 'history_screen.dart';
 import 'library_screen.dart';
 import 'result_screen.dart';
@@ -76,7 +77,7 @@ class _MainShellState extends State<MainShell> {
     Uint8List imageBytes,
     String source,
     ScanResult result,
-  ) {
+  ) async {
     final scannedAt = DateTime.now();
     final savedResult = ScanResult(
       variety: result.variety,
@@ -92,7 +93,6 @@ class _MainShellState extends State<MainShell> {
       _selectedSource = source;
       _currentResult = savedResult;
       _currentResultSaved = false;
-      _index = 1;
     });
 
     try {
@@ -116,27 +116,33 @@ class _MainShellState extends State<MainShell> {
         ),
       );
     }
+
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ResultScreen(
+          imageBytes: imageBytes,
+          source: source,
+          result: savedResult,
+          onSave: _saveCurrentResult,
+          onScanAgain: () {
+            Navigator.of(context).pop();
+            _scanAnotherImage();
+          },
+          isSaved: _currentResultSaved,
+        ),
+      ),
+    );
   }
 
   void _scanAnotherImage() {
     setState(() {
       _scanSession++;
-      _index = 0;
+      _index = 1;
     });
   }
 
   void _selectDestination(int value) {
-    if (value == 1 && _currentResult == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Scan a banana image first to view a result.'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.cardAlt,
-        ),
-      );
-      return;
-    }
-
     setState(() => _index = value);
   }
 
@@ -201,18 +207,16 @@ class _MainShellState extends State<MainShell> {
     }
 
     final screens = [
+      DashboardScreen(
+        user: _currentUser,
+        scans: _scanHistory,
+        onStartScan: () => _selectDestination(1),
+        onOpenHistory: () => _selectDestination(3),
+      ),
       ScanScreen(
         key: ValueKey(_scanSession),
         onScanComplete: _handleScanComplete,
         showImageTips: _preferences.showScanTips,
-      ),
-      ResultScreen(
-        imageBytes: _selectedImageBytes,
-        source: _selectedSource,
-        result: _currentResult,
-        onSave: _saveCurrentResult,
-        onScanAgain: _scanAnotherImage,
-        isSaved: _currentResultSaved,
       ),
       const LibraryScreen(),
       HistoryScreen(
@@ -253,8 +257,8 @@ class _MainShellState extends State<MainShell> {
                 indicatorColor: AppColors.gold.withValues(alpha: 0.22),
                 labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                 destinations: const [
+                  NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
                   NavigationDestination(icon: Icon(Icons.camera_alt), label: 'Scan'),
-                  NavigationDestination(icon: Icon(Icons.analytics), label: 'Result'),
                   NavigationDestination(icon: Icon(Icons.menu_book), label: 'Library'),
                   NavigationDestination(icon: Icon(Icons.history), label: 'History'),
                   NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),

@@ -5,6 +5,7 @@ import '../services/app_preferences_store.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import 'feedback_screen.dart';
 import 'login_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -315,6 +316,24 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'MobileNetV2 TensorFlow Lite classifier',
             onTap: () => _showModelInformation(context),
           ),
+          _SettingsTile(
+            icon: Icons.rate_review_outlined,
+            title: 'Share feedback',
+            subtitle: 'Rate your experience with BananaID',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => FeedbackScreen(user: user),
+                ),
+              );
+            },
+          ),
+          _SettingsTile(
+            icon: Icons.info_outline,
+            title: 'App version',
+            subtitle: 'BananaID 1.0.0 - FYP prototype',
+            onTap: () => _showAppInformation(context),
+          ),
           const SizedBox(height: 18),
           const Text(
             'About BananaID',
@@ -360,6 +379,35 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: AppColors.gold,
               side: const BorderSide(color: AppColors.border),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAppInformation(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: const Text(
+          'BananaID',
+          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+        ),
+        content: const Text(
+          'Version 1.0.0\nFinal Year Project prototype\n\nBuilt with Flutter, MobileNetV2 TensorFlow Lite, and local SQLite storage.',
+          style: TextStyle(color: AppColors.muted, height: 1.45),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            style: FilledButton.styleFrom(
+              foregroundColor: AppColors.background,
+              backgroundColor: AppColors.gold,
+            ),
+            child: const Text('Close'),
           ),
         ],
       ),

@@ -423,7 +423,45 @@ class _Header extends StatelessWidget {
             border: Border.all(color: AppColors.glassBorder, width: 1.3),
           ),
           child: IconButton(
-            onPressed: () {},
+            tooltip: 'Notifications',
+            onPressed: () {
+              showModalBottomSheet<void>(
+                context: context,
+                backgroundColor: AppColors.card,
+                showDragHandle: true,
+                builder: (sheetContext) => SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.notifications_none, color: AppColors.gold, size: 38),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No notifications yet',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Your saved scans and identification results are available in History.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.muted, height: 1.4),
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
             icon: const Icon(Icons.notifications_none),
             color: AppColors.text,
             splashRadius: 22,

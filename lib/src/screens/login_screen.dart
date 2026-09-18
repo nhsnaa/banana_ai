@@ -348,7 +348,7 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
   }
 }
 
-class AuthInputField extends StatelessWidget {
+class AuthInputField extends StatefulWidget {
   const AuthInputField({
     super.key,
     required this.label,
@@ -365,12 +365,25 @@ class AuthInputField extends StatelessWidget {
   final bool obscure;
 
   @override
+  State<AuthInputField> createState() => _AuthInputFieldState();
+}
+
+class _AuthInputFieldState extends State<AuthInputField> {
+  late bool _obscureText;
+
+  @override
+  void initState() {
+    super.initState();
+    _obscureText = widget.obscure;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label.toUpperCase(),
+          widget.label.toUpperCase(),
           style: const TextStyle(
             color: AppColors.muted,
             fontSize: 12,
@@ -379,19 +392,26 @@ class AuthInputField extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         TextField(
-          controller: controller,
-          obscureText: obscure,
-          keyboardType: label.toLowerCase().contains('email')
+          controller: widget.controller,
+          obscureText: _obscureText,
+          keyboardType: widget.label.toLowerCase().contains('email')
               ? TextInputType.emailAddress
               : TextInputType.text,
-          autocorrect: !obscure,
-          enableSuggestions: !obscure,
+          autocorrect: !widget.obscure,
+          enableSuggestions: !widget.obscure,
           style: const TextStyle(color: AppColors.text),
           decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: Icon(icon, color: AppColors.gold),
-            suffixIcon: obscure
-                ? const Icon(Icons.visibility_outlined, color: AppColors.muted)
+            hintText: widget.hint,
+            prefixIcon: Icon(widget.icon, color: AppColors.gold),
+            suffixIcon: widget.obscure
+                ? IconButton(
+                    tooltip: _obscureText ? 'Show password' : 'Hide password',
+                    onPressed: () => setState(() => _obscureText = !_obscureText),
+                    icon: Icon(
+                      _obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      color: AppColors.muted,
+                    ),
+                  )
                 : null,
             filled: true,
             fillColor: AppColors.cardAlt.withValues(alpha: 0.68),
@@ -418,9 +438,7 @@ class _LogoHeader extends StatelessWidget {
   const _LogoHeader();
 
   @override
-  Widget build(BuildContext context) {
-    return const AuthLogoHeader();
-  }
+  Widget build(BuildContext context) => const AuthLogoHeader();
 }
 
 class _InputField extends StatelessWidget {

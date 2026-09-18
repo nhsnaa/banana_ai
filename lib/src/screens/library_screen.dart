@@ -7,11 +7,39 @@ import '../widgets/app_card.dart';
 import '../widgets/banana_art.dart';
 import 'variety_detail_screen.dart';
 
-class LibraryScreen extends StatelessWidget {
+class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
 
   @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  String _filter = 'All';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final normalizedQuery = _query.trim().toLowerCase();
+    final varieties = bananaVarieties.where((variety) {
+      final matchesQuery = normalizedQuery.isEmpty ||
+          variety.name.toLowerCase().contains(normalizedQuery) ||
+          variety.scientificName.toLowerCase().contains(normalizedQuery) ||
+          variety.category.toLowerCase().contains(normalizedQuery) ||
+          variety.commonUses.join(' ').toLowerCase().contains(normalizedQuery);
+      final matchesFilter = _filter == 'All' ||
+          variety.category.toLowerCase().contains(_filter.toLowerCase());
+      return matchesQuery && matchesFilter;
+    }).toList();
+    final isBrowsingAll = normalizedQuery.isEmpty && _filter == 'All';
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
@@ -31,9 +59,41 @@ class LibraryScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
               hintText: 'Search banana varieties...',
               prefixIcon: const Icon(Icons.search),
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_query.isNotEmpty)
+                    IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        setState(() {
+                          _query = '';
+                          _searchController.clear();
+                        });
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Filter varieties',
+                    icon: Icon(
+                      Icons.filter_list,
+                      color: _filter == 'All' ? AppColors.muted : AppColors.gold,
+                    ),
+                    onSelected: (value) => setState(() => _filter = value),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'All', child: Text('All varieties')),
+                      PopupMenuItem(value: 'Dessert', child: Text('Dessert bananas')),
+                      PopupMenuItem(value: 'Cooking', child: Text('Cooking bananas')),
+                      PopupMenuItem(value: 'Commercial', child: Text('Commercial bananas')),
+                    ],
+                  ),
+                ],
+              ),
               filled: true,
               fillColor: AppColors.card,
               border: OutlineInputBorder(
@@ -50,39 +110,67 @@ class LibraryScreen extends StatelessWidget {
               Expanded(child: _StatChip(icon: Icons.place, value: 'Malaysia')),
             ],
           ),
-          const SectionTitle(title: 'Featured Variety', action: 'This Week'),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const BananaArt(height: 150, label: 'Pisang Mas'),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => VarietyDetailScreen(
-                            variety: bananaVarieties[2],
+          if (isBrowsingAll) ...[
+            const SectionTitle(title: 'Featured Variety'),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const BananaArt(height: 150, label: 'Pisang Mas'),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => VarietyDetailScreen(variety: bananaVarieties[2]),
                           ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.arrow_forward),
-                    label: const Text('Explore'),
-                    style: FilledButton.styleFrom(
-                      foregroundColor: AppColors.background,
-                      backgroundColor: AppColors.gold,
+                        );
+                      },
+                      icon: const Icon(Icons.arrow_forward),
+                      label: const Text('Explore'),
+                      style: FilledButton.styleFrom(
+                        foregroundColor: AppColors.background,
+                        backgroundColor: AppColors.gold,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+          ],
+          SectionTitle(title: isBrowsingAll ? 'All Varieties' : '${varieties.length} Results'),
+          if (varieties.isEmpty)
+            const _EmptyLibrary()
+          else
+            ...varieties.map((variety) => _VarietyTile(variety: variety)),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyLibrary extends StatelessWidget {
+  const _EmptyLibrary();
+
+  @override
+  Widget build(BuildContext context) {
+    return const AppCard(
+      padding: EdgeInsets.all(22),
+      child: Column(
+        children: [
+          Icon(Icons.search_off, color: AppColors.gold, size: 36),
+          SizedBox(height: 10),
+          Text(
+            'No varieties found',
+            style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w900),
           ),
-          const SectionTitle(title: 'All Varieties'),
-          ...bananaVarieties.map(
-            (variety) => _VarietyTile(variety: variety),
+          SizedBox(height: 5),
+          Text(
+            'Try a different name, category, or use.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted),
           ),
         ],
       ),
