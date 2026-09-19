@@ -96,14 +96,16 @@ class _MainShellState extends State<MainShell> {
     });
 
     try {
-      await _historyStore.save(
+      final scanResultId = await _historyStore.save(
         userId: _currentUser.id,
         scan: savedResult,
         scannedAt: scannedAt,
       );
       if (!mounted) return;
+      final storedResult = savedResult.copyWith(scanResultId: scanResultId);
       setState(() {
-        _scanHistory.insert(0, savedResult);
+        _currentResult = storedResult;
+        _scanHistory.insert(0, storedResult);
         _currentResultSaved = true;
       });
     } catch (error) {
@@ -123,13 +125,14 @@ class _MainShellState extends State<MainShell> {
         builder: (_) => ResultScreen(
           imageBytes: imageBytes,
           source: source,
-          result: savedResult,
+          result: _currentResult,
           onSave: _saveCurrentResult,
           onScanAgain: () {
             Navigator.of(context).pop();
             _scanAnotherImage();
           },
           isSaved: _currentResultSaved,
+          onConfirmationChanged: _confirmCurrentResult,
         ),
       ),
     );
@@ -169,6 +172,28 @@ class _MainShellState extends State<MainShell> {
       scan: result,
       scannedAt: scannedAt,
     );
+  }
+
+  Future<void> _confirmCurrentResult(bool confirmed) async {
+    final currentResult = _currentResult;
+    final scanResultId = currentResult?.scanResultId;
+    if (currentResult == null || scanResultId == null) return;
+
+    await _historyStore.setConfirmation(
+      scanResultId: scanResultId,
+      confirmed: confirmed,
+    );
+    if (!mounted) return;
+    final updatedResult = currentResult.copyWith(userConfirmed: confirmed);
+    setState(() {
+      _currentResult = updatedResult;
+      final historyIndex = _scanHistory.indexWhere(
+        (scan) => scan.scanResultId == scanResultId,
+      );
+      if (historyIndex != -1) {
+        _scanHistory[historyIndex] = updatedResult;
+      }
+    });
   }
 
   String? _createThumbnail(Uint8List? imageBytes) {

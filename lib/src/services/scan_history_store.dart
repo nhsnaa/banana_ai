@@ -11,7 +11,7 @@ class ScanHistoryStore {
   Future<List<ScanResult>> load({required int userId}) async {
     final database = await _database.database;
     final rows = await database.rawQuery('''
-      SELECT scans.image_thumbnail, scans.scan_type, scans.scanned_date,
+      SELECT scan_results.result_id, scans.image_thumbnail, scans.scan_type, scans.scanned_date,
              scan_results.confidence_score, scan_results.is_confirmed,
              banana_varieties.name_malay
       FROM scans
@@ -33,19 +33,21 @@ class ScanHistoryStore {
         confidence: (row['confidence_score'] as num).round(),
         dateLabel: _formatDate(scannedAt),
         source: row['scan_type'] as String,
-        verified: (row['is_confirmed'] as num) == 1,
+        verified: (row['confidence_score'] as num) >= 70,
+        scanResultId: row['result_id'] as int,
+        userConfirmed: (row['is_confirmed'] as num) == 1,
         imageThumbnailBase64: row['image_thumbnail'] as String?,
       );
     }).toList();
   }
 
-  Future<void> save({
+  Future<int> save({
     required int userId,
     required ScanResult scan,
     required DateTime scannedAt,
   }) async {
     final database = await _database.database;
-    await database.transaction((transaction) async {
+    return database.transaction((transaction) async {
       final varietyRows = await transaction.query(
         'banana_varieties',
         columns: ['variety_id'],
@@ -63,13 +65,26 @@ class ScanHistoryStore {
         'scan_type': scan.source == 'Camera' ? 'Camera' : 'Gallery',
         'scanned_date': scannedAt.toIso8601String(),
       });
-      await transaction.insert('scan_results', {
+      return transaction.insert('scan_results', {
         'scan_id': scanId,
         'variety_id': varietyRows.first['variety_id'],
         'confidence_score': scan.confidence,
-        'is_confirmed': scan.verified ? 1 : 0,
+        'is_confirmed': scan.userConfirmed ? 1 : 0,
       });
     });
+  }
+
+  Future<void> setConfirmation({
+    required int scanResultId,
+    required bool confirmed,
+  }) async {
+    final database = await _database.database;
+    await database.update(
+      'scan_results',
+      {'is_confirmed': confirmed ? 1 : 0},
+      where: 'result_id = ?',
+      whereArgs: [scanResultId],
+    );
   }
 
   Future<void> clear({required int userId}) async {

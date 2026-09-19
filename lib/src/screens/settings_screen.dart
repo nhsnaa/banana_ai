@@ -52,67 +52,12 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _editProfile(BuildContext context) async {
-    final nameController = TextEditingController(text: user.name);
-    final emailController = TextEditingController(text: user.email);
     final profile = await showDialog<_ProfileDraft>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: const Text(
-          'Edit profile',
-          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameController,
-              autofocus: true,
-              maxLength: 32,
-              style: const TextStyle(color: AppColors.text),
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Display name',
-                hintText: 'Enter your name',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: emailController,
-              keyboardType: TextInputType.emailAddress,
-              style: const TextStyle(color: AppColors.text),
-              decoration: const InputDecoration(
-                labelText: 'Email address',
-                hintText: 'you@example.com',
-                prefixIcon: Icon(Icons.mail_outline),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(
-              _ProfileDraft(nameController.text, emailController.text),
-            ),
-            style: FilledButton.styleFrom(
-              foregroundColor: AppColors.background,
-              backgroundColor: AppColors.gold,
-            ),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _EditProfileDialog(user: user),
     );
-    nameController.dispose();
-    emailController.dispose();
 
+    if (!context.mounted) return;
     if (profile == null ||
         (profile.name.trim() == user.name && profile.email.trim().toLowerCase() == user.email)) {
       return;
@@ -137,6 +82,16 @@ class SettingsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Unable to update profile: $error');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update your profile. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
         ),
@@ -474,4 +429,89 @@ class _ProfileDraft {
 
   final String name;
   final String email;
+}
+
+class _EditProfileDialog extends StatefulWidget {
+  const _EditProfileDialog({required this.user});
+
+  final AppUser user;
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.user.name);
+    _emailController = TextEditingController(text: widget.user.email);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      title: const Text(
+        'Edit profile',
+        style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nameController,
+            autofocus: true,
+            maxLength: 32,
+            style: const TextStyle(color: AppColors.text),
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Display name',
+              hintText: 'Enter your name',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            style: const TextStyle(color: AppColors.text),
+            decoration: const InputDecoration(
+              labelText: 'Email address',
+              hintText: 'you@example.com',
+              prefixIcon: Icon(Icons.mail_outline),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(
+            _ProfileDraft(_nameController.text, _emailController.text),
+          ),
+          style: FilledButton.styleFrom(
+            foregroundColor: AppColors.background,
+            backgroundColor: AppColors.gold,
+          ),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
 }

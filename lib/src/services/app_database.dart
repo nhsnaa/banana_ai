@@ -8,7 +8,7 @@ class AppDatabase {
 
   static final AppDatabase instance = AppDatabase._();
   static const _databaseName = 'banana_id.db';
-  static const _databaseVersion = 1;
+  static const _databaseVersion = 2;
 
   Database? _database;
 
@@ -25,10 +25,19 @@ class AppDatabase {
         await database.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _createSchema,
+      onUpgrade: _upgradeSchema,
     );
     await _seedBananaVarieties(openedDatabase);
     _database = openedDatabase;
     return openedDatabase;
+  }
+
+  Future<void> _upgradeSchema(Database database, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Version 1 used this field for model confidence. Version 2 reserves it
+      // for an explicit user confirmation after reviewing a result.
+      await database.update('scan_results', {'is_confirmed': 0});
+    }
   }
 
   Future<void> _seedBananaVarieties(Database database) async {

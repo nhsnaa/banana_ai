@@ -33,6 +33,7 @@ class _ScanScreenState extends State<ScanScreen> {
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   bool _isAnalyzing = false;
+  bool _showModelScopeNotice = true;
 
   @override
   void dispose() {
@@ -341,6 +342,44 @@ class _ScanScreenState extends State<ScanScreen> {
               textStyle: const TextStyle(fontWeight: FontWeight.w900),
             ),
           ),
+          if (_showModelScopeNotice) ...[
+            const SizedBox(height: 12),
+            AppCard(
+              color: AppColors.cardAlt,
+              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(Icons.info_outline, color: AppColors.gold),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Supported image scope',
+                          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Use a clear photo of one selected banana fruit. Other fruits, banana plants, and non-banana images are not supported by the current model.',
+                          style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.35),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Dismiss notice',
+                    onPressed: () => setState(() => _showModelScopeNotice = false),
+                    icon: const Icon(Icons.close, color: AppColors.muted, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (widget.showImageTips) ...[
             const SectionTitle(title: 'Image Quality Tips'),
             SizedBox(

@@ -179,6 +179,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   date: scan.dateLabel,
                   source: scan.source,
                   verified: scan.verified,
+                  userConfirmed: scan.userConfirmed,
                   imageThumbnailBase64: scan.imageThumbnailBase64,
                   onTap: () => _openSavedScan(scan),
                 ),
@@ -288,6 +289,7 @@ class _HistoryTile extends StatelessWidget {
     required this.date,
     required this.source,
     required this.verified,
+    required this.userConfirmed,
     required this.onTap,
     this.imageThumbnailBase64,
   });
@@ -297,6 +299,7 @@ class _HistoryTile extends StatelessWidget {
   final String date;
   final String source;
   final bool verified;
+  final bool userConfirmed;
   final VoidCallback onTap;
   final String? imageThumbnailBase64;
 
@@ -376,9 +379,9 @@ class _HistoryTile extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _HistoryMeta(
-                icon: verified ? Icons.check_circle : Icons.warning_amber,
-                label: verified ? 'Confidence okay' : 'Review suggested',
-                color: statusColor,
+                icon: userConfirmed ? Icons.verified : Icons.help_outline,
+                label: userConfirmed ? 'User confirmed' : 'Not confirmed',
+                color: userConfirmed ? AppColors.freshGreen : AppColors.muted,
               ),
               _HistoryMeta(
                 icon: Icons.camera_alt,

@@ -17,6 +17,7 @@ class ResultScreen extends StatelessWidget {
     this.result,
     this.onSave,
     this.onScanAgain,
+    this.onConfirmationChanged,
     this.isSaved = false,
     this.isHistoryView = false,
   });
@@ -26,6 +27,7 @@ class ResultScreen extends StatelessWidget {
   final ScanResult? result;
   final Future<void> Function()? onSave;
   final VoidCallback? onScanAgain;
+  final Future<void> Function(bool confirmed)? onConfirmationChanged;
   final bool isSaved;
   final bool isHistoryView;
 
@@ -82,6 +84,11 @@ class ResultScreen extends StatelessWidget {
             result: result,
             color: confidenceColor,
             needsReview: needsReview,
+          ),
+          const SectionTitle(title: 'Confirm Result'),
+          _ConfirmationCard(
+            result: result,
+            onConfirmationChanged: onConfirmationChanged,
           ),
           const SectionTitle(title: 'At a Glance'),
           GridView.count(
@@ -181,6 +188,139 @@ class ResultScreen extends StatelessWidget {
           ),
         ],
         ),
+      ),
+    );
+  }
+}
+
+class _ConfirmationCard extends StatefulWidget {
+  const _ConfirmationCard({
+    required this.result,
+    this.onConfirmationChanged,
+  });
+
+  final ScanResult result;
+  final Future<void> Function(bool confirmed)? onConfirmationChanged;
+
+  @override
+  State<_ConfirmationCard> createState() => _ConfirmationCardState();
+}
+
+class _ConfirmationCardState extends State<_ConfirmationCard> {
+  late bool _isConfirmed;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isConfirmed = widget.result.userConfirmed;
+  }
+
+  Future<void> _setConfirmation(bool confirmed) async {
+    if (widget.onConfirmationChanged == null || _isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      await widget.onConfirmationChanged!(confirmed);
+      if (!mounted) return;
+      setState(() => _isConfirmed = confirmed);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            confirmed
+                ? 'Thanks. This result was marked as confirmed.'
+                : 'Marked as not confirmed. You can scan again with a clearer image.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.cardAlt,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Unable to update result confirmation: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update this result. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canConfirm = widget.onConfirmationChanged != null && widget.result.scanResultId != null;
+    return AppCard(
+      color: _isConfirmed ? AppColors.cardAlt : AppColors.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                _isConfirmed ? Icons.verified_outlined : Icons.help_outline,
+                color: _isConfirmed ? AppColors.freshGreen : AppColors.gold,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  _isConfirmed ? 'Result confirmed' : 'Does this look correct?',
+                  style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Text(
+            _isConfirmed
+                ? 'Your confirmation is saved with this scan.'
+                : canConfirm
+                    ? 'Your response helps evaluate the identification model.'
+                    : 'This saved scan has not been confirmed yet.',
+            style: const TextStyle(color: AppColors.muted, height: 1.35),
+          ),
+          if (canConfirm) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isSaving ? null : () => _setConfirmation(false),
+                    icon: const Icon(Icons.help_outline),
+                    label: const Text('Not sure'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.gold,
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _isSaving ? null : () => _setConfirmation(true),
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.background,
+                            ),
+                          )
+                        : const Icon(Icons.check),
+                    label: const Text('Correct'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.freshGreen,
+                      foregroundColor: AppColors.background,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

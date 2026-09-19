@@ -37,6 +37,8 @@ class ScanResult {
     required this.dateLabel,
     required this.source,
     this.verified = true,
+    this.scanResultId,
+    this.userConfirmed = false,
     this.imageThumbnailBase64,
   });
 
@@ -45,5 +47,23 @@ class ScanResult {
   final String dateLabel;
   final String source;
   final bool verified;
+  final int? scanResultId;
+  final bool userConfirmed;
   final String? imageThumbnailBase64;
+
+  ScanResult copyWith({
+    int? scanResultId,
+    bool? userConfirmed,
+  }) {
+    return ScanResult(
+      variety: variety,
+      confidence: confidence,
+      dateLabel: dateLabel,
+      source: source,
+      verified: verified,
+      scanResultId: scanResultId ?? this.scanResultId,
+      userConfirmed: userConfirmed ?? this.userConfirmed,
+      imageThumbnailBase64: imageThumbnailBase64,
+    );
+  }
 }
