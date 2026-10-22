@@ -86,8 +86,14 @@ class _ScanScreenState extends State<ScanScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 900));
       if (!mounted) return;
 
+      if (prediction.isNonBanana) {
+        setState(() => _isAnalyzing = false);
+        await _showUnsupportedImage(prediction.confidence);
+        return;
+      }
+
       final result = ScanResult(
-        variety: prediction.variety,
+        variety: prediction.variety!,
         confidence: prediction.confidence,
         dateLabel: 'Just now',
         source: _selectedSource ?? 'Camera',
@@ -106,6 +112,59 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() => _isAnalyzing = false);
       await _showPredictionError();
     }
+  }
+
+  Future<void> _showUnsupportedImage(int confidence) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        title: const Row(
+          children: [
+            Icon(Icons.image_not_supported_outlined, color: AppColors.gold),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Unsupported image',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'This image does not appear to show one of the selected banana varieties ($confidence% confidence). Choose a clear photo of a supported banana fruit and try again.',
+          style: const TextStyle(color: AppColors.muted, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              final useCamera = _selectedSource == 'Camera';
+              Navigator.of(dialogContext).pop();
+              _selectImage(
+                useCamera ? ImageSource.camera : ImageSource.gallery,
+                useCamera ? 'Camera' : 'Gallery',
+              );
+            },
+            icon: const Icon(Icons.image_search),
+            label: const Text('Choose Another'),
+            style: FilledButton.styleFrom(
+              foregroundColor: AppColors.background,
+              backgroundColor: AppColors.gold,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showPredictionError() async {

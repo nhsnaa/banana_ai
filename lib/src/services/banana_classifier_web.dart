@@ -8,11 +8,13 @@ class BananaPrediction {
     required this.variety,
     required this.confidence,
     required this.scores,
+    required this.isNonBanana,
   });
 
   final BananaVariety variety;
   final int confidence;
   final List<double> scores;
+  final bool isNonBanana;
 }
 
 class BananaClassifier {
@@ -27,6 +29,7 @@ class BananaClassifier {
       variety: bananaVarieties[index],
       confidence: 83,
       scores: scores,
+      isNonBanana: false,
     );
   }
 

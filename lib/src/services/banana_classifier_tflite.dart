@@ -12,11 +12,13 @@ class BananaPrediction {
     required this.variety,
     required this.confidence,
     required this.scores,
+    required this.isNonBanana,
   });
 
-  final BananaVariety variety;
+  final BananaVariety? variety;
   final int confidence;
   final List<double> scores;
+  final bool isNonBanana;
 }
 
 class BananaClassifier {
@@ -29,6 +31,7 @@ class BananaClassifier {
     'Pisang Raja Udang',
     'Pisang Shaba',
     'Pisang Tanduk',
+    'non-banana',
   ];
 
   Interpreter? _interpreter;
@@ -65,12 +68,13 @@ class BananaClassifier {
     );
     final bestIndex = _bestScoreIndex(scores);
     final label = _modelLabels[bestIndex];
-    final variety = _varietyForLabel(label);
+    final isNonBanana = label == 'non-banana';
 
     return BananaPrediction(
-      variety: variety,
+      variety: isNonBanana ? null : _varietyForLabel(label),
       confidence: (scores[bestIndex] * 100).round().clamp(0, 100).toInt(),
       scores: scores,
+      isNonBanana: isNonBanana,
     );
   }
 
