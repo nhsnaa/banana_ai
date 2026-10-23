@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
@@ -29,11 +28,11 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
   int _scanSession = 0;
+  late final PageController _pageController;
   late AppUser _currentUser;
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   ScanResult? _currentResult;
-  bool _currentResultSaved = false;
   final ScanHistoryStore _historyStore = ScanHistoryStore();
   final AppPreferencesStore _preferencesStore = AppPreferencesStore();
   List<ScanResult> _scanHistory = [];
@@ -43,9 +42,16 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    _pageController = PageController(initialPage: _index);
     _currentUser = widget.currentUser;
     _loadHistory();
     _loadPreferences();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   void _updateCurrentUser(AppUser user) {
@@ -92,7 +98,6 @@ class _MainShellState extends State<MainShell> {
       _selectedImageBytes = imageBytes;
       _selectedSource = source;
       _currentResult = savedResult;
-      _currentResultSaved = false;
     });
 
     try {
@@ -106,7 +111,6 @@ class _MainShellState extends State<MainShell> {
       setState(() {
         _currentResult = storedResult;
         _scanHistory.insert(0, storedResult);
-        _currentResultSaved = true;
       });
     } catch (error) {
       debugPrint('Unable to save scan history: $error');
@@ -126,12 +130,10 @@ class _MainShellState extends State<MainShell> {
           imageBytes: imageBytes,
           source: source,
           result: _currentResult,
-          onSave: _saveCurrentResult,
           onScanAgain: () {
             Navigator.of(context).pop();
             _scanAnotherImage();
           },
-          isSaved: _currentResultSaved,
           onConfirmationChanged: _confirmCurrentResult,
         ),
       ),
@@ -146,31 +148,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _selectDestination(int value) {
+    if (value == _index) return;
+
     setState(() => _index = value);
-  }
-
-  Future<void> _saveCurrentResult() async {
-    final currentResult = _currentResult;
-    if (_currentResultSaved || currentResult == null) return;
-
-    final scannedAt = DateTime.now();
-    final result = ScanResult(
-      variety: currentResult.variety,
-      confidence: currentResult.confidence,
-      dateLabel: _formatNow(scannedAt),
-      source: _selectedSource ?? 'Scan',
-      verified: currentResult.verified,
-      imageThumbnailBase64: _createThumbnail(_selectedImageBytes),
-    );
-
-    setState(() {
-      _scanHistory.insert(0, result);
-      _currentResultSaved = true;
-    });
-    await _historyStore.save(
-      userId: _currentUser.id,
-      scan: result,
-      scannedAt: scannedAt,
+    _pageController.animateToPage(
+      value,
+      duration: const Duration(milliseconds: 230),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -209,9 +193,22 @@ class _MainShellState extends State<MainShell> {
   Future<void> _clearHistory() async {
     setState(() {
       _scanHistory = [];
-      _currentResultSaved = false;
     });
     await _historyStore.clear(userId: _currentUser.id);
+  }
+
+  Future<void> _deleteHistoryScan(ScanResult scan) async {
+    final scanResultId = scan.scanResultId;
+    if (scanResultId == null) return;
+
+    await _historyStore.delete(
+      userId: _currentUser.id,
+      scanResultId: scanResultId,
+    );
+    if (!mounted) return;
+    setState(() {
+      _scanHistory.removeWhere((item) => item.scanResultId == scanResultId);
+    });
   }
 
   String _formatNow(DateTime now) {
@@ -247,6 +244,7 @@ class _MainShellState extends State<MainShell> {
       HistoryScreen(
         scans: _scanHistory,
         onClearHistory: _clearHistory,
+        onDeleteScan: _deleteHistoryScan,
       ),
       SettingsScreen(
         user: _currentUser,
@@ -257,42 +255,68 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: screens,
+      body: PageView(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        onPageChanged: (value) {
+          if (_index != value) {
+            setState(() => _index = value);
+          }
+        },
+        children: screens
+            .map((screen) => _KeepAlivePage(child: screen))
+            .toList(),
       ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.card.withValues(alpha: 0.26),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.glassBorder, width: 1.2),
-              ),
-              child: NavigationBar(
-                height: 68,
-                selectedIndex: _index,
-                onDestinationSelected: _selectDestination,
-                backgroundColor: Colors.transparent,
-                surfaceTintColor: AppColors.background,
-                indicatorColor: AppColors.gold.withValues(alpha: 0.22),
-                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                destinations: const [
-                  NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-                  NavigationDestination(icon: Icon(Icons.camera_alt), label: 'Scan'),
-                  NavigationDestination(icon: Icon(Icons.menu_book), label: 'Library'),
-                  NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-                  NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
-                ],
-              ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.card.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.glassBorder, width: 1.2),
+            ),
+            child: NavigationBar(
+              height: 68,
+              selectedIndex: _index,
+              onDestinationSelected: _selectDestination,
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: AppColors.background,
+              indicatorColor: AppColors.gold.withValues(alpha: 0.22),
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+                NavigationDestination(icon: Icon(Icons.camera_alt), label: 'Scan'),
+                NavigationDestination(icon: Icon(Icons.menu_book), label: 'Library'),
+                NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+                NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
+              ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  const _KeepAlivePage({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin<_KeepAlivePage> {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
