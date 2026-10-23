@@ -4,37 +4,44 @@ import '../theme/app_colors.dart';
 const bananaVarieties = <BananaVariety>[
   BananaVariety(
     name: 'Pisang Cavendish',
-    scientificName: 'Musa acuminata AAA',
-    category: 'Commercial Banana',
+    scientificName: 'Musa cultivar (AAA group)',
+    category: 'Commercial dessert banana',
     description:
-        'A widely cultivated dessert banana with a smooth yellow peel, mild sweetness, and consistent shape.',
+        'A widely cultivated dessert banana with a thick peel, smooth texture, and mild sweet flavour when ripe.',
     flavour: 'Mild, clean, lightly sweet',
-    texture: 'Soft and creamy when ripe',
+    texture: 'Fine and soft when ripe',
     commonUses: ['Fresh eating', 'Smoothies', 'Desserts'],
     funFact: 'Cavendish is one of the most globally traded banana varieties.',
-    length: '15-18 cm',
-    region: 'Johor, Sabah',
-    rating: 4.5,
+    length: 'Typical 15-22 cm',
+    visualFeatures:
+        'Medium-long, evenly curved fruit with a smooth, thick peel.',
+    ripenessCue: 'A yellow peel indicates a ripe dessert fruit.',
+    ripenessSummary: 'Yellow when ripe',
+    reference: 'Department of Agriculture Malaysia: Pakej Teknologi Pisang.',
     color: AppColors.blue,
   ),
   BananaVariety(
     name: 'Pisang Shaba',
-    scientificName: 'Musa acuminata ABB',
+    scientificName: 'Musa cultivar (Saba type)',
     category: 'Cooking Banana',
     description:
-        'A firm local cooking banana commonly used in fried snacks and traditional preparation.',
+        'A firm cooking banana with dense flesh that is commonly used in fried snacks and traditional preparation.',
     flavour: 'Mild, starchy, lightly sweet when ripe',
     texture: 'Firm and dense',
     commonUses: ['Fritters', 'Cooking', 'Steaming'],
     funFact: 'Pisang Shaba is often selected for cooking because it holds its texture well.',
-    length: '12-16 cm',
-    region: 'Local markets',
-    rating: 4.3,
+    length: 'Typical size varies',
+    visualFeatures:
+        'Short-to-medium, thick fruit that often appears more angular than dessert bananas.',
+    ripenessCue: 'Green fruit is firmer; yellowing indicates increased ripeness.',
+    ripenessSummary: 'Yellowing peel',
+    reference:
+        'Curated project entry. Local cultivar names may vary by market and region.',
     color: AppColors.freshGreen,
   ),
   BananaVariety(
     name: 'Pisang Mas',
-    scientificName: 'Musa acuminata AA',
+    scientificName: 'Musa cultivar (AA group)',
     category: 'Dessert Banana',
     description:
         'A small golden banana prized for its sweet aroma, honey-like flavour, and attractive ripe colour.',
@@ -42,14 +49,17 @@ const bananaVarieties = <BananaVariety>[
     texture: 'Creamy and tender',
     commonUses: ['Fresh eating', 'Desserts', 'Jam'],
     funFact: 'The word Mas means gold, referring to its golden-yellow ripe skin.',
-    length: '8-12 cm',
-    region: 'Kelantan, Pahang',
-    rating: 4.9,
+    length: 'Typical 8-12 cm',
+    visualFeatures:
+        'Small, slender fruit with a thin peel that becomes golden yellow when ripe.',
+    ripenessCue: 'A golden-yellow peel is a common ripe stage.',
+    ripenessSummary: 'Golden-yellow peel',
+    reference: 'Department of Agriculture Malaysia: Pakej Teknologi Pisang.',
     color: AppColors.gold,
   ),
   BananaVariety(
     name: 'Pisang Raja Udang',
-    scientificName: 'Musa acuminata AAA',
+    scientificName: 'Musa cultivar (Raja Udang)',
     category: 'Red Dessert Banana',
     description:
         'A distinctive red-skinned banana variety with a plump shape and sweet dessert-style flesh.',
@@ -58,14 +68,18 @@ const bananaVarieties = <BananaVariety>[
     commonUses: ['Fresh eating', 'Desserts', 'Display variety'],
     funFact:
         'Pisang Raja Udang is often associated with reddish to deep-purple peel tones when mature.',
-    length: '12-18 cm',
-    region: 'Local markets',
-    rating: 4.7,
+    length: 'Typical size varies',
+    visualFeatures:
+        'Plump fruit with reddish to deep-purple peel tones when mature.',
+    ripenessCue: 'Use peel colour together with firmness; colour alone may vary.',
+    ripenessSummary: 'Colour and firmness',
+    reference:
+        'Musa Germplasm Information System: Pisang Raja Udang accession data.',
     color: AppColors.purple,
   ),
   BananaVariety(
     name: 'Pisang Tanduk',
-    scientificName: 'Musa paradisiaca ABB',
+    scientificName: 'Musa cultivar (Horn plantain type)',
     category: 'Plantain Banana',
     description:
         'A long curved banana with firm flesh, commonly cooked because of its size and starchy texture.',
@@ -73,9 +87,13 @@ const bananaVarieties = <BananaVariety>[
     texture: 'Firm before cooking, soft after frying',
     commonUses: ['Fritters', 'Chips', 'Cooking'],
     funFact: 'Tanduk means horn, inspired by its long curved shape.',
-    length: '25-35 cm',
-    region: 'Selangor, Perak',
-    rating: 4.6,
+    length: 'Typical 25-40 cm',
+    visualFeatures:
+        'Very long, horn-like curved fruit with a large diameter and firm flesh.',
+    ripenessCue: 'The peel changes from light green to yellow as it ripens.',
+    ripenessSummary: 'Green to yellow peel',
+    reference:
+        'Malaysian Palm Oil Board: Pisang Tanduk technical transfer note.',
     color: AppColors.goldDark,
   ),
 ];

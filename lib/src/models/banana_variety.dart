@@ -11,8 +11,10 @@ class BananaVariety {
     required this.commonUses,
     required this.funFact,
     required this.length,
-    required this.region,
-    required this.rating,
+    required this.visualFeatures,
+    required this.ripenessCue,
+    required this.ripenessSummary,
+    required this.reference,
     required this.color,
   });
 
@@ -25,8 +27,10 @@ class BananaVariety {
   final List<String> commonUses;
   final String funFact;
   final String length;
-  final String region;
-  final double rating;
+  final String visualFeatures;
+  final String ripenessCue;
+  final String ripenessSummary;
+  final String reference;
   final Color color;
 }
 

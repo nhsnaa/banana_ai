@@ -13,10 +13,12 @@ class HistoryScreen extends StatefulWidget {
     super.key,
     required this.scans,
     required this.onClearHistory,
+    required this.onDeleteScan,
   });
 
   final List<ScanResult> scans;
   final Future<void> Function() onClearHistory;
+  final Future<void> Function(ScanResult scan) onDeleteScan;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -33,10 +35,69 @@ class _HistoryScreenState extends State<HistoryScreen> {
           imageBytes: _decodeThumbnail(scan.imageThumbnailBase64),
           source: scan.source,
           result: scan,
-          isSaved: true,
           isHistoryView: true,
         ),
       ),
+    );
+  }
+
+  Future<void> _confirmClearHistory() async {
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear scan history?'),
+        content: const Text('All saved scan records will be removed from this device.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Clear all'),
+          ),
+        ],
+      ),
+    );
+    if (shouldClear != true) return;
+
+    await widget.onClearHistory();
+    if (!mounted) return;
+    setState(() {
+      _query = '';
+      _searchController.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Scan history cleared.')),
+    );
+  }
+
+  Future<void> _confirmDeleteScan(ScanResult scan) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this scan?'),
+        content: Text('${scan.variety.name} will be removed from your scan history.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (shouldDelete != true) return;
+
+    await widget.onDeleteScan(scan);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Scan removed from history.')),
     );
   }
 
@@ -87,21 +148,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
               if (widget.scans.isNotEmpty)
                 IconButton.filledTonal(
-                  onPressed: () async {
-                    await widget.onClearHistory();
-                    if (!context.mounted) return;
-                    setState(() {
-                      _query = '';
-                      _searchController.clear();
-                    });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Scan history cleared.'),
-                        behavior: SnackBarBehavior.floating,
-                        backgroundColor: AppColors.cardAlt,
-                      ),
-                    );
-                  },
+                  tooltip: 'Clear all scan history',
+                  onPressed: _confirmClearHistory,
                   icon: const Icon(Icons.delete_outline),
                 ),
             ],
@@ -182,6 +230,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   userConfirmed: scan.userConfirmed,
                   imageThumbnailBase64: scan.imageThumbnailBase64,
                   onTap: () => _openSavedScan(scan),
+                  onDelete: () => _confirmDeleteScan(scan),
                 ),
               ),
           ],
@@ -241,7 +290,7 @@ class _EmptyHistory extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            'Identify a banana and save the result to see it here.',
+            'Completed banana identifications appear here automatically.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),
@@ -291,6 +340,7 @@ class _HistoryTile extends StatelessWidget {
     required this.verified,
     required this.userConfirmed,
     required this.onTap,
+    required this.onDelete,
     this.imageThumbnailBase64,
   });
 
@@ -301,6 +351,7 @@ class _HistoryTile extends StatelessWidget {
   final bool verified;
   final bool userConfirmed;
   final VoidCallback onTap;
+  final Future<void> Function() onDelete;
   final String? imageThumbnailBase64;
 
   @override
@@ -368,7 +419,12 @@ class _HistoryTile extends StatelessWidget {
                 '$confidence%',
                 style: TextStyle(color: statusColor, fontWeight: FontWeight.w900),
               ),
-              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Delete scan',
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline),
+                color: AppColors.muted,
+              ),
               const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),

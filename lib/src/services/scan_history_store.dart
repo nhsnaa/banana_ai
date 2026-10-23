@@ -87,6 +87,20 @@ class ScanHistoryStore {
     );
   }
 
+  Future<void> delete({
+    required int userId,
+    required int scanResultId,
+  }) async {
+    final database = await _database.database;
+    await database.rawDelete('''
+      DELETE FROM scans
+      WHERE user_id = ?
+        AND scan_id = (
+          SELECT scan_id FROM scan_results WHERE result_id = ?
+        )
+    ''', [userId, scanResultId]);
+  }
+
   Future<void> clear({required int userId}) async {
     final database = await _database.database;
     await database.delete('scans', where: 'user_id = ?', whereArgs: [userId]);

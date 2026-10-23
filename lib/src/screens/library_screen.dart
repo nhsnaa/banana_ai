@@ -263,7 +263,7 @@ class _VarietyTile extends StatelessWidget {
                     children: [
                       _TinyTag(variety.category),
                       _TinyTag(variety.length),
-                      _TinyTag('${variety.rating} rating'),
+                      const _TinyTag('Curated guide'),
                     ],
                   ),
                 ],

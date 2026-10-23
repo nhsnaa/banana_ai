@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
@@ -15,20 +16,16 @@ class ResultScreen extends StatelessWidget {
     this.imageBytes,
     this.source,
     this.result,
-    this.onSave,
     this.onScanAgain,
     this.onConfirmationChanged,
-    this.isSaved = false,
     this.isHistoryView = false,
   });
 
   final Uint8List? imageBytes;
   final String? source;
   final ScanResult? result;
-  final Future<void> Function()? onSave;
   final VoidCallback? onScanAgain;
   final Future<void> Function(bool confirmed)? onConfirmationChanged;
-  final bool isSaved;
   final bool isHistoryView;
 
   @override
@@ -44,14 +41,16 @@ class ResultScreen extends StatelessWidget {
     final needsReview = result.confidence < 70;
     final confidenceColor = needsReview ? AppColors.gold : AppColors.freshGreen;
 
-    return _ResultPageSurface(
-      child: SafeArea(
-        child: ListView(
+    return Scaffold(
+      body: _ResultPageSurface(
+        child: SafeArea(
+          child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           _ScreenHeader(
             showBackButton: isHistoryView,
             showActions: !isHistoryView,
+            onShare: () => _shareResult(context, result),
           ),
           const SizedBox(height: 14),
           _ResultHero(
@@ -71,6 +70,11 @@ class ResultScreen extends StatelessWidget {
               ),
             ),
           ),
+          if (!isHistoryView && result.scanResultId != null)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: _AutoSavedNotice(),
+            ),
           _ResultSummary(
             result: result,
             source: source ?? 'Scan',
@@ -97,12 +101,12 @@ class ResultScreen extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            childAspectRatio: 1.42,
+            childAspectRatio: 1.12,
             children: [
               _TraitCard(
                 icon: Icons.straighten,
                 title: 'Size',
-                value: result.variety.length,
+                value: result.variety.length.replaceFirst('Typical ', ''),
               ),
               _TraitCard(
                 icon: Icons.palette_outlined,
@@ -115,9 +119,9 @@ class ResultScreen extends StatelessWidget {
                 value: result.variety.commonUses.first,
               ),
               _TraitCard(
-                icon: Icons.place_outlined,
-                title: 'Region',
-                value: result.variety.region,
+                icon: Icons.wb_sunny_outlined,
+                title: 'Ripe cue',
+                value: result.variety.ripenessSummary,
               ),
             ],
           ),
@@ -125,37 +129,6 @@ class ResultScreen extends StatelessWidget {
           _ResultNote(needsReview: needsReview),
           const SectionTitle(title: 'Actions'),
           if (!isHistoryView) ...[
-            FilledButton.icon(
-            onPressed: () async {
-              await onSave?.call();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isSaved
-                        ? 'This result is already saved.'
-                        : 'Result saved to history.',
-                  ),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: AppColors.cardAlt,
-                ),
-              );
-            },
-            icon: Icon(isSaved ? Icons.check_circle : Icons.save),
-            label: Text(
-              isSaved
-                  ? 'Saved to History'
-                  : needsReview
-                      ? 'Save Possible Match'
-                      : 'Save to History',
-            ),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              foregroundColor: AppColors.background,
-              backgroundColor: AppColors.gold.withValues(alpha: 0.95),
-            ),
-          ),
-            const SizedBox(height: 10),
             OutlinedButton.icon(
             onPressed: onScanAgain,
             icon: const Icon(Icons.camera_alt),
@@ -189,6 +162,54 @@ class ResultScreen extends StatelessWidget {
         ],
         ),
       ),
+      ),
+    );
+  }
+
+  Future<void> _shareResult(BuildContext context, ScanResult result) async {
+    final text = '''BananaID identification result
+
+Predicted variety: ${result.variety.name}
+Confidence: ${result.confidence}%
+Category: ${result.variety.category}
+Typical size: ${result.variety.length.replaceFirst('Typical ', '')}
+Best use: ${result.variety.commonUses.first}
+
+This result is an AI prediction from a submitted image.''';
+
+    try {
+      await Share.share(text, subject: 'BananaID identification result');
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to open sharing options. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+}
+
+class _AutoSavedNotice extends StatelessWidget {
+  const _AutoSavedNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: const [
+        Icon(Icons.history, color: AppColors.mint, size: 16),
+        SizedBox(width: 7),
+        Text(
+          'Saved automatically to History',
+          style: TextStyle(
+            color: AppColors.mint,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -543,10 +564,12 @@ class _ScreenHeader extends StatelessWidget {
   const _ScreenHeader({
     this.showBackButton = false,
     this.showActions = true,
+    this.onShare,
   });
 
   final bool showBackButton;
   final bool showActions;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -580,15 +603,10 @@ class _ScreenHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (showActions) ...[
+        if (showActions && onShare != null) ...[
           _GlassIconButton(
             icon: Icons.share,
-            onPressed: () {},
-          ),
-          const SizedBox(width: 8),
-          _GlassIconButton(
-            icon: Icons.bookmark_border,
-            onPressed: () {},
+            onPressed: onShare!,
           ),
         ],
       ],
@@ -931,7 +949,7 @@ class _TraitCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.text,
-              fontSize: 16,
+              fontSize: 14,
               fontWeight: FontWeight.w900,
             ),
           ),

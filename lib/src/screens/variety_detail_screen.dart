@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
@@ -24,12 +25,10 @@ class VarietyDetailScreen extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back),
                 ),
                 const Spacer(),
-                IconButton.filledTonal(onPressed: () {}, icon: const Icon(Icons.share)),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: () {},
-                  icon: const Icon(Icons.bookmark),
-                  style: IconButton.styleFrom(backgroundColor: AppColors.gold),
+                IconButton.filledTonal(
+                  tooltip: 'Share variety',
+                  onPressed: () => _shareVariety(context),
+                  icon: const Icon(Icons.share),
                 ),
               ],
             ),
@@ -46,7 +45,6 @@ class VarietyDetailScreen extends StatelessWidget {
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        _InfoPill(Icons.star, '${variety.rating}', AppColors.gold),
                         _InfoPill(Icons.straighten, variety.length, AppColors.blue),
                         _InfoPill(Icons.category, variety.category, AppColors.freshGreen),
                       ],
@@ -67,7 +65,7 @@ class VarietyDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             const Text(
-              'Key Identifying Markers',
+              'Identification and Use',
               style: TextStyle(
                 color: AppColors.text,
                 fontSize: 18,
@@ -75,6 +73,12 @@ class VarietyDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
+            _MarkerCard(
+              icon: Icons.visibility_outlined,
+              title: 'Visual Cues',
+              text: variety.visualFeatures,
+              color: AppColors.freshGreen,
+            ),
             _MarkerCard(
               icon: Icons.restaurant,
               title: 'Flavour Profile',
@@ -88,10 +92,10 @@ class VarietyDetailScreen extends StatelessWidget {
               color: AppColors.purple,
             ),
             _MarkerCard(
-              icon: Icons.place,
-              title: 'Common Region',
-              text: variety.region,
-              color: AppColors.freshGreen,
+              icon: Icons.wb_sunny_outlined,
+              title: 'Ripeness Cue',
+              text: variety.ripenessCue,
+              color: AppColors.blue,
             ),
             const SizedBox(height: 18),
             const Text(
@@ -144,10 +148,64 @@ class VarietyDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+            AppCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.menu_book_outlined, color: AppColors.blue),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Reference Note',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          variety.reference,
+                          style: const TextStyle(color: AppColors.muted, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _shareVariety(BuildContext context) async {
+    final text = '''${variety.name}
+${variety.scientificName}
+
+Category: ${variety.category}
+Typical size: ${variety.length.replaceFirst('Typical ', '')}
+Visual cues: ${variety.visualFeatures}
+Common uses: ${variety.commonUses.join(', ')}
+
+Shared from BananaID.''';
+
+    try {
+      await Share.share(text, subject: variety.name);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to open sharing options. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
   }
 }
 
