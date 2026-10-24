@@ -4,7 +4,6 @@ import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
-import '../widgets/banana_art.dart';
 import 'variety_detail_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -114,29 +113,99 @@ class _LibraryScreenState extends State<LibraryScreen> {
             const SectionTitle(title: 'Featured Variety'),
             AppCard(
               padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const BananaArt(height: 150, label: 'Pisang Mas'),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => VarietyDetailScreen(variety: bananaVarieties[2]),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.arrow_forward),
-                      label: const Text('Explore'),
-                      style: FilledButton.styleFrom(
-                        foregroundColor: AppColors.background,
-                        backgroundColor: AppColors.gold,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  height: 220,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        bananaVarieties.firstWhere(
+                          (variety) => variety.name == 'Pisang Mas',
+                        ).imageAsset,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
                       ),
-                    ),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0x00000000),
+                              Color(0xCC07140C),
+                            ],
+                            stops: [0.25, 1],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 14,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'FEATURED VARIETY',
+                                    style: TextStyle(
+                                      color: AppColors.gold,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Pisang Mas',
+                                    style: TextStyle(
+                                      color: AppColors.text,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Small, sweet Malaysian dessert banana',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppColors.text,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filled(
+                              tooltip: 'Explore Pisang Mas',
+                              onPressed: () {
+                                final featured = bananaVarieties.firstWhere(
+                                  (variety) => variety.name == 'Pisang Mas',
+                                );
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => VarietyDetailScreen(variety: featured),
+                                  ),
+                                );
+                              },
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppColors.gold,
+                                foregroundColor: AppColors.background,
+                              ),
+                              icon: const Icon(Icons.arrow_forward),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],
@@ -232,11 +301,20 @@ class _VarietyTile extends StatelessWidget {
             Container(
               width: 82,
               height: 82,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: variety.color.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.eco, color: variety.color, size: 38),
+              child: Image.asset(
+                variety.imageAsset,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Icon(
+                  Icons.eco,
+                  color: variety.color,
+                  size: 38,
+                ),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

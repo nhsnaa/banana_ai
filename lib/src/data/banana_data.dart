@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 const bananaVarieties = <BananaVariety>[
   BananaVariety(
     name: 'Pisang Cavendish',
+    imageAsset: 'assets/images/pisang_cavendish.png',
     scientificName: 'Musa cultivar (AAA group)',
     category: 'Commercial dessert banana',
     description:
@@ -22,6 +23,7 @@ const bananaVarieties = <BananaVariety>[
   ),
   BananaVariety(
     name: 'Pisang Shaba',
+    imageAsset: 'assets/images/pisang_shaba.png',
     scientificName: 'Musa cultivar (Saba type)',
     category: 'Cooking Banana',
     description:
@@ -41,6 +43,7 @@ const bananaVarieties = <BananaVariety>[
   ),
   BananaVariety(
     name: 'Pisang Mas',
+    imageAsset: 'assets/images/pisang_mas.png',
     scientificName: 'Musa cultivar (AA group)',
     category: 'Dessert Banana',
     description:
@@ -59,6 +62,7 @@ const bananaVarieties = <BananaVariety>[
   ),
   BananaVariety(
     name: 'Pisang Raja Udang',
+    imageAsset: 'assets/images/pisang_raja_udang.png',
     scientificName: 'Musa cultivar (Raja Udang)',
     category: 'Red Dessert Banana',
     description:
@@ -79,6 +83,7 @@ const bananaVarieties = <BananaVariety>[
   ),
   BananaVariety(
     name: 'Pisang Tanduk',
+    imageAsset: 'assets/images/pisang_tanduk.png',
     scientificName: 'Musa cultivar (Horn plantain type)',
     category: 'Plantain Banana',
     description:

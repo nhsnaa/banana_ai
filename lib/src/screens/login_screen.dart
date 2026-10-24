@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import '../widgets/app_card.dart';
 import 'main_shell.dart';
 import 'register_screen.dart';
 import '../services/auth_service.dart';
@@ -63,49 +62,37 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF07140C), Color(0xFF0C2515)],
-              ),
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/front_wallpaper.png',
+              fit: BoxFit.cover,
             ),
           ),
-          Positioned(
-            top: -18,
-            left: -34,
-            child: Container(
-              width: 180,
-              height: 180,
+          const Positioned.fill(
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.gold.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
-          Positioned(
-            right: -22,
-            top: 90,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.freshGreen.withValues(alpha: 0.14),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x9907140C),
+                    Color(0xB307140C),
+                    Color(0xF207140C),
+                  ],
+                  stops: [0, 0.48, 1],
+                ),
               ),
             ),
           ),
           SafeArea(
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               children: [
-                const SizedBox(height: 24),
+                const SizedBox(height: 10),
                 const _LogoHeader(),
-                const SizedBox(height: 34),
-                AppCard(
-                  color: AppColors.cardAlt,
-                  padding: const EdgeInsets.all(24),
+                const SizedBox(height: 22),
+                AuthGlassPanel(
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -464,6 +451,34 @@ class _InputField extends StatelessWidget {
       hint: hint,
       controller: controller,
       obscure: obscure,
+    );
+  }
+}
+
+class AuthGlassPanel extends StatelessWidget {
+  const AuthGlassPanel({super.key, required this.child, required this.padding});
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: AppColors.card.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.glassBorder, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }

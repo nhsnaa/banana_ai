@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class BananaVariety {
   const BananaVariety({
     required this.name,
+    required this.imageAsset,
     required this.scientificName,
     required this.category,
     required this.description,
@@ -19,6 +20,7 @@ class BananaVariety {
   });
 
   final String name;
+  final String imageAsset;
   final String scientificName;
   final String category;
   final String description;

@@ -62,6 +62,15 @@ dev_dependencies:
 flutter:
   assets:
     - assets/banana_classifier_model.tflite
+    - assets/images/pisang_cavendish.png
+    - assets/images/pisang_shaba.png
+    - assets/images/pisang_mas.png
+    - assets/images/pisang_raja_udang.png
+    - assets/images/pisang_tanduk.png
+    - assets/images/front_wallpaper.png
+
+
+
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

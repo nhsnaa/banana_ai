@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import '../widgets/app_card.dart';
 import 'login_screen.dart';
 import 'main_shell.dart';
 import '../services/auth_service.dart';
@@ -73,42 +72,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF07140C), Color(0xFF0C2515)],
-              ),
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/front_wallpaper.png',
+              fit: BoxFit.cover,
             ),
           ),
-          Positioned(
-            top: -36,
-            right: -42,
-            child: Container(
-              width: 180,
-              height: 180,
+          const Positioned.fill(
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.gold.withValues(alpha: 0.13),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -38,
-            top: 116,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.freshGreen.withValues(alpha: 0.12),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x9907140C),
+                    Color(0xB307140C),
+                    Color(0xF207140C),
+                  ],
+                  stops: [0, 0.48, 1],
+                ),
               ),
             ),
           ),
           SafeArea(
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
               children: [
                 Row(
                   children: [
@@ -121,10 +109,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 4),
                 const AuthLogoHeader(),
-                const SizedBox(height: 30),
-                AppCard(
-                  color: AppColors.cardAlt,
-                  padding: const EdgeInsets.all(24),
+                const SizedBox(height: 18),
+                AuthGlassPanel(
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

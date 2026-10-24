@@ -153,8 +153,8 @@ class _MainShellState extends State<MainShell> {
     setState(() => _index = value);
     _pageController.animateToPage(
       value,
-      duration: const Duration(milliseconds: 230),
-      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeInOutCubicEmphasized,
     );
   }
 
@@ -263,9 +263,13 @@ class _MainShellState extends State<MainShell> {
             setState(() => _index = value);
           }
         },
-        children: screens
-            .map((screen) => _KeepAlivePage(child: screen))
-            .toList(),
+        children: screens.asMap().entries.map((entry) {
+          return _AnimatedTabPage(
+            pageController: _pageController,
+            pageIndex: entry.key,
+            child: entry.value,
+          );
+        }).toList(),
       ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
@@ -307,6 +311,40 @@ class _KeepAlivePage extends StatefulWidget {
 
   @override
   State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _AnimatedTabPage extends StatelessWidget {
+  const _AnimatedTabPage({
+    required this.pageController,
+    required this.pageIndex,
+    required this.child,
+  });
+
+  final PageController pageController;
+  final int pageIndex;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: pageController,
+      child: _KeepAlivePage(child: child),
+      builder: (context, child) {
+        final page = pageController.hasClients
+            ? (pageController.page ?? pageController.initialPage.toDouble())
+            : pageController.initialPage.toDouble();
+        final distance = (page - pageIndex).abs().clamp(0.0, 1.0);
+
+        return Opacity(
+          opacity: 1 - (distance * 0.18),
+          child: Transform.translate(
+            offset: Offset(0, distance * 8),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _KeepAlivePageState extends State<_KeepAlivePage>
