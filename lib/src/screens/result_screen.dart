@@ -32,7 +32,7 @@ class ResultScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final result = this.result;
     if (result == null) {
-      return const _NoResultView();
+      return _NoResultView();
     }
 
     final subtitle = source != null
@@ -52,7 +52,7 @@ class ResultScreen extends StatelessWidget {
             showActions: !isHistoryView,
             onShare: () => _shareResult(context, result),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           _ResultHero(
             imageBytes: imageBytes,
             result: result,
@@ -63,7 +63,7 @@ class ResultScreen extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2, bottom: 12),
             child: Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.muted,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -71,7 +71,7 @@ class ResultScreen extends StatelessWidget {
             ),
           ),
           if (!isHistoryView && result.scanResultId != null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 12),
               child: _AutoSavedNotice(),
             ),
@@ -81,24 +81,24 @@ class ResultScreen extends StatelessWidget {
             needsReview: needsReview,
           ),
           if (needsReview) ...[
-            const SectionTitle(title: 'Review Recommended'),
-            const _LowConfidenceNotice(),
+            SectionTitle(title: 'Review Recommended'),
+            _LowConfidenceNotice(),
           ],
           _ConfidencePanel(
             result: result,
             color: confidenceColor,
             needsReview: needsReview,
           ),
-          const SectionTitle(title: 'Confirm Result'),
+          SectionTitle(title: 'Confirm Result'),
           _ConfirmationCard(
             result: result,
             onConfirmationChanged: onConfirmationChanged,
           ),
-          const SectionTitle(title: 'At a Glance'),
+          SectionTitle(title: 'At a Glance'),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+            physics: NeverScrollableScrollPhysics(),
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
             childAspectRatio: 1.12,
@@ -125,22 +125,22 @@ class ResultScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SectionTitle(title: 'About This Result'),
+          SectionTitle(title: 'About This Result'),
           _ResultNote(needsReview: needsReview),
-          const SectionTitle(title: 'Actions'),
+          SectionTitle(title: 'Actions'),
           if (!isHistoryView) ...[
             OutlinedButton.icon(
             onPressed: onScanAgain,
-            icon: const Icon(Icons.camera_alt),
-            label: const Text('Scan Another Image'),
+            icon: Icon(Icons.camera_alt),
+            label: Text('Scan Another Image'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.gold,
               backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
-              side: const BorderSide(color: AppColors.glassBorder),
+              side: BorderSide(color: AppColors.glassBorder),
             ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
           ],
           OutlinedButton.icon(
             onPressed: () {
@@ -150,13 +150,13 @@ class ResultScreen extends StatelessWidget {
                 ),
               );
             },
-            icon: const Icon(Icons.menu_book_outlined),
-            label: const Text('Explore Variety Details'),
+            icon: Icon(Icons.menu_book_outlined),
+            label: Text('Explore Variety Details'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
               foregroundColor: AppColors.text,
               backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
-              side: const BorderSide(color: AppColors.glassBorder),
+              side: BorderSide(color: AppColors.glassBorder),
             ),
           ),
         ],
@@ -182,7 +182,7 @@ This result is an AI prediction from a submitted image.''';
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Unable to open sharing options. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
@@ -193,12 +193,12 @@ This result is an AI prediction from a submitted image.''';
 }
 
 class _AutoSavedNotice extends StatelessWidget {
-  const _AutoSavedNotice();
+  _AutoSavedNotice();
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      children: const [
+      children: [
         Icon(Icons.history, color: AppColors.mint, size: 16),
         SizedBox(width: 7),
         Text(
@@ -259,7 +259,7 @@ class _ConfirmationCardState extends State<_ConfirmationCard> {
       debugPrint('Unable to update result confirmation: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Could not update this result. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
@@ -284,45 +284,45 @@ class _ConfirmationCardState extends State<_ConfirmationCard> {
                 _isConfirmed ? Icons.verified_outlined : Icons.help_outline,
                 color: _isConfirmed ? AppColors.freshGreen : AppColors.gold,
               ),
-              const SizedBox(width: 9),
+              SizedBox(width: 9),
               Expanded(
                 child: Text(
                   _isConfirmed ? 'Result confirmed' : 'Does this look correct?',
-                  style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+                  style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 7),
+          SizedBox(height: 7),
           Text(
             _isConfirmed
                 ? 'Your confirmation is saved with this scan.'
                 : canConfirm
                     ? 'Your response helps evaluate the identification model.'
                     : 'This saved scan has not been confirmed yet.',
-            style: const TextStyle(color: AppColors.muted, height: 1.35),
+            style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
           if (canConfirm) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _isSaving ? null : () => _setConfirmation(false),
-                    icon: const Icon(Icons.help_outline),
-                    label: const Text('Not sure'),
+                    icon: Icon(Icons.help_outline),
+                    label: Text('Not sure'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.gold,
-                      side: const BorderSide(color: AppColors.border),
+                      side: BorderSide(color: AppColors.border),
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _isSaving ? null : () => _setConfirmation(true),
                     icon: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
@@ -330,8 +330,8 @@ class _ConfirmationCardState extends State<_ConfirmationCard> {
                               color: AppColors.background,
                             ),
                           )
-                        : const Icon(Icons.check),
-                    label: const Text('Correct'),
+                        : Icon(Icons.check),
+                    label: Text('Correct'),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.freshGreen,
                       foregroundColor: AppColors.background,
@@ -402,8 +402,8 @@ class _ResultHero extends StatelessWidget {
               bottom: 17,
               child: Text(
                 needsReview ? 'Needs another look' : 'Visual match found',
-                style: const TextStyle(
-                  color: AppColors.text,
+                style: TextStyle(
+                  color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
                 ),
@@ -456,8 +456,8 @@ class _ConfidencePanel extends StatelessWidget {
           Row(
             children: [
               Icon(Icons.insights_outlined, color: color),
-              const SizedBox(width: 9),
-              const Expanded(
+              SizedBox(width: 9),
+              Expanded(
                 child: Text(
                   'Prediction confidence',
                   style: TextStyle(
@@ -472,7 +472,7 @@ class _ConfidencePanel extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           LinearProgressIndicator(
             value: result.confidence / 100,
             minHeight: 8,
@@ -480,12 +480,12 @@ class _ConfidencePanel extends StatelessWidget {
             backgroundColor: AppColors.background,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(
             needsReview
                 ? 'Below 70%. Take another clear photo before relying on this result.'
                 : 'A useful visual match was found from the submitted image.',
-            style: const TextStyle(color: AppColors.muted, height: 1.35),
+            style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
         ],
       ),
@@ -513,20 +513,20 @@ class _ResultNote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: color, size: 23),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(text, style: const TextStyle(color: AppColors.muted, height: 1.35)),
+                SizedBox(height: 4),
+                Text(text, style: TextStyle(color: AppColors.muted, height: 1.35)),
               ],
             ),
           ),
@@ -548,7 +548,7 @@ class _ResultPageSurface extends StatelessWidget {
     return MediaQuery(
       data: mediaQuery.copyWith(textScaler: TextScaler.noScaling),
       child: DefaultTextStyle(
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.text,
           fontFamily: 'Roboto',
           fontSize: 14,
@@ -580,9 +580,9 @@ class _ScreenHeader extends StatelessWidget {
             icon: Icons.arrow_back,
             onPressed: () => Navigator.of(context).pop(),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
         ],
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -615,7 +615,7 @@ class _ScreenHeader extends StatelessWidget {
 }
 
 class _NoResultView extends StatelessWidget {
-  const _NoResultView();
+  _NoResultView();
 
   @override
   Widget build(BuildContext context) {
@@ -624,8 +624,8 @@ class _NoResultView extends StatelessWidget {
         child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
-          const _ScreenHeader(),
-          const SizedBox(height: 18),
+          _ScreenHeader(),
+          SizedBox(height: 18),
           AppCard(
             padding: const EdgeInsets.all(22),
             child: Column(
@@ -638,14 +638,14 @@ class _NoResultView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppColors.border),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.image_search,
                     color: AppColors.gold,
                     size: 36,
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
+                SizedBox(height: 16),
+                Text(
                   'No scan result yet',
                   style: TextStyle(
                     color: AppColors.text,
@@ -653,8 +653,8 @@ class _NoResultView extends StatelessWidget {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
+                SizedBox(height: 8),
+                Text(
                   'Go to Scan, choose a camera or gallery image, then identify the banana variety.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -705,7 +705,7 @@ class _ResultSummary extends StatelessWidget {
                   size: 30,
                 ),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -720,30 +720,30 @@ class _ResultSummary extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    SizedBox(height: 3),
                     Text(
                       needsReview
                           ? 'Possible match: ${result.variety.name}'
                           : result.variety.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 19,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(
                       result.variety.scientificName,
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -753,7 +753,7 @@ class _ResultSummary extends StatelessWidget {
                 label: source,
                 color: AppColors.blue,
               ),
-              const _Pill(
+              _Pill(
                 icon: Icons.memory,
                 label: 'MobileNetV2 TFLite',
                 color: AppColors.gold,
@@ -780,13 +780,13 @@ class _ResultSummary extends StatelessWidget {
 }
 
 class _LowConfidenceNotice extends StatelessWidget {
-  const _LowConfidenceNotice();
+  _LowConfidenceNotice();
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
       color: AppColors.cardAlt,
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.warning_amber_rounded, color: AppColors.gold, size: 24),
@@ -860,9 +860,9 @@ class _Pill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: color, size: 16),
-          const SizedBox(width: 6),
+          SizedBox(width: 6),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 130),
+            constraints: BoxConstraints(maxWidth: 130),
             child: Text(
               label,
               maxLines: 1,
@@ -899,17 +899,17 @@ class _ConfidenceRow extends StatelessWidget {
         Row(
           children: [
             Icon(Icons.circle, size: 10, color: color),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Expanded(
               child: Text(
                 name,
-                style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w800),
+                style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800),
               ),
             ),
             Text('$value%', style: TextStyle(color: color, fontWeight: FontWeight.w900)),
           ],
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         LinearProgressIndicator(
           value: value / 100,
           minHeight: 8,
@@ -940,14 +940,14 @@ class _TraitCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: AppColors.gold),
-          const Spacer(),
-          Text(title, style: const TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 4),
+          Spacer(),
+          Text(title, style: TextStyle(color: AppColors.muted)),
+          SizedBox(height: 4),
           Text(
             value,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 14,
               fontWeight: FontWeight.w900,
@@ -980,20 +980,20 @@ class _InsightRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: color),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(text, style: const TextStyle(color: AppColors.muted)),
+                SizedBox(height: 4),
+                Text(text, style: TextStyle(color: AppColors.muted)),
               ],
             ),
           ),

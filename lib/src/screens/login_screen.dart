@@ -6,7 +6,9 @@ import 'register_screen.dart';
 import '../services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, required this.onThemeChanged});
+
+  final ValueChanged<bool> onThemeChanged;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -35,7 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => MainShell(currentUser: user)),
+        MaterialPageRoute<void>(
+          builder: (_) => MainShell(currentUser: user, onThemeChanged: widget.onThemeChanged),
+        ),
       );
     } on AuthException catch (error) {
       _showMessage(error.message, isError: true);
@@ -68,16 +72,16 @@ class _LoginScreenState extends State<LoginScreen> {
               fit: BoxFit.cover,
             ),
           ),
-          const Positioned.fill(
+          Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0x9907140C),
-                    Color(0xB307140C),
-                    Color(0xF207140C),
+                    AppColors.isLightMode ? Color(0x99F5F8F2) : Color(0x9907140C),
+                    AppColors.isLightMode ? Color(0xCCF5F8F2) : Color(0xB307140C),
+                    AppColors.isLightMode ? Color(0xFFF5F8F2) : Color(0xF207140C),
                   ],
                   stops: [0, 0.48, 1],
                 ),
@@ -88,15 +92,15 @@ class _LoginScreenState extends State<LoginScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               children: [
-                const SizedBox(height: 10),
-                const _LogoHeader(),
-                const SizedBox(height: 22),
+                SizedBox(height: 10),
+                _LogoHeader(),
+                SizedBox(height: 22),
                 AuthGlassPanel(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Welcome back',
                         style: TextStyle(
                           color: AppColors.text,
@@ -104,19 +108,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
+                      SizedBox(height: 8),
+                      Text(
                         'Sign in to continue identifying Malaysian banana varieties.',
                         style: TextStyle(color: AppColors.muted),
                       ),
-                      const SizedBox(height: 26),
+                      SizedBox(height: 26),
                       _InputField(
                         label: 'Email address',
                         icon: Icons.mail_outline,
                         hint: 'you@example.com',
                         controller: _emailController,
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       _InputField(
                         label: 'Password',
                         icon: Icons.lock_outline,
@@ -130,19 +134,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: () {},
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.mint,
-                            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                            textStyle: TextStyle(fontWeight: FontWeight.w700),
                           ),
-                          child: const Text('Forgot password?'),
+                          child: Text('Forgot password?'),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       SizedBox(
                         width: double.infinity,
                         height: 56,
                         child: FilledButton.icon(
                           onPressed: _isSubmitting ? null : _signIn,
                           icon: _isSubmitting
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
@@ -150,49 +154,49 @@ class _LoginScreenState extends State<LoginScreen> {
                                     color: AppColors.background,
                                   ),
                                 )
-                              : const Icon(Icons.login),
+                              : Icon(Icons.login),
                           label: Text(_isSubmitting ? 'Signing In' : 'Sign In'),
                           style: FilledButton.styleFrom(
                             foregroundColor: AppColors.background,
                             backgroundColor: AppColors.gold.withValues(alpha: 0.95),
-                            textStyle: const TextStyle(
+                            textStyle: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      SizedBox(height: 18),
                       OutlinedButton.icon(
                         onPressed: () => _showMessage(
                           'Biometric login will be available in a future update.',
                         ),
-                        icon: const Icon(Icons.fingerprint),
-                        label: const Text('Use Biometric Login'),
+                        icon: Icon(Icons.fingerprint),
+                        label: Text('Use Biometric Login'),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(52),
                           foregroundColor: AppColors.mint,
                           backgroundColor: AppColors.card.withValues(alpha: 0.12),
-                          side: const BorderSide(color: AppColors.glassBorder),
+                          side: BorderSide(color: AppColors.glassBorder),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 26),
+                SizedBox(height: 26),
                 TextButton(
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => const RegisterScreen(),
+                        builder: (_) => RegisterScreen(onThemeChanged: widget.onThemeChanged),
                       ),
                     );
                   },
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.gold,
-                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                    textStyle: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  child: const Text("Don't have an account? Sign Up"),
+                  child: Text("Don't have an account? Sign Up"),
                 ),
               ],
             ),
@@ -221,7 +225,7 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1700),
+      duration: Duration(milliseconds: 1700),
     )..repeat();
 
     _ringScale = Tween<double>(begin: 0.78, end: 1.22).animate(
@@ -300,7 +304,7 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.energy_savings_leaf,
                       color: AppColors.background,
                       size: 44,
@@ -311,8 +315,8 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
             );
           },
         ),
-        const SizedBox(height: 16),
-        const Text(
+        SizedBox(height: 16),
+        Text(
           'BananaID',
           style: TextStyle(
             color: AppColors.text,
@@ -320,8 +324,8 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
             fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 4),
-        const Text(
+        SizedBox(height: 4),
+        Text(
           'Malaysian Varieties',
           style: TextStyle(
             color: AppColors.mint,
@@ -371,13 +375,13 @@ class _AuthInputFieldState extends State<AuthInputField> {
       children: [
         Text(
           widget.label.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.muted,
             fontSize: 12,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         TextField(
           controller: widget.controller,
           obscureText: _obscureText,
@@ -386,7 +390,7 @@ class _AuthInputFieldState extends State<AuthInputField> {
               : TextInputType.text,
           autocorrect: !widget.obscure,
           enableSuggestions: !widget.obscure,
-          style: const TextStyle(color: AppColors.text),
+          style: TextStyle(color: AppColors.text),
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: Icon(widget.icon, color: AppColors.gold),
@@ -412,7 +416,7 @@ class _AuthInputFieldState extends State<AuthInputField> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.gold),
+              borderSide: BorderSide(color: AppColors.gold),
             ),
           ),
         ),
@@ -422,10 +426,10 @@ class _AuthInputFieldState extends State<AuthInputField> {
 }
 
 class _LogoHeader extends StatelessWidget {
-  const _LogoHeader();
+  _LogoHeader();
 
   @override
-  Widget build(BuildContext context) => const AuthLogoHeader();
+  Widget build(BuildContext context) => AuthLogoHeader();
 }
 
 class _InputField extends StatelessWidget {
@@ -474,7 +478,7 @@ class AuthGlassPanel extends StatelessWidget {
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.22),
             blurRadius: 20,
-            offset: const Offset(0, 10),
+            offset: Offset(0, 10),
           ),
         ],
       ),

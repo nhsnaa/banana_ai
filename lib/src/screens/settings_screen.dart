@@ -15,12 +15,14 @@ class SettingsScreen extends StatelessWidget {
     required this.onUserChanged,
     required this.preferences,
     required this.onPreferencesChanged,
+    required this.onThemeChanged,
   });
 
   final AppUser user;
   final ValueChanged<AppUser> onUserChanged;
   final AppPreferences preferences;
   final Future<void> Function(AppPreferences value) onPreferencesChanged;
+  final ValueChanged<bool> onThemeChanged;
   final AuthService _authService = AuthService();
 
   Future<void> _savePreferences(
@@ -42,7 +44,7 @@ class SettingsScreen extends StatelessWidget {
       debugPrint('Unable to save app preferences: $error');
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Could not save this preference. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
@@ -71,7 +73,7 @@ class SettingsScreen extends StatelessWidget {
       if (!context.mounted) return;
       onUserChanged(updatedUser);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Profile updated.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.cardAlt,
@@ -90,7 +92,7 @@ class SettingsScreen extends StatelessWidget {
       debugPrint('Unable to update profile: $error');
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Could not update your profile. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
@@ -106,7 +108,7 @@ class SettingsScreen extends StatelessWidget {
         backgroundColor: AppColors.card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.memory, color: AppColors.gold),
             SizedBox(width: 10),
@@ -118,7 +120,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           'BananaID uses a MobileNetV2 TensorFlow Lite model on this device. It identifies five selected Malaysian banana varieties from fruit images. Results below 70% should be treated as possible matches and scanned again with a clearer photo.',
           style: TextStyle(color: AppColors.muted, height: 1.45),
         ),
@@ -129,7 +131,7 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: AppColors.background,
               backgroundColor: AppColors.gold,
             ),
-            child: const Text('Got it'),
+            child: Text('Got it'),
           ),
         ],
       ),
@@ -143,18 +145,18 @@ class SettingsScreen extends StatelessWidget {
         backgroundColor: AppColors.card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: const Text(
+        title: Text(
           'Log out?',
           style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
         ),
-        content: const Text(
+        content: Text(
           'Your saved scan history and preferences will remain on this device.',
           style: TextStyle(color: AppColors.muted, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -162,7 +164,7 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: AppColors.text,
               backgroundColor: AppColors.danger,
             ),
-            child: const Text('Log Out'),
+            child: Text('Log Out'),
           ),
         ],
       ),
@@ -172,7 +174,9 @@ class SettingsScreen extends StatelessWidget {
     await _authService.signOut();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => LoginScreen(onThemeChanged: onThemeChanged),
+      ),
       (route) => false,
     );
   }
@@ -183,7 +187,7 @@ class SettingsScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
-          const Text(
+          Text(
             'Settings',
             style: TextStyle(
               color: AppColors.text,
@@ -191,12 +195,12 @@ class SettingsScreen extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 4),
-          const Text(
+          SizedBox(height: 4),
+          Text(
             'Profile, preferences, and app information',
             style: TextStyle(color: AppColors.muted),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           AppCard(
             child: Row(
               children: [
@@ -207,9 +211,9 @@ class SettingsScreen extends StatelessWidget {
                     color: AppColors.gold,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.person, color: AppColors.background, size: 32),
+                  child: Icon(Icons.person, color: AppColors.background, size: 32),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,27 +222,27 @@ class SettingsScreen extends StatelessWidget {
                         user.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      Text(user.email, style: const TextStyle(color: AppColors.muted)),
+                      Text(user.email, style: TextStyle(color: AppColors.muted)),
                     ],
                   ),
                 ),
                 IconButton(
                   tooltip: 'Edit profile',
                   onPressed: () => _editProfile(context),
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: Icon(Icons.edit_outlined),
                   color: AppColors.gold,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          const Text(
+          SizedBox(height: 18),
+          Text(
             'Preferences',
             style: TextStyle(
               color: AppColors.text,
@@ -246,7 +250,7 @@ class SettingsScreen extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           _SettingsTile(
             icon: Icons.lightbulb_outline,
             title: 'Show scan tips',
@@ -260,7 +264,20 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          const _SettingsTile(
+          _SettingsTile(
+            icon: preferences.isLightMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            title: 'Light mode',
+            subtitle: 'Use a light appearance across BananaID',
+            trailing: Switch(
+              value: preferences.isLightMode,
+              onChanged: (value) => _savePreferences(
+                context,
+                preferences.copyWith(isLightMode: value),
+                successMessage: value ? 'Light mode turned on.' : 'Dark mode turned on.',
+              ),
+            ),
+          ),
+          _SettingsTile(
             icon: Icons.storage_outlined,
             title: 'Local history',
             subtitle: 'Saved scans remain available on this device',
@@ -289,8 +306,8 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'BananaID 1.0.0 - FYP prototype',
             onTap: () => _showAppInformation(context),
           ),
-          const SizedBox(height: 18),
-          const Text(
+          SizedBox(height: 18),
+          Text(
             'About BananaID',
             style: TextStyle(
               color: AppColors.text,
@@ -298,8 +315,8 @@ class SettingsScreen extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 10),
-          const AppCard(
+          SizedBox(height: 10),
+          AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -324,15 +341,15 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: () => _confirmLogout(context),
-            icon: const Icon(Icons.logout),
-            label: const Text('Log Out'),
+            icon: Icon(Icons.logout),
+            label: Text('Log Out'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               foregroundColor: AppColors.gold,
-              side: const BorderSide(color: AppColors.border),
+              side: BorderSide(color: AppColors.border),
             ),
           ),
         ],
@@ -347,11 +364,11 @@ class SettingsScreen extends StatelessWidget {
         backgroundColor: AppColors.card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: const Text(
+        title: Text(
           'BananaID',
           style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
         ),
-        content: const Text(
+        content: Text(
           'Version 1.0.0\nFinal Year Project prototype\n\nBuilt with Flutter, MobileNetV2 TensorFlow Lite, and local SQLite storage.',
           style: TextStyle(color: AppColors.muted, height: 1.45),
         ),
@@ -362,7 +379,7 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: AppColors.background,
               backgroundColor: AppColors.gold,
             ),
-            child: const Text('Close'),
+            child: Text('Close'),
           ),
         ],
       ),
@@ -396,26 +413,26 @@ class _SettingsTile extends StatelessWidget {
           child: Row(
             children: [
               Icon(icon, color: AppColors.gold),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: const TextStyle(color: AppColors.muted)),
+                    SizedBox(height: 4),
+                    Text(subtitle, style: TextStyle(color: AppColors.muted)),
                   ],
                 ),
               ),
               if (trailing != null) trailing!,
               if (onTap != null && trailing == null)
-                const Icon(Icons.chevron_right, color: AppColors.muted),
+                Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),
@@ -425,7 +442,7 @@ class _SettingsTile extends StatelessWidget {
 }
 
 class _ProfileDraft {
-  const _ProfileDraft(this.name, this.email);
+  _ProfileDraft(this.name, this.email);
 
   final String name;
   final String email;
@@ -464,7 +481,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       backgroundColor: AppColors.card,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      title: const Text(
+      title: Text(
         'Edit profile',
         style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
       ),
@@ -475,20 +492,20 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
             controller: _nameController,
             autofocus: true,
             maxLength: 32,
-            style: const TextStyle(color: AppColors.text),
+            style: TextStyle(color: AppColors.text),
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Display name',
               hintText: 'Enter your name',
               prefixIcon: Icon(Icons.person_outline),
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            style: const TextStyle(color: AppColors.text),
-            decoration: const InputDecoration(
+            style: TextStyle(color: AppColors.text),
+            decoration: InputDecoration(
               labelText: 'Email address',
               hintText: 'you@example.com',
               prefixIcon: Icon(Icons.mail_outline),
@@ -499,7 +516,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text('Cancel'),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(
@@ -509,7 +526,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
             foregroundColor: AppColors.background,
             backgroundColor: AppColors.gold,
           ),
-          child: const Text('Save'),
+          child: Text('Save'),
         ),
       ],
     );

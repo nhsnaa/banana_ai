@@ -43,7 +43,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
-          const Text(
+          Text(
             'Variety Library',
             style: TextStyle(
               color: AppColors.text,
@@ -51,18 +51,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 3),
-          const Text(
+          SizedBox(height: 3),
+          Text(
             'Selected Malaysian banana varieties',
             style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           TextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
               hintText: 'Search banana varieties...',
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: Icon(Icons.search),
               suffixIcon: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -75,7 +75,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           _searchController.clear();
                         });
                       },
-                      icon: const Icon(Icons.close),
+                      icon: Icon(Icons.close),
                     ),
                   PopupMenuButton<String>(
                     tooltip: 'Filter varieties',
@@ -84,7 +84,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       color: _filter == 'All' ? AppColors.muted : AppColors.gold,
                     ),
                     onSelected: (value) => setState(() => _filter = value),
-                    itemBuilder: (context) => const [
+                    itemBuilder: (context) => [
                       PopupMenuItem(value: 'All', child: Text('All varieties')),
                       PopupMenuItem(value: 'Dessert', child: Text('Dessert bananas')),
                       PopupMenuItem(value: 'Cooking', child: Text('Cooking bananas')),
@@ -101,8 +101,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          const Row(
+          SizedBox(height: 16),
+          Row(
             children: [
               Expanded(child: _StatChip(icon: Icons.inventory_2, value: '5 varieties')),
               SizedBox(width: 10),
@@ -110,7 +110,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ],
           ),
           if (isBrowsingAll) ...[
-            const SectionTitle(title: 'Featured Variety'),
+            SectionTitle(title: 'Featured Variety'),
             AppCard(
               padding: EdgeInsets.zero,
               child: ClipRRect(
@@ -127,14 +127,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         fit: BoxFit.cover,
                         alignment: Alignment.center,
                       ),
-                      const DecoratedBox(
+                      DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
                               Color(0x00000000),
-                              Color(0xCC07140C),
+                              AppColors.background.withValues(alpha: 0.8),
                             ],
                             stops: [0.25, 1],
                           ),
@@ -147,7 +147,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
@@ -164,7 +164,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   Text(
                                     'Pisang Mas',
                                     style: TextStyle(
-                                      color: AppColors.text,
+                                      color: Colors.white,
                                       fontSize: 22,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -174,14 +174,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: AppColors.text,
+                                      color: Colors.white,
                                       fontSize: 12,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             IconButton.filled(
                               tooltip: 'Explore Pisang Mas',
                               onPressed: () {
@@ -198,7 +198,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 backgroundColor: AppColors.gold,
                                 foregroundColor: AppColors.background,
                               ),
-                              icon: const Icon(Icons.arrow_forward),
+                              icon: Icon(Icons.arrow_forward),
                             ),
                           ],
                         ),
@@ -211,7 +211,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ],
           SectionTitle(title: isBrowsingAll ? 'All Varieties' : '${varieties.length} Results'),
           if (varieties.isEmpty)
-            const _EmptyLibrary()
+            _EmptyLibrary()
           else
             ...varieties.map((variety) => _VarietyTile(variety: variety)),
         ],
@@ -221,11 +221,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 class _EmptyLibrary extends StatelessWidget {
-  const _EmptyLibrary();
+  _EmptyLibrary();
 
   @override
   Widget build(BuildContext context) {
-    return const AppCard(
+    return AppCard(
       padding: EdgeInsets.all(22),
       child: Column(
         children: [
@@ -261,11 +261,11 @@ class _StatChip extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: AppColors.gold, size: 18),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Flexible(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.text,
                 fontWeight: FontWeight.w800,
               ),
@@ -316,38 +316,38 @@ class _VarietyTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     variety.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontWeight: FontWeight.w900,
                       fontSize: 17,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     variety.scientificName,
-                    style: const TextStyle(color: AppColors.muted),
+                    style: TextStyle(color: AppColors.muted),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
                       _TinyTag(variety.category),
                       _TinyTag(variety.length),
-                      const _TinyTag('Curated guide'),
+                      _TinyTag('Curated guide'),
                     ],
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.gold),
+            Icon(Icons.chevron_right, color: AppColors.gold),
           ],
         ),
       ),
@@ -356,7 +356,7 @@ class _VarietyTile extends StatelessWidget {
 }
 
 class _TinyTag extends StatelessWidget {
-  const _TinyTag(this.label);
+  _TinyTag(this.label);
 
   final String label;
 
@@ -370,7 +370,7 @@ class _TinyTag extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(color: AppColors.mint, fontSize: 11),
+        style: TextStyle(color: AppColors.mint, fontSize: 11),
       ),
     );
   }

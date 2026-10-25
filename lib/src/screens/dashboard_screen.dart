@@ -15,12 +15,16 @@ class DashboardScreen extends StatelessWidget {
     required this.scans,
     required this.onStartScan,
     required this.onOpenHistory,
+    required this.onOpenLibrary,
+    required this.onOpenAbout,
   });
 
   final AppUser user;
   final List<ScanResult> scans;
   final VoidCallback onStartScan;
   final VoidCallback onOpenHistory;
+  final VoidCallback onOpenLibrary;
+  final VoidCallback onOpenAbout;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +32,17 @@ class DashboardScreen extends StatelessWidget {
     final averageConfidence = scans.isEmpty
         ? 0
         : (scans.fold<int>(0, (total, scan) => total + scan.confidence) / scans.length).round();
+    final varietyCounts = <String, int>{};
+    for (final scan in scans) {
+      varietyCounts.update(
+        scan.variety.name,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    final mostCommonVariety = varietyCounts.entries.isEmpty
+        ? '—'
+        : varietyCounts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
     final latestScans = scans.take(3).toList();
     final firstName = user.name.trim().split(RegExp(r'\s+')).first;
 
@@ -43,14 +58,14 @@ class DashboardScreen extends StatelessWidget {
                   children: [
                     Text(
                       'Hello, $firstName',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 24,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    const Text(
+                    SizedBox(height: 3),
+                    Text(
                       'Your banana identification overview',
                       style: TextStyle(color: AppColors.muted),
                     ),
@@ -65,17 +80,17 @@ class DashboardScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: const Icon(Icons.energy_savings_leaf, color: AppColors.gold),
+                child: Icon(Icons.energy_savings_leaf, color: AppColors.gold),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
           AppCard(
             color: AppColors.cardAlt,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.document_scanner_outlined, color: AppColors.mint),
                     SizedBox(width: 8),
@@ -89,16 +104,16 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                const Text(
+                SizedBox(height: 8),
+                Text(
                   'Capture or choose a clear image to identify a selected Malaysian variety.',
                   style: TextStyle(color: AppColors.muted, height: 1.35),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: onStartScan,
-                  icon: const Icon(Icons.camera_alt),
-                  label: const Text('Start Scan'),
+                  icon: Icon(Icons.camera_alt),
+                  label: Text('Start Scan'),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(50),
                     backgroundColor: AppColors.gold,
@@ -108,50 +123,136 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionTitle(title: 'Your Activity'),
+          SectionTitle(title: 'Your Activity'),
+          Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatCard(
+                      icon: Icons.history,
+                      value: '${scans.length}',
+                      label: 'Total scans',
+                      color: AppColors.gold,
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: _StatCard(
+                      icon: Icons.spa_outlined,
+                      value: '$varietyCount',
+                      label: 'Varieties found',
+                      color: AppColors.mint,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatCard(
+                      icon: Icons.insights,
+                      value: '$averageConfidence%',
+                      label: 'Avg. confidence',
+                      color: AppColors.blue,
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: _StatCard(
+                      icon: Icons.emoji_events_outlined,
+                      value: mostCommonVariety,
+                      label: 'Most identified',
+                      color: AppColors.gold,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SectionTitle(title: 'Quick Access'),
           Row(
             children: [
               Expanded(
-                child: _StatCard(
-                  icon: Icons.history,
-                  value: '${scans.length}',
-                  label: 'Total scans',
-                  color: AppColors.gold,
+                child: _QuickAction(
+                  icon: Icons.camera_alt_outlined,
+                  label: 'Scan',
+                  onPressed: onStartScan,
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
-                child: _StatCard(
-                  icon: Icons.spa_outlined,
-                  value: '$varietyCount',
-                  label: 'Varieties',
-                  color: AppColors.mint,
+                child: _QuickAction(
+                  icon: Icons.menu_book_outlined,
+                  label: 'Library',
+                  onPressed: onOpenLibrary,
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
-                child: _StatCard(
-                  icon: Icons.insights,
-                  value: '$averageConfidence%',
-                  label: 'Avg. confidence',
-                  color: AppColors.blue,
+                child: _QuickAction(
+                  icon: Icons.history_outlined,
+                  label: 'History',
+                  onPressed: onOpenHistory,
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: _QuickAction(
+                  icon: Icons.info_outline,
+                  label: 'About',
+                  onPressed: onOpenAbout,
                 ),
               ),
             ],
           ),
-          const SectionTitle(title: 'Recent Scans'),
+          SectionTitle(title: 'Recent Scans'),
           if (latestScans.isEmpty)
             _EmptyActivity(onStartScan: onStartScan)
           else ...[
             ...latestScans.map((scan) => _RecentScanTile(scan: scan)),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             TextButton.icon(
               onPressed: onOpenHistory,
-              icon: const Icon(Icons.history),
-              label: const Text('Open full history'),
+              icon: Icon(Icons.history),
+              label: Text('Open full history'),
               style: TextButton.styleFrom(foregroundColor: AppColors.gold),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.text,
+        side: BorderSide(color: AppColors.border),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: AppColors.gold, size: 20),
+          SizedBox(height: 5),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );
@@ -179,19 +280,19 @@ class _StatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 18, color: color),
-          const SizedBox(height: 9),
+          SizedBox(height: 9),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w900),
+            style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w900),
           ),
-          const SizedBox(height: 3),
+          SizedBox(height: 3),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.muted, fontSize: 11),
+            style: TextStyle(color: AppColors.muted, fontSize: 11),
           ),
         ],
       ),
@@ -210,20 +311,20 @@ class _EmptyActivity extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          const Icon(Icons.history_toggle_off, color: AppColors.gold, size: 36),
-          const SizedBox(height: 10),
-          const Text(
+          Icon(Icons.history_toggle_off, color: AppColors.gold, size: 36),
+          SizedBox(height: 10),
+          Text(
             'No scans yet',
             style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w900),
           ),
-          const SizedBox(height: 5),
-          const Text(
+          SizedBox(height: 5),
+          Text(
             'Your latest identifications will appear here.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),
-          const SizedBox(height: 12),
-          TextButton(onPressed: onStartScan, child: const Text('Scan your first banana')),
+          SizedBox(height: 12),
+          TextButton(onPressed: onStartScan, child: Text('Scan your first banana')),
         ],
       ),
     );
@@ -256,7 +357,7 @@ class _RecentScanTile extends StatelessWidget {
                 ? Icon(Icons.spa, color: scan.variety.color)
                 : Image.memory(imageBytes, fit: BoxFit.cover),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,10 +366,10 @@ class _RecentScanTile extends StatelessWidget {
                   scan.variety.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+                  style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
                 ),
-                const SizedBox(height: 3),
-                Text(scan.dateLabel, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                SizedBox(height: 3),
+                Text(scan.dateLabel, style: TextStyle(color: AppColors.muted, fontSize: 12)),
               ],
             ),
           ),

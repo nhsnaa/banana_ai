@@ -19,7 +19,7 @@ const bananaVarieties = <BananaVariety>[
     ripenessCue: 'A yellow peel indicates a ripe dessert fruit.',
     ripenessSummary: 'Yellow when ripe',
     reference: 'Department of Agriculture Malaysia: Pakej Teknologi Pisang.',
-    color: AppColors.blue,
+    color: AppColors.blueAccent,
   ),
   BananaVariety(
     name: 'Pisang Shaba',
@@ -39,7 +39,7 @@ const bananaVarieties = <BananaVariety>[
     ripenessSummary: 'Yellowing peel',
     reference:
         'Curated project entry. Local cultivar names may vary by market and region.',
-    color: AppColors.freshGreen,
+    color: AppColors.greenAccent,
   ),
   BananaVariety(
     name: 'Pisang Mas',
@@ -58,7 +58,7 @@ const bananaVarieties = <BananaVariety>[
     ripenessCue: 'A golden-yellow peel is a common ripe stage.',
     ripenessSummary: 'Golden-yellow peel',
     reference: 'Department of Agriculture Malaysia: Pakej Teknologi Pisang.',
-    color: AppColors.gold,
+    color: AppColors.goldAccent,
   ),
   BananaVariety(
     name: 'Pisang Raja Udang',
@@ -79,7 +79,7 @@ const bananaVarieties = <BananaVariety>[
     ripenessSummary: 'Colour and firmness',
     reference:
         'Musa Germplasm Information System: Pisang Raja Udang accession data.',
-    color: AppColors.purple,
+    color: AppColors.purpleAccent,
   ),
   BananaVariety(
     name: 'Pisang Tanduk',
@@ -99,7 +99,8 @@ const bananaVarieties = <BananaVariety>[
     ripenessSummary: 'Green to yellow peel',
     reference:
         'Malaysian Palm Oil Board: Pisang Tanduk technical transfer note.',
-    color: AppColors.goldDark,
+    color: AppColors.goldDarkAccent,
   ),
 ];
 
+// flutter run -d A6UOEYIZ8PH6INON

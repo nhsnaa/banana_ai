@@ -45,17 +45,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final shouldClear = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Clear scan history?'),
-        content: const Text('All saved scan records will be removed from this device.'),
+        title: Text('Clear scan history?'),
+        content: Text('All saved scan records will be removed from this device.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const Text('Clear all'),
+            child: Text('Clear all'),
           ),
         ],
       ),
@@ -69,7 +69,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _searchController.clear();
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Scan history cleared.')),
+      SnackBar(content: Text('Scan history cleared.')),
     );
   }
 
@@ -77,17 +77,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this scan?'),
+        title: Text('Delete this scan?'),
         content: Text('${scan.variety.name} will be removed from your scan history.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const Text('Delete'),
+            child: Text('Delete'),
           ),
         ],
       ),
@@ -97,7 +97,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     await widget.onDeleteScan(scan);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Scan removed from history.')),
+      SnackBar(content: Text('Scan removed from history.')),
     );
   }
 
@@ -130,7 +130,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -150,20 +150,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 IconButton.filledTonal(
                   tooltip: 'Clear all scan history',
                   onPressed: _confirmClearHistory,
-                  icon: const Icon(Icons.delete_outline),
+                  icon: Icon(Icons.delete_outline),
                 ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           if (widget.scans.isEmpty)
-            const _EmptyHistory()
+            _EmptyHistory()
           else ...[
             TextField(
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
                 hintText: 'Search by variety name...',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: Icon(Icons.search),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
@@ -173,7 +173,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             _searchController.clear();
                           });
                         },
-                        icon: const Icon(Icons.close),
+                        icon: Icon(Icons.close),
                       ),
                 filled: true,
                 fillColor: AppColors.card,
@@ -183,7 +183,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
@@ -192,14 +192,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     label: 'Total Scans',
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: _SummaryCard(
                     value: '$averageConfidence%',
                     label: 'Avg Confidence',
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: _SummaryCard(
                     value: '$uniqueVarieties',
@@ -208,17 +208,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-            const Text(
+            SizedBox(height: 18),
+            Text(
               'Saved Scans',
               style: TextStyle(
                 color: AppColors.muted,
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             if (filteredScans.isEmpty)
-              const _FilteredEmptyHistory()
+              _FilteredEmptyHistory()
             else
               ...filteredScans.map(
                 (scan) => _HistoryTile(
@@ -255,14 +255,14 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.mint,
               fontSize: 20,
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+          SizedBox(height: 4),
+          Text(label, style: TextStyle(color: AppColors.muted, fontSize: 12)),
         ],
       ),
     );
@@ -270,14 +270,14 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
+  _EmptyHistory();
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.all(22),
       child: Column(
-        children: const [
+        children: [
           Icon(Icons.history_toggle_off, color: AppColors.gold, size: 38),
           SizedBox(height: 12),
           Text(
@@ -301,14 +301,14 @@ class _EmptyHistory extends StatelessWidget {
 }
 
 class _FilteredEmptyHistory extends StatelessWidget {
-  const _FilteredEmptyHistory();
+  _FilteredEmptyHistory();
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.all(22),
       child: Column(
-        children: const [
+        children: [
           Icon(Icons.search_off, color: AppColors.gold, size: 38),
           SizedBox(height: 12),
           Text(
@@ -381,7 +381,7 @@ class _HistoryTile extends StatelessWidget {
                     ? Icon(Icons.spa, color: variety.color, size: 36)
                     : Image.memory(thumbnailBytes, fit: BoxFit.cover),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,20 +390,20 @@ class _HistoryTile extends StatelessWidget {
                       variety.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2),
                     Text(
                       variety.scientificName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(color: AppColors.muted, fontSize: 12),
                     ),
-                    const SizedBox(height: 7),
+                    SizedBox(height: 7),
                     LinearProgressIndicator(
                       value: confidence / 100,
                       minHeight: 7,
@@ -414,7 +414,7 @@ class _HistoryTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Text(
                 '$confidence%',
                 style: TextStyle(color: statusColor, fontWeight: FontWeight.w900),
@@ -422,13 +422,13 @@ class _HistoryTile extends StatelessWidget {
               IconButton(
                 tooltip: 'Delete scan',
                 onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline),
+                icon: Icon(Icons.delete_outline),
                 color: AppColors.muted,
               ),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
+              Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Wrap(
             spacing: 12,
             runSpacing: 6,
@@ -476,7 +476,7 @@ class _HistoryMeta extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, color: color, size: 15),
-        const SizedBox(width: 4),
+        SizedBox(width: 4),
         Text(
           label,
           style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),

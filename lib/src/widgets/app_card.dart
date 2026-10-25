@@ -10,16 +10,17 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.margin,
-    this.color = AppColors.card,
+    this.color,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final surfaceColor = color ?? AppColors.card;
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: BackdropFilter(
@@ -33,20 +34,20 @@ class AppCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                color.withValues(alpha: 0.42),
-                color.withValues(alpha: 0.26),
+                surfaceColor.withValues(alpha: 0.88),
+                surfaceColor.withValues(alpha: 0.76),
               ],
             ),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.78),
+              color: AppColors.border.withValues(alpha: 0.9),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.22),
                 blurRadius: 16,
-                offset: const Offset(0, 8),
+                offset: Offset(0, 8),
               ),
             ],
           ),
@@ -76,7 +77,7 @@ class SectionTitle extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.text,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
@@ -86,7 +87,7 @@ class SectionTitle extends StatelessWidget {
           if (action != null)
             Text(
               action!,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.gold,
                 fontWeight: FontWeight.w700,
               ),

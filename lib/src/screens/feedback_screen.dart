@@ -35,7 +35,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   Future<void> _submit() async {
     if (!_isComplete) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Please select a rating for each question.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.cardAlt,
@@ -56,7 +56,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Thank you. Your feedback has been saved.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.cardAlt,
@@ -67,7 +67,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       debugPrint('Unable to save feedback: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Could not save feedback. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
@@ -90,10 +90,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 IconButton(
                   tooltip: 'Back',
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.arrow_back),
+                  icon: Icon(Icons.arrow_back),
                 ),
-                const SizedBox(width: 6),
-                const Expanded(
+                SizedBox(width: 6),
+                Expanded(
                   child: Text(
                     'Share Feedback',
                     style: TextStyle(
@@ -105,12 +105,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            const Text(
+            SizedBox(height: 8),
+            Text(
               'Your responses help evaluate BananaID for this project.',
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18),
             _RatingCard(
               title: 'Ease of use',
               question: 'How easy was the application to use?',
@@ -135,34 +135,34 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               value: _satisfaction,
               onChanged: (value) => setState(() => _satisfaction = value),
             ),
-            const SectionTitle(title: 'Optional Comment'),
+            SectionTitle(title: 'Optional Comment'),
             TextField(
               controller: _commentController,
               maxLength: 400,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              style: const TextStyle(color: AppColors.text),
+              style: TextStyle(color: AppColors.text),
               decoration: InputDecoration(
                 hintText: 'Tell us what worked well or could be improved.',
-                hintStyle: const TextStyle(color: AppColors.muted),
+                hintStyle: TextStyle(color: AppColors.muted),
                 filled: true,
                 fillColor: AppColors.card,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: AppColors.border),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _isSubmitting ? null : _submit,
               icon: _isSubmitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.background),
                     )
-                  : const Icon(Icons.send_outlined),
+                  : Icon(Icons.send_outlined),
               label: Text(_isSubmitting ? 'Saving Feedback' : 'Submit Feedback'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
@@ -197,10 +197,10 @@ class _RatingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          Text(question, style: const TextStyle(color: AppColors.muted, height: 1.35)),
-          const SizedBox(height: 10),
+          Text(title, style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900)),
+          SizedBox(height: 4),
+          Text(question, style: TextStyle(color: AppColors.muted, height: 1.35)),
+          SizedBox(height: 10),
           Row(
             children: List.generate(5, (index) {
               final rating = index + 1;

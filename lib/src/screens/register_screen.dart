@@ -6,7 +6,9 @@ import 'main_shell.dart';
 import '../services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, required this.onThemeChanged});
+
+  final ValueChanged<bool> onThemeChanged;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -45,7 +47,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => MainShell(currentUser: user)),
+        MaterialPageRoute<void>(
+          builder: (_) => MainShell(currentUser: user, onThemeChanged: widget.onThemeChanged),
+        ),
       );
     } on AuthException catch (error) {
       _showMessage(error.message, isError: true);
@@ -78,16 +82,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
               fit: BoxFit.cover,
             ),
           ),
-          const Positioned.fill(
+          Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0x9907140C),
-                    Color(0xB307140C),
-                    Color(0xF207140C),
+                    AppColors.isLightMode ? Color(0x99F5F8F2) : Color(0x9907140C),
+                    AppColors.isLightMode ? Color(0xCCF5F8F2) : Color(0xB307140C),
+                    AppColors.isLightMode ? Color(0xFFF5F8F2) : Color(0xF207140C),
                   ],
                   stops: [0, 0.48, 1],
                 ),
@@ -102,20 +106,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     IconButton.filledTonal(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back),
+                      icon: Icon(Icons.arrow_back),
                     ),
-                    const Spacer(),
+                    Spacer(),
                   ],
                 ),
-                const SizedBox(height: 4),
-                const AuthLogoHeader(),
-                const SizedBox(height: 18),
+                SizedBox(height: 4),
+                AuthLogoHeader(),
+                SizedBox(height: 18),
                 AuthGlassPanel(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Create account',
                         style: TextStyle(
                           color: AppColors.text,
@@ -123,26 +127,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
+                      SizedBox(height: 8),
+                      Text(
                         'Start saving scan history and banana variety notes.',
                         style: TextStyle(color: AppColors.muted),
                       ),
-                      const SizedBox(height: 26),
+                      SizedBox(height: 26),
                       AuthInputField(
                         label: 'Full name',
                         icon: Icons.person_outline,
                         hint: 'Enter your name',
                         controller: _nameController,
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       AuthInputField(
                         label: 'Email address',
                         icon: Icons.mail_outline,
                         hint: 'you@example.com',
                         controller: _emailController,
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       AuthInputField(
                         label: 'Password',
                         icon: Icons.lock_outline,
@@ -150,7 +154,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         obscure: true,
                         controller: _passwordController,
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                       AuthInputField(
                         label: 'Confirm password',
                         icon: Icons.verified_user_outlined,
@@ -158,14 +162,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         obscure: true,
                         controller: _confirmPasswordController,
                       ),
-                      const SizedBox(height: 22),
+                      SizedBox(height: 22),
                       SizedBox(
                         width: double.infinity,
                         height: 56,
                         child: FilledButton.icon(
                           onPressed: _isSubmitting ? null : _createAccount,
                           icon: _isSubmitting
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
@@ -173,12 +177,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     color: AppColors.background,
                                   ),
                                 )
-                              : const Icon(Icons.person_add_alt_1),
+                              : Icon(Icons.person_add_alt_1),
                           label: Text(_isSubmitting ? 'Creating Account' : 'Create Account'),
                           style: FilledButton.styleFrom(
                             foregroundColor: AppColors.background,
                             backgroundColor: AppColors.gold.withValues(alpha: 0.95),
-                            textStyle: const TextStyle(
+                            textStyle: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
                             ),
@@ -188,14 +192,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
+                SizedBox(height: 22),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.gold,
-                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                    textStyle: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  child: const Text('Already have an account? Sign In'),
+                  child: Text('Already have an account? Sign In'),
                 ),
               ],
             ),

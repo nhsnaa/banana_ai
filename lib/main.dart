@@ -4,30 +4,57 @@ import 'src/models/app_user.dart';
 import 'src/screens/main_shell.dart';
 import 'src/screens/login_screen.dart';
 import 'src/services/auth_service.dart';
+import 'src/services/app_preferences_store.dart';
 import 'src/theme/app_colors.dart';
 
 void main() {
-  runApp(const BananaIdApp());
+  runApp(BananaIdApp());
 }
 
-class BananaIdApp extends StatelessWidget {
+class BananaIdApp extends StatefulWidget {
   const BananaIdApp({super.key});
 
   @override
+  State<BananaIdApp> createState() => _BananaIdAppState();
+}
+
+class _BananaIdAppState extends State<BananaIdApp> {
+  final AppPreferencesStore _preferencesStore = AppPreferencesStore();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    final preferences = await _preferencesStore.load();
+    if (!mounted) return;
+    AppColors.setLightMode(preferences.isLightMode);
+    setState(() {});
+  }
+
+  void _setLightMode(bool value) {
+    AppColors.setLightMode(value);
+    setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final brightness = AppColors.isLightMode ? Brightness.light : Brightness.dark;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'BananaID',
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
+        brightness: brightness,
         scaffoldBackgroundColor: AppColors.background,
         canvasColor: AppColors.background,
         cardColor: AppColors.card.withValues(alpha: 0.27),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            textStyle: const TextStyle(fontWeight: FontWeight.w900),
+            textStyle: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
@@ -39,7 +66,7 @@ class BananaIdApp extends StatelessWidget {
           backgroundColor: Colors.transparent,
           indicatorColor: AppColors.gold.withValues(alpha: 0.18),
           labelTextStyle: WidgetStateProperty.all(
-            const TextStyle(
+            TextStyle(
               color: AppColors.text,
               fontSize: 11,
               fontWeight: FontWeight.w800,
@@ -49,7 +76,7 @@ class BananaIdApp extends StatelessWidget {
         snackBarTheme: SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.cardAlt,
-          contentTextStyle: const TextStyle(
+          contentTextStyle: TextStyle(
             color: AppColors.text,
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -60,7 +87,7 @@ class BananaIdApp extends StatelessWidget {
         ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.gold,
-          brightness: Brightness.dark,
+          brightness: brightness,
           primary: AppColors.gold,
           secondary: AppColors.freshGreen,
           surface: AppColors.card,
@@ -75,13 +102,15 @@ class BananaIdApp extends StatelessWidget {
           child: child!,
         );
       },
-      home: const _AuthenticationGate(),
+      home: _AuthenticationGate(onThemeChanged: _setLightMode),
     );
   }
 }
 
 class _AuthenticationGate extends StatefulWidget {
-  const _AuthenticationGate();
+  const _AuthenticationGate({required this.onThemeChanged});
+
+  final ValueChanged<bool> onThemeChanged;
 
   @override
   State<_AuthenticationGate> createState() => _AuthenticationGateState();
@@ -97,12 +126,14 @@ class _AuthenticationGateState extends State<_AuthenticationGate> {
       future: _userFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
+          return Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
         final user = snapshot.data;
-        return user == null ? const LoginScreen() : MainShell(currentUser: user);
+        return user == null
+            ? LoginScreen(onThemeChanged: widget.onThemeChanged)
+            : MainShell(currentUser: user, onThemeChanged: widget.onThemeChanged);
       },
     );
   }

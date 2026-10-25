@@ -9,6 +9,7 @@ import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../services/app_preferences_store.dart';
 import '../services/scan_history_store.dart';
+import 'about_screen.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
 import 'library_screen.dart';
@@ -17,9 +18,10 @@ import 'scan_screen.dart';
 import 'settings_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, required this.currentUser});
+  const MainShell({super.key, required this.currentUser, required this.onThemeChanged});
 
   final AppUser currentUser;
+  final ValueChanged<bool> onThemeChanged;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -75,6 +77,7 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _updatePreferences(AppPreferences value) async {
     await _preferencesStore.save(value);
+    widget.onThemeChanged(value.isLightMode);
     if (!mounted) return;
     setState(() => _preferences = value);
   }
@@ -116,7 +119,7 @@ class _MainShellState extends State<MainShell> {
       debugPrint('Unable to save scan history: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Result found, but it could not be saved to History.'),
           behavior: SnackBarBehavior.floating,
         ),
@@ -153,7 +156,7 @@ class _MainShellState extends State<MainShell> {
     setState(() => _index = value);
     _pageController.animateToPage(
       value,
-      duration: const Duration(milliseconds: 280),
+      duration: Duration(milliseconds: 280),
       curve: Curves.easeInOutCubicEmphasized,
     );
   }
@@ -221,7 +224,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     if (_isLoadingHistory) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: CircularProgressIndicator(),
         ),
@@ -234,13 +237,21 @@ class _MainShellState extends State<MainShell> {
         scans: _scanHistory,
         onStartScan: () => _selectDestination(1),
         onOpenHistory: () => _selectDestination(3),
+        onOpenLibrary: () => _selectDestination(2),
+        onOpenAbout: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AboutScreen(),
+            ),
+          );
+        },
       ),
       ScanScreen(
         key: ValueKey(_scanSession),
         onScanComplete: _handleScanComplete,
         showImageTips: _preferences.showScanTips,
       ),
-      const LibraryScreen(),
+      LibraryScreen(),
       HistoryScreen(
         scans: _scanHistory,
         onClearHistory: _clearHistory,
@@ -251,13 +262,14 @@ class _MainShellState extends State<MainShell> {
         onUserChanged: _updateCurrentUser,
         preferences: _preferences,
         onPreferencesChanged: _updatePreferences,
+        onThemeChanged: widget.onThemeChanged,
       ),
     ];
 
     return Scaffold(
       body: PageView(
         controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
+        physics: NeverScrollableScrollPhysics(),
         onPageChanged: (value) {
           if (_index != value) {
             setState(() => _index = value);
@@ -271,33 +283,26 @@ class _MainShellState extends State<MainShell> {
           );
         }).toList(),
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.card.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.glassBorder, width: 1.2),
-            ),
-            child: NavigationBar(
-              height: 68,
-              selectedIndex: _index,
-              onDestinationSelected: _selectDestination,
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: AppColors.background,
-              indicatorColor: AppColors.gold.withValues(alpha: 0.22),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-                NavigationDestination(icon: Icon(Icons.camera_alt), label: 'Scan'),
-                NavigationDestination(icon: Icon(Icons.menu_book), label: 'Library'),
-                NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-                NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
-              ],
-            ),
-          ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: NavigationBar(
+          height: 68,
+          selectedIndex: _index,
+          onDestinationSelected: _selectDestination,
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: AppColors.gold.withValues(alpha: 0.22),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.camera_alt), label: 'Scan'),
+            NavigationDestination(icon: Icon(Icons.menu_book), label: 'Library'),
+            NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+            NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
+          ],
         ),
       ),
     );

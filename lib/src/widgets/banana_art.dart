@@ -9,7 +9,7 @@ class BananaArt extends StatelessWidget {
     super.key,
     this.height = 150,
     this.label,
-    this.accent = AppColors.gold,
+    this.accent = AppColors.goldAccent,
   });
 
   final double height;
@@ -30,7 +30,7 @@ class BananaArt extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     label!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontSize: 24,
                       fontWeight: FontWeight.w900,
@@ -44,7 +44,7 @@ class BananaArt extends StatelessWidget {
 }
 
 class _BananaArtPainter extends CustomPainter {
-  const _BananaArtPainter(this.accent);
+  _BananaArtPainter(this.accent);
 
   final Color accent;
 
@@ -90,7 +90,7 @@ class _BananaArtPainter extends CustomPainter {
       final top = size.height * (0.28 + i * 0.06);
       final left = size.width * (0.16 + i * 0.03);
       final rect = Rect.fromLTWH(left, top, size.width * 0.66, size.height * 0.62);
-      canvas.drawArc(rect.shift(const Offset(4, 5)), math.pi * 1.08, math.pi * 0.58, false, shadowPaint);
+      canvas.drawArc(rect.shift(Offset(4, 5)), math.pi * 1.08, math.pi * 0.58, false, shadowPaint);
       canvas.drawArc(rect, math.pi * 1.08, math.pi * 0.58, false, bananaPaint);
     }
 

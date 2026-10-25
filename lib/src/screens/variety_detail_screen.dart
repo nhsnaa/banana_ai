@@ -36,18 +36,18 @@ class VarietyDetailScreen extends StatelessWidget {
                       _InfoPill(Icons.category, variety.category, AppColors.freshGreen),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   Text(
                     variety.scientificName,
-                    style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800),
+                    style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(
                     variety.description,
-                    style: const TextStyle(color: AppColors.text, height: 1.5, fontSize: 16),
+                    style: TextStyle(color: AppColors.text, height: 1.5, fontSize: 16),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
+                  SizedBox(height: 18),
+                  Text(
                     'Identification and Use',
                     style: TextStyle(
                       color: AppColors.text,
@@ -55,7 +55,7 @@ class VarietyDetailScreen extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   _MarkerCard(
                     icon: Icons.visibility_outlined,
                     title: 'Visual Cues',
@@ -80,8 +80,8 @@ class VarietyDetailScreen extends StatelessWidget {
                     text: variety.ripenessCue,
                     color: AppColors.blue,
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
+                  SizedBox(height: 18),
+                  Text(
                     'Common Uses',
                     style: TextStyle(
                       color: AppColors.text,
@@ -89,41 +89,41 @@ class VarietyDetailScreen extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: variety.commonUses
                         .map((use) => Chip(
                               label: Text(use),
-                              avatar: const Icon(Icons.check_circle, size: 16),
+                              avatar: Icon(Icons.check_circle, size: 16),
                               backgroundColor: AppColors.card,
-                              side: const BorderSide(color: AppColors.border),
+                              side: BorderSide(color: AppColors.border),
                             ))
                         .toList(),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18),
                   AppCard(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.lightbulb, color: AppColors.gold),
-                        const SizedBox(width: 12),
+                        Icon(Icons.lightbulb, color: AppColors.gold),
+                        SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Fun Fact',
                                 style: TextStyle(
                                   color: AppColors.text,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              SizedBox(height: 6),
                               Text(
                                 variety.funFact,
-                                style: const TextStyle(color: AppColors.muted, height: 1.4),
+                                style: TextStyle(color: AppColors.muted, height: 1.4),
                               ),
                             ],
                           ),
@@ -131,28 +131,28 @@ class VarietyDetailScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   AppCard(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.menu_book_outlined, color: AppColors.blue),
-                        const SizedBox(width: 12),
+                        Icon(Icons.menu_book_outlined, color: AppColors.blue),
+                        SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Reference Note',
                                 style: TextStyle(
                                   color: AppColors.text,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              SizedBox(height: 6),
                               Text(
                                 variety.reference,
-                                style: const TextStyle(color: AppColors.muted, height: 1.4),
+                                style: TextStyle(color: AppColors.muted, height: 1.4),
                               ),
                             ],
                           ),
@@ -185,7 +185,7 @@ Shared from BananaID.''';
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Unable to open sharing options. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
@@ -223,7 +223,7 @@ class _VarietyHero extends StatelessWidget {
               child: Icon(Icons.eco_outlined, color: variety.color, size: 52),
             ),
           ),
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -244,7 +244,7 @@ class _VarietyHero extends StatelessWidget {
             child: Row(
               children: [
                 _HeroAction(icon: Icons.arrow_back, label: 'Back', onPressed: onBack),
-                const Spacer(),
+                Spacer(),
                 _HeroAction(icon: Icons.share_outlined, label: 'Share variety', onPressed: onShare),
               ],
             ),
@@ -265,18 +265,18 @@ class _VarietyHero extends StatelessWidget {
                   ),
                   child: Text(
                     variety.category.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.background,
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Text(
                   variety.name,
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  style: TextStyle(
+                    color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
                     shadows: [Shadow(color: Colors.black54, blurRadius: 12)],
@@ -284,8 +284,8 @@ class _VarietyHero extends StatelessWidget {
                 ),
                 Text(
                   variety.scientificName,
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  style: TextStyle(
+                    color: Colors.white,
                     fontSize: 13,
                     shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
                   ),
@@ -318,7 +318,7 @@ class _HeroAction extends StatelessWidget {
       style: IconButton.styleFrom(
         backgroundColor: AppColors.background.withValues(alpha: 0.58),
         foregroundColor: AppColors.text,
-        minimumSize: const Size(44, 44),
+        minimumSize: Size(44, 44),
       ),
       icon: Icon(icon),
     );
@@ -326,7 +326,7 @@ class _HeroAction extends StatelessWidget {
 }
 
 class _InfoPill extends StatelessWidget {
-  const _InfoPill(this.icon, this.label, this.color);
+  _InfoPill(this.icon, this.label, this.color);
 
   final IconData icon;
   final String label;
@@ -344,10 +344,10 @@ class _InfoPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: color, size: 17),
-          const SizedBox(width: 7),
+          SizedBox(width: 7),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontWeight: FontWeight.w800,
             ),
@@ -379,20 +379,20 @@ class _MarkerCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: color),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(text, style: const TextStyle(color: AppColors.muted)),
+                SizedBox(height: 4),
+                Text(text, style: TextStyle(color: AppColors.muted)),
               ],
             ),
           ),
