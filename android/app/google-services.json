@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "167974387588",
+    "project_id": "bananaid-2b861",
+    "storage_bucket": "bananaid-2b861.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:167974387588:android:5527ca37f3eef85c75a7d1",
+        "android_client_info": {
+          "package_name": "com.example.banana_ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "167974387588-9gtv9jefo7jjfbjvrgbar2dd5bohf6ne.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.banana_ai",
+            "certificate_hash": "1a7d24361b10ce16c7a9a61dac2a2ea1dd69fae2"
+          }
+        },
+        {
+          "client_id": "167974387588-3ihjr4o10ir87n4mip37vgi1e784sbor.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQhBBiNerUtkLwaaTbGQ9cpkOrjSYZkMA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "167974387588-3ihjr4o10ir87n4mip37vgi1e784sbor.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

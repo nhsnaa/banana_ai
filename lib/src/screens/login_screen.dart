@@ -390,33 +390,46 @@ class AuthLogoHeader extends StatefulWidget {
 }
 
 class _AuthLogoHeaderState extends State<AuthLogoHeader>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _ringController;
   late final Animation<double> _ringScale;
   late final Animation<double> _ringOpacity;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _glowStrength;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: 1700),
+      duration: Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+    _ringController = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: 1600),
     )..repeat();
 
-    _ringScale = Tween<double>(
-      begin: 0.78,
-      end: 1.22,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _ringScale = Tween<double>(begin: 0.82, end: 1.18).animate(
+      CurvedAnimation(parent: _ringController, curve: Curves.easeOutCubic),
+    );
 
     _ringOpacity = Tween<double>(
-      begin: 0.65,
+      begin: 0.72,
       end: 0.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    ).animate(CurvedAnimation(parent: _ringController, curve: Curves.easeOut));
+    final pulseCurve = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    );
+    _logoScale = Tween<double>(begin: 0.97, end: 1.04).animate(pulseCurve);
+    _glowStrength = Tween<double>(begin: 0.22, end: 0.62).animate(pulseCurve);
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _ringController.dispose();
     super.dispose();
   }
 
@@ -425,11 +438,11 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
     return Column(
       children: [
         AnimatedBuilder(
-          animation: _controller,
+          animation: Listenable.merge([_controller, _ringController]),
           builder: (context, child) {
             return SizedBox(
-              width: 112,
-              height: 112,
+              width: 164,
+              height: 164,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -438,50 +451,38 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
                     child: Opacity(
                       opacity: _ringOpacity.value,
                       child: Container(
-                        width: 92,
-                        height: 92,
+                        width: 136,
+                        height: 136,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(42),
                           border: Border.all(color: AppColors.gold, width: 2),
                         ),
                       ),
                     ),
                   ),
                   Transform.scale(
-                    scale: (_ringScale.value + 0.18).clamp(1.0, 1.35),
-                    child: Opacity(
-                      opacity: (_ringOpacity.value * 0.45).clamp(0.0, 1.0),
-                      child: Container(
-                        width: 92,
-                        height: 92,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.freshGreen,
-                            width: 1.4,
+                    scale: _logoScale.value,
+                    child: Container(
+                      width: 98,
+                      height: 98,
+                      decoration: BoxDecoration(
+                        color: AppColors.gold,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.gold.withValues(
+                              alpha: _glowStrength.value,
+                            ),
+                            blurRadius: 22 + (24 * _glowStrength.value),
+                            spreadRadius: 2 + (6 * _glowStrength.value),
                           ),
-                        ),
+                        ],
                       ),
-                    ),
-                  ),
-                  Container(
-                    width: 82,
-                    height: 82,
-                    decoration: BoxDecoration(
-                      color: AppColors.gold,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.gold.withValues(alpha: 0.24),
-                          blurRadius: 18,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.energy_savings_leaf,
-                      color: AppColors.background,
-                      size: 44,
+                      child: Icon(
+                        Icons.energy_savings_leaf,
+                        color: AppColors.background,
+                        size: 52,
+                      ),
                     ),
                   ),
                 ],
@@ -489,28 +490,56 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
             );
           },
         ),
-        SizedBox(height: 16),
+        SizedBox(height: 4),
         Text(
           'BananaID',
           style: TextStyle(
             color: AppColors.text,
-            fontSize: 36,
+            fontSize: 38,
             fontWeight: FontWeight.w900,
           ),
         ),
-        SizedBox(height: 4),
+        SizedBox(height: 6),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _BrandDot(),
+            SizedBox(width: 9),
+            Text(
+              'MALAYSIAN VARIETIES',
+              style: TextStyle(
+                color: AppColors.mint,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(width: 9),
+            _BrandDot(),
+          ],
+        ),
+        SizedBox(height: 10),
         Text(
-          'Malaysian Varieties',
-          style: TextStyle(
-            color: AppColors.mint,
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0,
-          ),
+          'Botanical Intelligence Platform',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted, fontSize: 14),
         ),
       ],
     );
   }
+}
+
+class _BrandDot extends StatelessWidget {
+  const _BrandDot();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 7,
+    height: 7,
+    decoration: BoxDecoration(
+      color: AppColors.freshGreen,
+      shape: BoxShape.circle,
+    ),
+  );
 }
 
 class AuthInputField extends StatefulWidget {

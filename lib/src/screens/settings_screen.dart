@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import 'feedback_screen.dart';
 import 'login_screen.dart';
+import 'model_performance_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   SettingsScreen({
@@ -61,7 +62,8 @@ class SettingsScreen extends StatelessWidget {
 
     if (!context.mounted) return;
     if (profile == null ||
-        (profile.name.trim() == user.name && profile.email.trim().toLowerCase() == user.email)) {
+        (profile.name.trim() == user.name &&
+            profile.email.trim().toLowerCase() == user.email)) {
       return;
     }
     try {
@@ -101,73 +103,42 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _showModelInformation(BuildContext context) async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Row(
-          children: [
-            Icon(Icons.memory, color: AppColors.gold),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'AI model information',
-                style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'BananaID uses a MobileNetV2 TensorFlow Lite model on this device. It identifies five selected Malaysian banana varieties from fruit images. Results below 70% should be treated as possible matches and scanned again with a clearer photo.',
-          style: TextStyle(color: AppColors.muted, height: 1.45),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            style: FilledButton.styleFrom(
-              foregroundColor: AppColors.background,
-              backgroundColor: AppColors.gold,
-            ),
-            child: Text('Got it'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _confirmLogout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text(
-          'Log out?',
-          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
-        ),
-        content: Text(
-          'Your saved scan history and preferences will remain on this device.',
-          style: TextStyle(color: AppColors.muted, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              foregroundColor: AppColors.text,
-              backgroundColor: AppColors.danger,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.card,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Text('Log Out'),
+            title: Text(
+              'Log out?',
+              style: TextStyle(
+                color: AppColors.text,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            content: Text(
+              'Your saved scan history and preferences will remain on this device.',
+              style: TextStyle(color: AppColors.muted, height: 1.4),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: FilledButton.styleFrom(
+                  foregroundColor: AppColors.text,
+                  backgroundColor: AppColors.danger,
+                ),
+                child: Text('Log Out'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
 
     if (shouldLogout != true || !context.mounted) return;
@@ -211,7 +182,11 @@ class SettingsScreen extends StatelessWidget {
                     color: AppColors.gold,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(Icons.person, color: AppColors.background, size: 32),
+                  child: Icon(
+                    Icons.person,
+                    color: AppColors.background,
+                    size: 32,
+                  ),
                 ),
                 SizedBox(width: 14),
                 Expanded(
@@ -228,7 +203,10 @@ class SettingsScreen extends StatelessWidget {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      Text(user.email, style: TextStyle(color: AppColors.muted)),
+                      Text(
+                        user.email,
+                        style: TextStyle(color: AppColors.muted),
+                      ),
                     ],
                   ),
                 ),
@@ -257,24 +235,35 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'Display photo-quality tips on the Scan screen',
             trailing: Switch(
               value: preferences.showScanTips,
-              onChanged: (value) => _savePreferences(
-                context,
-                preferences.copyWith(showScanTips: value),
-                successMessage: value ? 'Scan tips turned on.' : 'Scan tips turned off.',
-              ),
+              onChanged:
+                  (value) => _savePreferences(
+                    context,
+                    preferences.copyWith(showScanTips: value),
+                    successMessage:
+                        value
+                            ? 'Scan tips turned on.'
+                            : 'Scan tips turned off.',
+                  ),
             ),
           ),
           _SettingsTile(
-            icon: preferences.isLightMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            icon:
+                preferences.isLightMode
+                    ? Icons.light_mode_outlined
+                    : Icons.dark_mode_outlined,
             title: 'Light mode',
             subtitle: 'Use a light appearance across BananaID',
             trailing: Switch(
               value: preferences.isLightMode,
-              onChanged: (value) => _savePreferences(
-                context,
-                preferences.copyWith(isLightMode: value),
-                successMessage: value ? 'Light mode turned on.' : 'Dark mode turned on.',
-              ),
+              onChanged:
+                  (value) => _savePreferences(
+                    context,
+                    preferences.copyWith(isLightMode: value),
+                    successMessage:
+                        value
+                            ? 'Light mode turned on.'
+                            : 'Dark mode turned on.',
+                  ),
             ),
           ),
           _SettingsTile(
@@ -285,8 +274,13 @@ class SettingsScreen extends StatelessWidget {
           _SettingsTile(
             icon: Icons.memory_outlined,
             title: 'AI model',
-            subtitle: 'MobileNetV2 TensorFlow Lite classifier',
-            onTap: () => _showModelInformation(context),
+            subtitle: 'Model evaluation and dataset summary',
+            onTap:
+                () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ModelPerformanceScreen(),
+                  ),
+                ),
           ),
           _SettingsTile(
             icon: Icons.rate_review_outlined,
@@ -336,7 +330,10 @@ class SettingsScreen extends StatelessWidget {
                 SizedBox(height: 14),
                 Text(
                   'UMK 2026 - Final Year Project',
-                  style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: AppColors.gold,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ],
             ),
@@ -360,29 +357,35 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _showAppInformation(BuildContext context) async {
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Text(
-          'BananaID',
-          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
-        ),
-        content: Text(
-          'Version 1.0.0\nFinal Year Project prototype\n\nBuilt with Flutter, MobileNetV2 TensorFlow Lite, and local SQLite storage.',
-          style: TextStyle(color: AppColors.muted, height: 1.45),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            style: FilledButton.styleFrom(
-              foregroundColor: AppColors.background,
-              backgroundColor: AppColors.gold,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.card,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Text('Close'),
+            title: Text(
+              'BananaID',
+              style: TextStyle(
+                color: AppColors.text,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            content: Text(
+              'Version 1.0.0\nFinal Year Project prototype\n\nBuilt with Flutter, MobileNetV2 TensorFlow Lite, and local SQLite storage.',
+              style: TextStyle(color: AppColors.muted, height: 1.45),
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                style: FilledButton.styleFrom(
+                  foregroundColor: AppColors.background,
+                  backgroundColor: AppColors.gold,
+                ),
+                child: Text('Close'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 }
@@ -519,9 +522,10 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
           child: Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(
-            _ProfileDraft(_nameController.text, _emailController.text),
-          ),
+          onPressed:
+              () => Navigator.of(
+                context,
+              ).pop(_ProfileDraft(_nameController.text, _emailController.text)),
           style: FilledButton.styleFrom(
             foregroundColor: AppColors.background,
             backgroundColor: AppColors.gold,

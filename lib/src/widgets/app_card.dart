@@ -22,9 +22,9 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final surfaceColor = color ?? AppColors.card;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
         child: Container(
           width: double.infinity,
           margin: margin,
@@ -38,7 +38,7 @@ class AppCard extends StatelessWidget {
                 surfaceColor.withValues(alpha: 0.76),
               ],
             ),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: AppColors.border.withValues(alpha: 0.9),
               width: 1,
@@ -59,11 +59,7 @@ class AppCard extends StatelessWidget {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle({
-    super.key,
-    required this.title,
-    this.action,
-  });
+  const SectionTitle({super.key, required this.title, this.action});
 
   final String title;
   final String? action;

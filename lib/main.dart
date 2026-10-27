@@ -59,7 +59,7 @@ class _BananaIdAppState extends State<BananaIdApp> {
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(16),
             ),
             textStyle: TextStyle(fontWeight: FontWeight.w900),
           ),
@@ -67,13 +67,39 @@ class _BananaIdAppState extends State<BananaIdApp> {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(16),
             ),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.cardAlt.withValues(alpha: 0.72),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 15,
+          ),
+          hintStyle: TextStyle(color: AppColors.muted),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppColors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppColors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: AppColors.gold, width: 1.5),
           ),
         ),
         navigationBarTheme: NavigationBarThemeData(
           backgroundColor: Colors.transparent,
           indicatorColor: AppColors.gold.withValues(alpha: 0.18),
+          indicatorShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          elevation: 0,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           labelTextStyle: WidgetStateProperty.all(
             TextStyle(
               color: AppColors.text,
@@ -92,7 +118,9 @@ class _BananaIdAppState extends State<BananaIdApp> {
           ),
           actionTextColor: AppColors.gold,
           closeIconColor: AppColors.text,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.gold,
