@@ -1,5 +1,7 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'firebase_options.dart';
 import 'src/models/app_user.dart';
 import 'src/screens/main_shell.dart';
 import 'src/screens/login_screen.dart';
@@ -7,8 +9,10 @@ import 'src/services/auth_service.dart';
 import 'src/services/app_preferences_store.dart';
 import 'src/theme/app_colors.dart';
 
-void main() {
-  runApp(BananaIdApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(const BananaIdApp());
 }
 
 class BananaIdApp extends StatefulWidget {
@@ -41,7 +45,8 @@ class _BananaIdAppState extends State<BananaIdApp> {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = AppColors.isLightMode ? Brightness.light : Brightness.dark;
+    final brightness =
+        AppColors.isLightMode ? Brightness.light : Brightness.dark;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'BananaID',
@@ -53,13 +58,17 @@ class _BananaIdAppState extends State<BananaIdApp> {
         cardColor: AppColors.card.withValues(alpha: 0.27),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
             textStyle: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
         ),
         navigationBarTheme: NavigationBarThemeData(
@@ -126,14 +135,15 @@ class _AuthenticationGateState extends State<_AuthenticationGate> {
       future: _userFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         final user = snapshot.data;
         return user == null
             ? LoginScreen(onThemeChanged: widget.onThemeChanged)
-            : MainShell(currentUser: user, onThemeChanged: widget.onThemeChanged);
+            : MainShell(
+              currentUser: user,
+              onThemeChanged: widget.onThemeChanged,
+            );
       },
     );
   }

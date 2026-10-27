@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/app_user.dart';
 import '../theme/app_colors.dart';
 import 'main_shell.dart';
 import 'register_screen.dart';
@@ -36,18 +37,76 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => MainShell(currentUser: user, onThemeChanged: widget.onThemeChanged),
-        ),
+      _openMainShell(user);
+    } on AuthException catch (error) {
+      _showMessage(error.message, isError: true);
+    } catch (_) {
+      _showMessage(
+        'Unable to sign in right now. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final user = await _authService.signInWithGoogle();
+      if (!mounted || user == null) return;
+      _openMainShell(user);
+    } on AuthException catch (error) {
+      _showMessage(error.message, isError: true);
+    } catch (_) {
+      _showMessage(
+        'Unable to sign in with Google right now. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _forgotPassword() async {
+    if (_isSubmitting) return;
+    final email = await showDialog<String>(
+      context: context,
+      builder:
+          (_) =>
+              _PasswordResetDialog(initialEmail: _emailController.text.trim()),
+    );
+    if (email == null || !mounted) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await _authService.sendPasswordResetEmail(email);
+      _showMessage(
+        'If an account uses that email, a reset link has been sent. Check your inbox and spam folder.',
       );
     } on AuthException catch (error) {
       _showMessage(error.message, isError: true);
     } catch (_) {
-      _showMessage('Unable to sign in right now. Please try again.', isError: true);
+      _showMessage(
+        'Unable to send the reset email right now. Please try again.',
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  void _openMainShell(AppUser user) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => MainShell(
+              currentUser: user,
+              onThemeChanged: widget.onThemeChanged,
+            ),
+      ),
+    );
   }
 
   void _showMessage(String message, {bool isError = false}) {
@@ -79,9 +138,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.isLightMode ? Color(0x99F5F8F2) : Color(0x9907140C),
-                    AppColors.isLightMode ? Color(0xCCF5F8F2) : Color(0xB307140C),
-                    AppColors.isLightMode ? Color(0xFFF5F8F2) : Color(0xF207140C),
+                    AppColors.isLightMode
+                        ? Color(0x99F5F8F2)
+                        : Color(0x9907140C),
+                    AppColors.isLightMode
+                        ? Color(0xCCF5F8F2)
+                        : Color(0xB307140C),
+                    AppColors.isLightMode
+                        ? Color(0xFFF5F8F2)
+                        : Color(0xF207140C),
                   ],
                   stops: [0, 0.48, 1],
                 ),
@@ -93,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               children: [
                 SizedBox(height: 10),
-                _LogoHeader(),
+                const _LogoHeader(),
                 SizedBox(height: 22),
                 AuthGlassPanel(
                   padding: const EdgeInsets.all(20),
@@ -131,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed: () {},
+                          onPressed: _isSubmitting ? null : _forgotPassword,
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.mint,
                             textStyle: TextStyle(fontWeight: FontWeight.w700),
@@ -145,20 +210,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         height: 56,
                         child: FilledButton.icon(
                           onPressed: _isSubmitting ? null : _signIn,
-                          icon: _isSubmitting
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: AppColors.background,
-                                  ),
-                                )
-                              : Icon(Icons.login),
+                          icon:
+                              _isSubmitting
+                                  ? SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: AppColors.background,
+                                    ),
+                                  )
+                                  : Icon(Icons.login),
                           label: Text(_isSubmitting ? 'Signing In' : 'Sign In'),
                           style: FilledButton.styleFrom(
                             foregroundColor: AppColors.background,
-                            backgroundColor: AppColors.gold.withValues(alpha: 0.95),
+                            backgroundColor: AppColors.gold.withValues(
+                              alpha: 0.95,
+                            ),
                             textStyle: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
@@ -168,15 +236,41 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       SizedBox(height: 18),
                       OutlinedButton.icon(
-                        onPressed: () => _showMessage(
-                          'Biometric login will be available in a future update.',
+                        onPressed: _isSubmitting ? null : _signInWithGoogle,
+                        icon: Text(
+                          'G',
+                          style: TextStyle(
+                            color: Color(0xFF4285F4),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
+                        label: Text('Continue with Google'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          foregroundColor: AppColors.text,
+                          backgroundColor: AppColors.card.withValues(
+                            alpha: 0.12,
+                          ),
+                          side: BorderSide(color: AppColors.glassBorder),
+                        ),
+                      ),
+                      SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed:
+                            _isSubmitting
+                                ? null
+                                : () => _showMessage(
+                                  'Biometric login will be available in a future update.',
+                                ),
                         icon: Icon(Icons.fingerprint),
                         label: Text('Use Biometric Login'),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(52),
                           foregroundColor: AppColors.mint,
-                          backgroundColor: AppColors.card.withValues(alpha: 0.12),
+                          backgroundColor: AppColors.card.withValues(
+                            alpha: 0.12,
+                          ),
                           side: BorderSide(color: AppColors.glassBorder),
                         ),
                       ),
@@ -188,7 +282,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => RegisterScreen(onThemeChanged: widget.onThemeChanged),
+                        builder:
+                            (_) => RegisterScreen(
+                              onThemeChanged: widget.onThemeChanged,
+                            ),
                       ),
                     );
                   },
@@ -203,6 +300,84 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PasswordResetDialog extends StatefulWidget {
+  const _PasswordResetDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_PasswordResetDialog> createState() => _PasswordResetDialogState();
+}
+
+class _PasswordResetDialogState extends State<_PasswordResetDialog> {
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_emailController.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      title: Text(
+        'Reset password',
+        style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Enter the email for your email/password account. For Google accounts, use Continue with Google.",
+            style: TextStyle(color: AppColors.muted, height: 1.4),
+          ),
+          SizedBox(height: 16),
+          TextField(
+            controller: _emailController,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            style: TextStyle(color: AppColors.text),
+            decoration: InputDecoration(
+              labelText: 'Email address',
+              prefixIcon: Icon(Icons.mail_outline),
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          style: FilledButton.styleFrom(
+            foregroundColor: AppColors.background,
+            backgroundColor: AppColors.gold,
+          ),
+          child: Text('Send link'),
+        ),
+      ],
     );
   }
 }
@@ -228,13 +403,15 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
       duration: Duration(milliseconds: 1700),
     )..repeat();
 
-    _ringScale = Tween<double>(begin: 0.78, end: 1.22).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    _ringScale = Tween<double>(
+      begin: 0.78,
+      end: 1.22,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
-    _ringOpacity = Tween<double>(begin: 0.65, end: 0.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _ringOpacity = Tween<double>(
+      begin: 0.65,
+      end: 0.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
   }
 
   @override
@@ -265,10 +442,7 @@ class _AuthLogoHeaderState extends State<AuthLogoHeader>
                         height: 92,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.gold,
-                            width: 2,
-                          ),
+                          border: Border.all(color: AppColors.gold, width: 2),
                         ),
                       ),
                     ),
@@ -385,25 +559,30 @@ class _AuthInputFieldState extends State<AuthInputField> {
         TextField(
           controller: widget.controller,
           obscureText: _obscureText,
-          keyboardType: widget.label.toLowerCase().contains('email')
-              ? TextInputType.emailAddress
-              : TextInputType.text,
+          keyboardType:
+              widget.label.toLowerCase().contains('email')
+                  ? TextInputType.emailAddress
+                  : TextInputType.text,
           autocorrect: !widget.obscure,
           enableSuggestions: !widget.obscure,
           style: TextStyle(color: AppColors.text),
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: Icon(widget.icon, color: AppColors.gold),
-            suffixIcon: widget.obscure
-                ? IconButton(
-                    tooltip: _obscureText ? 'Show password' : 'Hide password',
-                    onPressed: () => setState(() => _obscureText = !_obscureText),
-                    icon: Icon(
-                      _obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: AppColors.muted,
-                    ),
-                  )
-                : null,
+            suffixIcon:
+                widget.obscure
+                    ? IconButton(
+                      tooltip: _obscureText ? 'Show password' : 'Hide password',
+                      onPressed:
+                          () => setState(() => _obscureText = !_obscureText),
+                      icon: Icon(
+                        _obscureText
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: AppColors.muted,
+                      ),
+                    )
+                    : null,
             filled: true,
             fillColor: AppColors.cardAlt.withValues(alpha: 0.68),
             border: OutlineInputBorder(
@@ -426,7 +605,7 @@ class _AuthInputFieldState extends State<AuthInputField> {
 }
 
 class _LogoHeader extends StatelessWidget {
-  _LogoHeader();
+  const _LogoHeader();
 
   @override
   Widget build(BuildContext context) => AuthLogoHeader();

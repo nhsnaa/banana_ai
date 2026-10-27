@@ -17,7 +17,8 @@ class ResultScreen extends StatelessWidget {
     this.source,
     this.result,
     this.onScanAgain,
-    this.onConfirmationChanged,
+    this.onFeedbackChanged,
+    this.onDeleteScan,
     this.isHistoryView = false,
   });
 
@@ -25,19 +26,18 @@ class ResultScreen extends StatelessWidget {
   final String? source;
   final ScanResult? result;
   final VoidCallback? onScanAgain;
-  final Future<void> Function(bool confirmed)? onConfirmationChanged;
+  final Future<void> Function(ScanFeedbackStatus status)? onFeedbackChanged;
+  final Future<void> Function()? onDeleteScan;
   final bool isHistoryView;
 
   @override
   Widget build(BuildContext context) {
     final result = this.result;
     if (result == null) {
-      return _NoResultView();
+      return const _NoResultView();
     }
 
-    final subtitle = source != null
-        ? 'Identification from $source image'
-        : 'AI analysis complete';
+    final subtitle = isHistoryView ? result.dateLabel : 'AI analysis complete';
     final needsReview = result.confidence < 70;
     final confidenceColor = needsReview ? AppColors.gold : AppColors.freshGreen;
 
@@ -45,123 +45,128 @@ class ResultScreen extends StatelessWidget {
       body: _ResultPageSurface(
         child: SafeArea(
           child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
-        children: [
-          _ScreenHeader(
-            showBackButton: isHistoryView,
-            showActions: !isHistoryView,
-            onShare: () => _shareResult(context, result),
-          ),
-          SizedBox(height: 14),
-          _ResultHero(
-            imageBytes: imageBytes,
-            result: result,
-            confidenceColor: confidenceColor,
-            needsReview: needsReview,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 12),
-            child: Text(
-              subtitle,
-              style: TextStyle(
-                color: AppColors.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          if (!isHistoryView && result.scanResultId != null)
-            Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: _AutoSavedNotice(),
-            ),
-          _ResultSummary(
-            result: result,
-            source: source ?? 'Scan',
-            needsReview: needsReview,
-          ),
-          if (needsReview) ...[
-            SectionTitle(title: 'Review Recommended'),
-            _LowConfidenceNotice(),
-          ],
-          _ConfidencePanel(
-            result: result,
-            color: confidenceColor,
-            needsReview: needsReview,
-          ),
-          SectionTitle(title: 'Confirm Result'),
-          _ConfirmationCard(
-            result: result,
-            onConfirmationChanged: onConfirmationChanged,
-          ),
-          SectionTitle(title: 'At a Glance'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.12,
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
             children: [
-              _TraitCard(
-                icon: Icons.straighten,
-                title: 'Size',
-                value: result.variety.length.replaceFirst('Typical ', ''),
+              _ScreenHeader(
+                title: isHistoryView ? 'Saved Scan' : 'Identification Result',
+                subtitle: subtitle,
+                showBackButton: isHistoryView,
+                onShare: () => _shareResult(context, result),
+                onDelete:
+                    isHistoryView && onDeleteScan != null
+                        ? () => _confirmDelete(context)
+                        : null,
               ),
-              _TraitCard(
-                icon: Icons.palette_outlined,
-                title: 'Category',
-                value: result.variety.category,
+              SizedBox(height: 14),
+              _ResultHero(
+                imageBytes: imageBytes,
+                result: result,
+                confidenceColor: confidenceColor,
+                needsReview: needsReview,
+                isHistoryView: isHistoryView,
               ),
-              _TraitCard(
-                icon: Icons.restaurant_outlined,
-                title: 'Best use',
-                value: result.variety.commonUses.first,
+              SizedBox(height: isHistoryView ? 16 : 10),
+              if (!isHistoryView)
+                _ScanMetaRow(
+                  source: source ?? result.source,
+                  isSaved: result.scanResultId != null,
+                ),
+              SizedBox(height: 16),
+              if (isHistoryView) ...[
+                _IdentificationSummary(result: result),
+                SizedBox(height: 12),
+              ],
+              _ConfidencePanel(
+                result: result,
+                color: confidenceColor,
+                needsReview: needsReview,
+                alternatives: result.alternatives,
+                showAlternatives: !isHistoryView,
               ),
-              _TraitCard(
-                icon: Icons.wb_sunny_outlined,
-                title: 'Ripe cue',
-                value: result.variety.ripenessSummary,
+              if (isHistoryView) ...[
+                SizedBox(height: 12),
+                _TopPredictionsPanel(result: result),
+              ],
+              SizedBox(height: 12),
+              if (onFeedbackChanged != null)
+                _ScanFeedbackCard(
+                  result: result,
+                  onFeedbackChanged: onFeedbackChanged,
+                ),
+              SectionTitle(title: 'Variety Guide'),
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 10),
+                child: Text(
+                  'Typical reference traits. Size and ripeness are not measured from your photo.',
+                  style: TextStyle(color: AppColors.muted, height: 1.35),
+                ),
+              ),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
+                childAspectRatio: 1.4,
+                children: [
+                  _TraitCard(
+                    icon: Icons.straighten,
+                    title: 'Typical length',
+                    value: _typicalLength(result.variety.length),
+                  ),
+                  _TraitCard(
+                    icon: Icons.palette_outlined,
+                    title: 'Category',
+                    value: result.variety.category,
+                  ),
+                  _TraitCard(
+                    icon: Icons.restaurant_outlined,
+                    title: 'Best use',
+                    value: result.variety.commonUses.first,
+                  ),
+                  _TraitCard(
+                    icon: Icons.wb_sunny_outlined,
+                    title: 'Ripe cue',
+                    value: result.variety.ripenessSummary,
+                  ),
+                ],
+              ),
+              SectionTitle(title: 'Actions'),
+              if (!isHistoryView) ...[
+                OutlinedButton.icon(
+                  onPressed: onScanAgain,
+                  icon: Icon(Icons.camera_alt),
+                  label: Text('Scan Another Image'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    foregroundColor: AppColors.gold,
+                    backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
+                    side: BorderSide(color: AppColors.glassBorder),
+                  ),
+                ),
+                SizedBox(height: 10),
+              ],
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder:
+                          (_) => VarietyDetailScreen(variety: result.variety),
+                    ),
+                  );
+                },
+                icon: Icon(Icons.menu_book_outlined),
+                label: Text('Explore Variety Details'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  foregroundColor: AppColors.text,
+                  backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
+                  side: BorderSide(color: AppColors.glassBorder),
+                ),
               ),
             ],
           ),
-          SectionTitle(title: 'About This Result'),
-          _ResultNote(needsReview: needsReview),
-          SectionTitle(title: 'Actions'),
-          if (!isHistoryView) ...[
-            OutlinedButton.icon(
-            onPressed: onScanAgain,
-            icon: Icon(Icons.camera_alt),
-            label: Text('Scan Another Image'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              foregroundColor: AppColors.gold,
-              backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
-              side: BorderSide(color: AppColors.glassBorder),
-            ),
-            ),
-            SizedBox(height: 10),
-          ],
-          OutlinedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => VarietyDetailScreen(variety: result.variety),
-                ),
-              );
-            },
-            icon: Icon(Icons.menu_book_outlined),
-            label: Text('Explore Variety Details'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              foregroundColor: AppColors.text,
-              backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
-              side: BorderSide(color: AppColors.glassBorder),
-            ),
-          ),
-        ],
         ),
-      ),
       ),
     );
   }
@@ -170,7 +175,7 @@ class ResultScreen extends StatelessWidget {
     final text = '''BananaID identification result
 
 Predicted variety: ${result.variety.name}
-Confidence: ${result.confidence}%
+Model score: ${result.confidence}% (not a guarantee of accuracy)
 Category: ${result.variety.category}
 Typical size: ${result.variety.length.replaceFirst('Typical ', '')}
 Best use: ${result.variety.commonUses.first}
@@ -190,73 +195,246 @@ This result is an AI prediction from a submitted image.''';
       );
     }
   }
+
+  String _typicalLength(String value) {
+    final length = value.replaceFirst('Typical ', '').trim();
+    if (length.toLowerCase() == 'size varies') return 'Varies';
+    return length;
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.card,
+            title: Text('Delete saved scan?'),
+            content: Text(
+              'This scan will be removed from this device\'s history.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.danger,
+                ),
+                child: Text('Delete'),
+              ),
+            ],
+          ),
+    );
+    if (shouldDelete != true || onDeleteScan == null) return;
+
+    try {
+      await onDeleteScan!();
+      if (context.mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not delete this scan. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
 }
 
-class _AutoSavedNotice extends StatelessWidget {
-  _AutoSavedNotice();
+class _ScanMetaRow extends StatelessWidget {
+  const _ScanMetaRow({required this.source, required this.isSaved});
+
+  final String source;
+  final bool isSaved;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(Icons.history, color: AppColors.mint, size: 16),
-        SizedBox(width: 7),
-        Text(
-          'Saved automatically to History',
-          style: TextStyle(
-            color: AppColors.mint,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
+        Expanded(
+          child: Row(
+            children: [
+              Icon(
+                source.toLowerCase() == 'camera'
+                    ? Icons.camera_alt_outlined
+                    : Icons.photo_outlined,
+                color: AppColors.muted,
+                size: 16,
+              ),
+              SizedBox(width: 7),
+              Text(
+                '$source photo',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
+        ),
+        if (isSaved) ...[
+          SizedBox(width: 8),
+          Icon(Icons.check_circle_outline, color: AppColors.mint, size: 16),
+          SizedBox(width: 6),
+          Text(
+            'Saved to History',
+            style: TextStyle(
+              color: AppColors.mint,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _IdentificationSummary extends StatelessWidget {
+  const _IdentificationSummary({required this.result});
+
+  final ScanResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.fact_check_outlined, color: AppColors.freshGreen),
+              SizedBox(width: 9),
+              Text(
+                'Identification Summary',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _SummaryField(
+                  label: 'Variety',
+                  value: result.variety.name,
+                ),
+              ),
+              SizedBox(width: 14),
+              Expanded(
+                child: _SummaryField(
+                  label: 'Scientific name',
+                  value: result.variety.scientificName,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 13),
+          Divider(height: 1, color: AppColors.border),
+          SizedBox(height: 13),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _SummaryField(
+                  label: 'Category',
+                  value: result.variety.category,
+                ),
+              ),
+              SizedBox(width: 14),
+              Expanded(
+                child: _SummaryField(
+                  label: 'Scan method',
+                  value: result.source,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryField extends StatelessWidget {
+  const _SummaryField({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+        SizedBox(height: 4),
+        Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800),
         ),
       ],
     );
   }
 }
 
-class _ConfirmationCard extends StatefulWidget {
-  const _ConfirmationCard({
-    required this.result,
-    this.onConfirmationChanged,
-  });
+class _ScanFeedbackCard extends StatefulWidget {
+  const _ScanFeedbackCard({required this.result, this.onFeedbackChanged});
 
   final ScanResult result;
-  final Future<void> Function(bool confirmed)? onConfirmationChanged;
+  final Future<void> Function(ScanFeedbackStatus status)? onFeedbackChanged;
 
   @override
-  State<_ConfirmationCard> createState() => _ConfirmationCardState();
+  State<_ScanFeedbackCard> createState() => _ScanFeedbackCardState();
 }
 
-class _ConfirmationCardState extends State<_ConfirmationCard> {
-  late bool _isConfirmed;
+class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
+  late ScanFeedbackStatus _status;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _isConfirmed = widget.result.userConfirmed;
+    _status = widget.result.feedbackStatus;
   }
 
-  Future<void> _setConfirmation(bool confirmed) async {
-    if (widget.onConfirmationChanged == null || _isSaving) return;
+  @override
+  void didUpdateWidget(covariant _ScanFeedbackCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.result.feedbackStatus != widget.result.feedbackStatus) {
+      _status = widget.result.feedbackStatus;
+    }
+  }
+
+  Future<void> _setStatus(ScanFeedbackStatus status) async {
+    if (widget.onFeedbackChanged == null || _isSaving || status == _status) {
+      return;
+    }
     setState(() => _isSaving = true);
     try {
-      await widget.onConfirmationChanged!(confirmed);
+      await widget.onFeedbackChanged!(status);
       if (!mounted) return;
-      setState(() => _isConfirmed = confirmed);
+      setState(() => _status = status);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            confirmed
-                ? 'Thanks. This result was marked as confirmed.'
-                : 'Marked as not confirmed. You can scan again with a clearer image.',
-          ),
+          content: Text('Your response for this scan was saved.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.cardAlt,
         ),
       );
     } catch (error) {
-      debugPrint('Unable to update result confirmation: $error');
+      debugPrint('Unable to update scan feedback: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -272,77 +450,80 @@ class _ConfirmationCardState extends State<_ConfirmationCard> {
 
   @override
   Widget build(BuildContext context) {
-    final canConfirm = widget.onConfirmationChanged != null && widget.result.scanResultId != null;
+    final canRespond =
+        widget.onFeedbackChanged != null && widget.result.scanResultId != null;
+    final statusColor = _scanStatusColor(_status);
     return AppCard(
-      color: _isConfirmed ? AppColors.cardAlt : AppColors.card,
+      color:
+          _status == ScanFeedbackStatus.unanswered
+              ? AppColors.card
+              : AppColors.cardAlt,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                _isConfirmed ? Icons.verified_outlined : Icons.help_outline,
-                color: _isConfirmed ? AppColors.freshGreen : AppColors.gold,
-              ),
+              Icon(_scanStatusIcon(_status), color: statusColor),
               SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  _isConfirmed ? 'Result confirmed' : 'Does this look correct?',
-                  style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+                  'Was this identification correct?',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
             ],
           ),
           SizedBox(height: 7),
           Text(
-            _isConfirmed
-                ? 'Your confirmation is saved with this scan.'
-                : canConfirm
-                    ? 'Your response helps evaluate the identification model.'
-                    : 'This saved scan has not been confirmed yet.',
+            _status == ScanFeedbackStatus.unanswered
+                ? 'Your answer is saved with this scan and can be changed later.'
+                : 'Saved response: ${_scanStatusLabel(_status)}. This helps evaluate the model. It does not retrain it automatically.',
             style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
-          if (canConfirm) ...[
+          if (canRespond) ...[
             SizedBox(height: 12),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _isSaving ? null : () => _setConfirmation(false),
-                    icon: Icon(Icons.help_outline),
-                    label: Text('Not sure'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.gold,
-                      side: BorderSide(color: AppColors.border),
-                    ),
-                  ),
+                _statusChoice(
+                  ScanFeedbackStatus.correct,
+                  Icons.check,
+                  'Correct',
                 ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _isSaving ? null : () => _setConfirmation(true),
-                    icon: _isSaving
-                        ? SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.background,
-                            ),
-                          )
-                        : Icon(Icons.check),
-                    label: Text('Correct'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.freshGreen,
-                      foregroundColor: AppColors.background,
-                    ),
-                  ),
+                _statusChoice(
+                  ScanFeedbackStatus.incorrect,
+                  Icons.close,
+                  'Incorrect',
+                ),
+                _statusChoice(
+                  ScanFeedbackStatus.unsure,
+                  Icons.help_outline,
+                  'Not sure',
                 ),
               ],
             ),
           ],
         ],
       ),
+    );
+  }
+
+  Widget _statusChoice(ScanFeedbackStatus status, IconData icon, String label) {
+    return ChoiceChip(
+      selected: _status == status,
+      onSelected: _isSaving ? null : (_) => _setStatus(status),
+      avatar: Icon(icon, size: 16),
+      label: Text(label),
+      selectedColor: _scanStatusColor(status).withValues(alpha: 0.22),
+      labelStyle: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
+      side: BorderSide(
+        color: _status == status ? _scanStatusColor(status) : AppColors.border,
+      ),
+      showCheckmark: false,
     );
   }
 }
@@ -353,15 +534,24 @@ class _ResultHero extends StatelessWidget {
     required this.result,
     required this.confidenceColor,
     required this.needsReview,
+    required this.isHistoryView,
   });
 
   final Uint8List? imageBytes;
   final ScanResult result;
   final Color confidenceColor;
   final bool needsReview;
+  final bool isHistoryView;
 
   @override
   Widget build(BuildContext context) {
+    final badgeColor = isHistoryView ? AppColors.mint : confidenceColor;
+    final badgeLabel =
+        isHistoryView
+            ? 'Saved scan'
+            : needsReview
+            ? 'Review suggested'
+            : 'Model prediction';
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: SizedBox(
@@ -372,10 +562,10 @@ class _ResultHero extends StatelessWidget {
             imageBytes != null
                 ? Image.memory(imageBytes!, fit: BoxFit.cover)
                 : BananaArt(
-                    height: 220,
-                    label: result.variety.name,
-                    accent: result.variety.color,
-                  ),
+                  height: 220,
+                  label: result.variety.name,
+                  accent: result.variety.color,
+                ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -391,42 +581,78 @@ class _ResultHero extends StatelessWidget {
             Positioned(
               top: 14,
               left: 14,
-              child: _Pill(
-                icon: needsReview ? Icons.info_outline : Icons.auto_awesome,
-                label: needsReview ? 'Review result' : 'AI identified',
-                color: confidenceColor,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.68),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: badgeColor.withValues(alpha: 0.8)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isHistoryView
+                          ? Icons.history
+                          : needsReview
+                          ? Icons.info_outline
+                          : Icons.auto_awesome,
+                      color: badgeColor,
+                      size: 16,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      badgeLabel,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             Positioned(
               left: 16,
-              bottom: 17,
-              child: Text(
-                needsReview ? 'Needs another look' : 'Visual match found',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            Positioned(
               right: 16,
-              bottom: 14,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.48),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: confidenceColor, width: 2),
-                ),
-                child: Text(
-                  '${result.confidence}%',
-                  style: TextStyle(
-                    color: confidenceColor,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
+              bottom: 15,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    needsReview ? 'Possible match' : 'Identified variety',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
+                  SizedBox(height: 3),
+                  Text(
+                    result.variety.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    result.variety.scientificName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -441,11 +667,15 @@ class _ConfidencePanel extends StatelessWidget {
     required this.result,
     required this.color,
     required this.needsReview,
+    required this.alternatives,
+    required this.showAlternatives,
   });
 
   final ScanResult result;
   final Color color;
   final bool needsReview;
+  final List<PredictionAlternative> alternatives;
+  final bool showAlternatives;
 
   @override
   Widget build(BuildContext context) {
@@ -459,7 +689,7 @@ class _ConfidencePanel extends StatelessWidget {
               SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'Prediction confidence',
+                  needsReview ? 'Review recommended' : 'Model score',
                   style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
@@ -483,53 +713,161 @@ class _ConfidencePanel extends StatelessWidget {
           SizedBox(height: 10),
           Text(
             needsReview
-                ? 'Below 70%. Take another clear photo before relying on this result.'
-                : 'A useful visual match was found from the submitted image.',
+                ? 'This is the model score for its top class, not a measure of overall accuracy. Treat this as tentative and try a clear, close-up photo.'
+                : 'The model favored this variety. Its score is not a guarantee that the identification is correct.',
             style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
+          if (showAlternatives && needsReview && alternatives.isNotEmpty) ...[
+            SizedBox(height: 14),
+            Divider(height: 1, color: AppColors.border),
+            SizedBox(height: 12),
+            Text(
+              'Other possible matches',
+              style: TextStyle(
+                color: AppColors.text,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            SizedBox(height: 3),
+            Text(
+              'Next-highest model scores, not confirmed identifications.',
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+            SizedBox(height: 8),
+            ...alternatives.map(
+              (alternative) => Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        alternative.name,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${alternative.score}%',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _ResultNote extends StatelessWidget {
-  const _ResultNote({required this.needsReview});
+class _TopPredictionsPanel extends StatelessWidget {
+  const _TopPredictionsPanel({required this.result});
 
-  final bool needsReview;
+  final ScanResult result;
 
   @override
   Widget build(BuildContext context) {
-    final color = needsReview ? AppColors.gold : AppColors.freshGreen;
-    final icon = needsReview ? Icons.tips_and_updates_outlined : Icons.verified_outlined;
-    final title = needsReview ? 'Use this as a guide' : 'Result ready to explore';
-    final text = needsReview
-        ? 'Lighting, ripeness, and background can affect the prediction. A second photo can help confirm it.'
-        : 'This prediction uses visible fruit colour, shape, and texture from the submitted image.';
+    final candidates = <PredictionAlternative>[
+      PredictionAlternative(
+        name: result.variety.name,
+        score: result.confidence,
+      ),
+      ...result.alternatives,
+    ]..sort((first, second) => second.score.compareTo(first.score));
+    final topThree = candidates.take(3).toList(growable: false);
 
     return AppCard(
-      color: AppColors.cardAlt,
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 23),
-          SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
+          Row(
+            children: [
+              Icon(Icons.leaderboard_outlined, color: AppColors.gold),
+              SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  result.hasCompleteTopThree
+                      ? 'Top 3 model outputs'
+                      : 'Top banana matches',
                   style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-                SizedBox(height: 4),
-                Text(text, style: TextStyle(color: AppColors.muted, height: 1.35)),
-              ],
-            ),
+              ),
+            ],
           ),
+          SizedBox(height: 4),
+          Text(
+            result.hasCompleteTopThree
+                ? 'Model scores for this image, not a guarantee of accuracy.'
+                : 'This older scan did not retain the non-banana score.',
+            style: TextStyle(color: AppColors.muted, height: 1.3),
+          ),
+          SizedBox(height: 12),
+          ...topThree.indexed.map((entry) {
+            final rank = entry.$1 + 1;
+            final candidate = entry.$2;
+            final color = switch (rank) {
+              1 => AppColors.freshGreen,
+              2 => AppColors.gold,
+              _ => AppColors.blue,
+            };
+            return Padding(
+              padding: EdgeInsets.only(top: rank == 1 ? 0 : 11),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 28,
+                        child: Text(
+                          '#$rank',
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          candidate.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        '${candidate.score}%',
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: candidate.score / 100,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(8),
+                    backgroundColor: AppColors.background,
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -562,14 +900,18 @@ class _ResultPageSurface extends StatelessWidget {
 
 class _ScreenHeader extends StatelessWidget {
   const _ScreenHeader({
+    this.title = 'Identification Result',
+    this.subtitle = 'AI analysis complete',
     this.showBackButton = false,
-    this.showActions = true,
     this.onShare,
+    this.onDelete,
   });
 
+  final String title;
+  final String subtitle;
   final bool showBackButton;
-  final bool showActions;
   final VoidCallback? onShare;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -578,6 +920,7 @@ class _ScreenHeader extends StatelessWidget {
         if (showBackButton) ...[
           _GlassIconButton(
             icon: Icons.arrow_back,
+            tooltip: 'Back',
             onPressed: () => Navigator.of(context).pop(),
           ),
           SizedBox(width: 10),
@@ -587,7 +930,7 @@ class _ScreenHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Identification Result',
+                title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -597,16 +940,26 @@ class _ScreenHeader extends StatelessWidget {
                 ),
               ),
               Text(
-                'AI analysis complete',
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: AppColors.mint, fontSize: 13),
               ),
             ],
           ),
         ),
-        if (showActions && onShare != null) ...[
+        if (onShare != null)
           _GlassIconButton(
             icon: Icons.share,
+            tooltip: 'Share result',
             onPressed: onShare!,
+          ),
+        if (onDelete != null) ...[
+          SizedBox(width: 8),
+          _GlassIconButton(
+            icon: Icons.delete_outline,
+            tooltip: 'Delete saved scan',
+            onPressed: onDelete!,
           ),
         ],
       ],
@@ -615,189 +968,55 @@ class _ScreenHeader extends StatelessWidget {
 }
 
 class _NoResultView extends StatelessWidget {
-  _NoResultView();
+  const _NoResultView();
 
   @override
   Widget build(BuildContext context) {
     return _ResultPageSurface(
       child: SafeArea(
         child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
-        children: [
-          _ScreenHeader(),
-          SizedBox(height: 18),
-          AppCard(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                Container(
-                  width: 74,
-                  height: 74,
-                  decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.border),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+          children: [
+            _ScreenHeader(),
+            SizedBox(height: 18),
+            AppCard(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                children: [
+                  Container(
+                    width: 74,
+                    height: 74,
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Icon(
+                      Icons.image_search,
+                      color: AppColors.gold,
+                      size: 36,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.image_search,
-                    color: AppColors.gold,
-                    size: 36,
+                  SizedBox(height: 16),
+                  Text(
+                    'No scan result yet',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'No scan result yet',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                  SizedBox(height: 8),
+                  Text(
+                    'Go to Scan, choose a camera or gallery image, then identify the banana variety.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted, height: 1.45),
                   ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Go to Scan, choose a camera or gallery image, then identify the banana variety.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    height: 1.45,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class _ResultSummary extends StatelessWidget {
-  const _ResultSummary({
-    required this.result,
-    required this.source,
-    required this.needsReview,
-  });
-
-  final ScanResult result;
-  final String source;
-  final bool needsReview;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: result.variety.color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  Icons.energy_savings_leaf,
-                  color: result.variety.color,
-                  size: 30,
-                ),
-              ),
-              SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      needsReview
-                          ? 'Unable to identify confidently'
-                          : 'Identified variety',
-                      style: TextStyle(
-                        color: needsReview ? AppColors.gold : AppColors.muted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 3),
-                    Text(
-                      needsReview
-                          ? 'Possible match: ${result.variety.name}'
-                          : result.variety.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      result.variety.scientificName,
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _Pill(
-                icon: Icons.image,
-                label: source,
-                color: AppColors.blue,
-              ),
-              _Pill(
-                icon: Icons.memory,
-                label: 'MobileNetV2 TFLite',
-                color: AppColors.gold,
-              ),
-              _Pill(
-                icon: needsReview
-                    ? Icons.warning_amber
-                    : result.confidence >= 80
-                        ? Icons.verified
-                        : Icons.info_outline,
-                label: needsReview
-                    ? 'Possible match only'
-                    : result.confidence >= 80
-                        ? 'Strong match'
-                        : 'Moderate confidence',
-                color: needsReview ? AppColors.gold : AppColors.freshGreen,
-              ),
-            ],
-          ),
-        ],
-      ),
-     );
-  }
-}
-
-class _LowConfidenceNotice extends StatelessWidget {
-  _LowConfidenceNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      color: AppColors.cardAlt,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.warning_amber_rounded, color: AppColors.gold, size: 24),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'This image could not be identified confidently. The variety below is only a possible match. Use a clear, well-lit photo with the banana filling most of the frame, then scan again.',
-              style: TextStyle(color: AppColors.text, height: 1.4),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -807,10 +1026,12 @@ class _GlassIconButton extends StatelessWidget {
   const _GlassIconButton({
     required this.icon,
     required this.onPressed,
+    this.tooltip,
   });
 
   final IconData icon;
   final VoidCallback onPressed;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -827,6 +1048,7 @@ class _GlassIconButton extends StatelessWidget {
             border: Border.all(color: AppColors.glassBorder),
           ),
           child: IconButton(
+            tooltip: tooltip,
             onPressed: onPressed,
             icon: Icon(icon, color: AppColors.text, size: 20),
             splashRadius: 20,
@@ -837,90 +1059,26 @@ class _GlassIconButton extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
+String _scanStatusLabel(ScanFeedbackStatus status) => switch (status) {
+  ScanFeedbackStatus.unanswered => 'No response',
+  ScanFeedbackStatus.correct => 'Correct',
+  ScanFeedbackStatus.incorrect => 'Incorrect',
+  ScanFeedbackStatus.unsure => 'Not sure',
+};
 
-  final IconData icon;
-  final String label;
-  final Color color;
+Color _scanStatusColor(ScanFeedbackStatus status) => switch (status) {
+  ScanFeedbackStatus.unanswered => AppColors.gold,
+  ScanFeedbackStatus.correct => AppColors.freshGreen,
+  ScanFeedbackStatus.incorrect => AppColors.danger,
+  ScanFeedbackStatus.unsure => AppColors.muted,
+};
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 16),
-          SizedBox(width: 6),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 130),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ConfidenceRow extends StatelessWidget {
-  const _ConfidenceRow({
-    required this.name,
-    required this.value,
-    required this.color,
-  });
-
-  final String name;
-  final int value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.circle, size: 10, color: color),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                name,
-                style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800),
-              ),
-            ),
-            Text('$value%', style: TextStyle(color: color, fontWeight: FontWeight.w900)),
-          ],
-        ),
-        SizedBox(height: 8),
-        LinearProgressIndicator(
-          value: value / 100,
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(8),
-          backgroundColor: AppColors.background,
-          valueColor: AlwaysStoppedAnimation<Color>(color),
-        ),
-      ],
-    );
-  }
-}
+IconData _scanStatusIcon(ScanFeedbackStatus status) => switch (status) {
+  ScanFeedbackStatus.unanswered => Icons.help_outline,
+  ScanFeedbackStatus.correct => Icons.check_circle_outline,
+  ScanFeedbackStatus.incorrect => Icons.cancel_outlined,
+  ScanFeedbackStatus.unsure => Icons.more_horiz,
+};
 
 class _TraitCard extends StatelessWidget {
   const _TraitCard({
@@ -936,65 +1094,27 @@ class _TraitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      padding: const EdgeInsets.all(13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.gold),
-          Spacer(),
-          Text(title, style: TextStyle(color: AppColors.muted)),
-          SizedBox(height: 4),
+          Icon(icon, color: AppColors.gold, size: 20),
+          SizedBox(height: 7),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.muted, fontSize: 12),
+          ),
+          SizedBox(height: 3),
           Text(
             value,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: AppColors.text,
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: FontWeight.w900,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InsightRow extends StatelessWidget {
-  const _InsightRow({
-    required this.icon,
-    required this.title,
-    required this.text,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String title;
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color),
-          SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(text, style: TextStyle(color: AppColors.muted)),
-              ],
             ),
           ),
         ],

@@ -18,7 +18,11 @@ import 'scan_screen.dart';
 import 'settings_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, required this.currentUser, required this.onThemeChanged});
+  const MainShell({
+    super.key,
+    required this.currentUser,
+    required this.onThemeChanged,
+  });
 
   final AppUser currentUser;
   final ValueChanged<bool> onThemeChanged;
@@ -88,6 +92,7 @@ class _MainShellState extends State<MainShell> {
     ScanResult result,
   ) async {
     final scannedAt = DateTime.now();
+    int? savedScanResultId;
     final savedResult = ScanResult(
       variety: result.variety,
       confidence: result.confidence,
@@ -95,6 +100,8 @@ class _MainShellState extends State<MainShell> {
       source: source,
       verified: result.verified,
       imageThumbnailBase64: _createThumbnail(imageBytes),
+      alternatives: result.alternatives,
+      hasCompleteTopThree: result.hasCompleteTopThree,
     );
 
     setState(() {
@@ -109,6 +116,7 @@ class _MainShellState extends State<MainShell> {
         scan: savedResult,
         scannedAt: scannedAt,
       );
+      savedScanResultId = scanResultId;
       if (!mounted) return;
       final storedResult = savedResult.copyWith(scanResultId: scanResultId);
       setState(() {
@@ -129,16 +137,18 @@ class _MainShellState extends State<MainShell> {
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ResultScreen(
-          imageBytes: imageBytes,
-          source: source,
-          result: _currentResult,
-          onScanAgain: () {
-            Navigator.of(context).pop();
-            _scanAnotherImage();
-          },
-          onConfirmationChanged: _confirmCurrentResult,
-        ),
+        builder:
+            (_) => ResultScreen(
+              imageBytes: imageBytes,
+              source: source,
+              result: _currentResult,
+              onScanAgain: () {
+                Navigator.of(context).pop();
+                _scanAnotherImage();
+              },
+              onFeedbackChanged:
+                  (status) => _updateScanFeedback(savedScanResultId, status),
+            ),
       ),
     );
   }
@@ -161,24 +171,27 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Future<void> _confirmCurrentResult(bool confirmed) async {
-    final currentResult = _currentResult;
-    final scanResultId = currentResult?.scanResultId;
-    if (currentResult == null || scanResultId == null) return;
-
-    await _historyStore.setConfirmation(
+  Future<void> _updateScanFeedback(
+    int? scanResultId,
+    ScanFeedbackStatus status,
+  ) async {
+    if (scanResultId == null) return;
+    await _historyStore.setFeedbackStatus(
       scanResultId: scanResultId,
-      confirmed: confirmed,
+      status: status,
     );
     if (!mounted) return;
-    final updatedResult = currentResult.copyWith(userConfirmed: confirmed);
     setState(() {
-      _currentResult = updatedResult;
+      if (_currentResult?.scanResultId == scanResultId) {
+        _currentResult = _currentResult!.copyWith(feedbackStatus: status);
+      }
       final historyIndex = _scanHistory.indexWhere(
         (scan) => scan.scanResultId == scanResultId,
       );
       if (historyIndex != -1) {
-        _scanHistory[historyIndex] = updatedResult;
+        _scanHistory[historyIndex] = _scanHistory[historyIndex].copyWith(
+          feedbackStatus: status,
+        );
       }
     });
   }
@@ -215,7 +228,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   String _formatNow(DateTime now) {
-    final hour = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
+    final hour =
+        now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
     final minute = now.minute.toString().padLeft(2, '0');
     final suffix = now.hour >= 12 ? 'PM' : 'AM';
     return 'Today, $hour:$minute $suffix';
@@ -224,11 +238,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     if (_isLoadingHistory) {
-      return Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final screens = [
@@ -239,11 +249,9 @@ class _MainShellState extends State<MainShell> {
         onOpenHistory: () => _selectDestination(3),
         onOpenLibrary: () => _selectDestination(2),
         onOpenAbout: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => AboutScreen(),
-            ),
-          );
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => AboutScreen()));
         },
       ),
       ScanScreen(
@@ -256,6 +264,8 @@ class _MainShellState extends State<MainShell> {
         scans: _scanHistory,
         onClearHistory: _clearHistory,
         onDeleteScan: _deleteHistoryScan,
+        onFeedbackChanged:
+            (scan, status) => _updateScanFeedback(scan.scanResultId, status),
       ),
       SettingsScreen(
         user: _currentUser,
@@ -275,13 +285,14 @@ class _MainShellState extends State<MainShell> {
             setState(() => _index = value);
           }
         },
-        children: screens.asMap().entries.map((entry) {
-          return _AnimatedTabPage(
-            pageController: _pageController,
-            pageIndex: entry.key,
-            child: entry.value,
-          );
-        }).toList(),
+        children:
+            screens.asMap().entries.map((entry) {
+              return _AnimatedTabPage(
+                pageController: _pageController,
+                pageIndex: entry.key,
+                child: entry.value,
+              );
+            }).toList(),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -297,11 +308,20 @@ class _MainShellState extends State<MainShell> {
           indicatorColor: AppColors.gold.withValues(alpha: 0.22),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              label: 'Home',
+            ),
             NavigationDestination(icon: Icon(Icons.camera_alt), label: 'Scan'),
-            NavigationDestination(icon: Icon(Icons.menu_book), label: 'Library'),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book),
+              label: 'Library',
+            ),
             NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
+            NavigationDestination(
+              icon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
           ],
         ),
       ),
@@ -335,9 +355,10 @@ class _AnimatedTabPage extends StatelessWidget {
       animation: pageController,
       child: _KeepAlivePage(child: child),
       builder: (context, child) {
-        final page = pageController.hasClients
-            ? (pageController.page ?? pageController.initialPage.toDouble())
-            : pageController.initialPage.toDouble();
+        final page =
+            pageController.hasClients
+                ? (pageController.page ?? pageController.initialPage.toDouble())
+                : pageController.initialPage.toDouble();
         final distance = (page - pageIndex).abs().clamp(0.0, 1.0);
 
         return Opacity(

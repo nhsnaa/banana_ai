@@ -19,7 +19,8 @@ class ScanScreen extends StatefulWidget {
     Uint8List imageBytes,
     String source,
     ScanResult result,
-  ) onScanComplete;
+  )
+  onScanComplete;
   final bool showImageTips;
 
   @override
@@ -86,18 +87,21 @@ class _ScanScreenState extends State<ScanScreen> {
       await Future<void>.delayed(Duration(milliseconds: 900));
       if (!mounted) return;
 
-      if (prediction.isNonBanana) {
+      final predictedVariety = prediction.variety;
+      if (prediction.isNonBanana || predictedVariety == null) {
         setState(() => _isAnalyzing = false);
         await _showUnsupportedImage(prediction.confidence);
         return;
       }
 
       final result = ScanResult(
-        variety: prediction.variety!,
+        variety: predictedVariety,
         confidence: prediction.confidence,
         dateLabel: 'Just now',
         source: _selectedSource ?? 'Camera',
         verified: prediction.confidence >= 70,
+        alternatives: prediction.alternatives,
+        hasCompleteTopThree: prediction.hasCompleteTopThree,
       );
 
       setState(() => _isAnalyzing = false);
@@ -117,53 +121,56 @@ class _ScanScreenState extends State<ScanScreen> {
   Future<void> _showUnsupportedImage(int confidence) async {
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.card,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Row(
-          children: [
-            Icon(Icons.image_not_supported_outlined, color: AppColors.gold),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Unsupported image',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.card,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            title: Row(
+              children: [
+                Icon(Icons.image_not_supported_outlined, color: AppColors.gold),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Unsupported image',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Text(
+              'The model matched this image to the non-banana class (model score: $confidence%). If this is a supported banana, try a clearer photo with the fruit filling most of the frame.',
+              style: TextStyle(color: AppColors.muted, height: 1.4),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text('Close'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  final useCamera = _selectedSource == 'Camera';
+                  Navigator.of(dialogContext).pop();
+                  _selectImage(
+                    useCamera ? ImageSource.camera : ImageSource.gallery,
+                    useCamera ? 'Camera' : 'Gallery',
+                  );
+                },
+                icon: Icon(Icons.image_search),
+                label: Text('Choose Another'),
+                style: FilledButton.styleFrom(
+                  foregroundColor: AppColors.background,
+                  backgroundColor: AppColors.gold,
                 ),
               ),
-            ),
-          ],
-        ),
-        content: Text(
-          'This image does not appear to show one of the selected banana varieties ($confidence% confidence). Choose a clear photo of a supported banana fruit and try again.',
-          style: TextStyle(color: AppColors.muted, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text('Close'),
+            ],
           ),
-          FilledButton.icon(
-            onPressed: () {
-              final useCamera = _selectedSource == 'Camera';
-              Navigator.of(dialogContext).pop();
-              _selectImage(
-                useCamera ? ImageSource.camera : ImageSource.gallery,
-                useCamera ? 'Camera' : 'Gallery',
-              );
-            },
-            icon: Icon(Icons.image_search),
-            label: Text('Choose Another'),
-            style: FilledButton.styleFrom(
-              foregroundColor: AppColors.background,
-              backgroundColor: AppColors.gold,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -241,26 +248,29 @@ class _ScanScreenState extends State<ScanScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
-                  child: _selectedImageBytes != null
-                      ? Image.memory(
-                          _selectedImageBytes!,
-                          height: 230,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        )
-                      : _EmptyScanPreview(),
+                  child:
+                      _selectedImageBytes != null
+                          ? Image.memory(
+                            _selectedImageBytes!,
+                            height: 230,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          )
+                          : _EmptyScanPreview(),
                 ),
                 if (_selectedImageBytes != null)
                   Positioned(
                     left: 10,
                     bottom: 10,
                     child: _StatusPill(
-                      icon: _selectedSource == null
-                          ? Icons.image_outlined
-                          : Icons.check_circle_outline,
-                      label: _selectedSource == null
-                          ? 'Image ready'
-                          : '$_selectedSource image',
+                      icon:
+                          _selectedSource == null
+                              ? Icons.image_outlined
+                              : Icons.check_circle_outline,
+                      label:
+                          _selectedSource == null
+                              ? 'Image ready'
+                              : '$_selectedSource image',
                       color: AppColors.freshGreen,
                     ),
                   ),
@@ -274,9 +284,10 @@ class _ScanScreenState extends State<ScanScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _isAnalyzing
-                      ? null
-                      : () => _selectImage(ImageSource.gallery, 'Gallery'),
+                  onPressed:
+                      _isAnalyzing
+                          ? null
+                          : () => _selectImage(ImageSource.gallery, 'Gallery'),
                   icon: Icon(Icons.photo_library),
                   label: Text('Gallery'),
                   style: OutlinedButton.styleFrom(
@@ -289,9 +300,10 @@ class _ScanScreenState extends State<ScanScreen> {
               SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: _isAnalyzing
-                      ? null
-                      : () => _selectImage(ImageSource.camera, 'Camera'),
+                  onPressed:
+                      _isAnalyzing
+                          ? null
+                          : () => _selectImage(ImageSource.camera, 'Camera'),
                   icon: Icon(Icons.camera_alt),
                   label: Text('Capture'),
                   style: FilledButton.styleFrom(
@@ -306,16 +318,17 @@ class _ScanScreenState extends State<ScanScreen> {
           SizedBox(height: 10),
           FilledButton.icon(
             onPressed: _isAnalyzing ? null : _identifyBanana,
-            icon: _isAnalyzing
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: AppColors.background,
-                    ),
-                  )
-                : Icon(Icons.auto_awesome),
+            icon:
+                _isAnalyzing
+                    ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: AppColors.background,
+                      ),
+                    )
+                    : Icon(Icons.auto_awesome),
             label: Text(_isAnalyzing ? 'Analyzing image' : 'Identify banana'),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
@@ -336,13 +349,18 @@ class _ScanScreenState extends State<ScanScreen> {
                   Expanded(
                     child: Text(
                       'For best results, photograph one supported banana fruit clearly.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.35),
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
                     ),
                   ),
                   IconButton(
                     tooltip: 'Dismiss notice',
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => setState(() => _showModelScopeNotice = false),
+                    onPressed:
+                        () => setState(() => _showModelScopeNotice = false),
                     icon: Icon(Icons.close, color: AppColors.muted, size: 18),
                   ),
                 ],
@@ -371,11 +389,18 @@ class _EmptyScanPreview extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.add_photo_alternate_outlined, size: 38, color: AppColors.gold),
+          Icon(
+            Icons.add_photo_alternate_outlined,
+            size: 38,
+            color: AppColors.gold,
+          ),
           SizedBox(height: 10),
           Text(
             'Choose or capture a banana image',
-            style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: AppColors.text,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           SizedBox(height: 4),
           Text(
@@ -395,11 +420,20 @@ class _PhotoTipsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: _PhotoTip(icon: Icons.wb_sunny_outlined, label: 'Good light')),
+        Expanded(
+          child: _PhotoTip(icon: Icons.wb_sunny_outlined, label: 'Good light'),
+        ),
         SizedBox(width: 8),
-        Expanded(child: _PhotoTip(icon: Icons.center_focus_strong, label: 'Fill frame')),
+        Expanded(
+          child: _PhotoTip(
+            icon: Icons.center_focus_strong,
+            label: 'Fill frame',
+          ),
+        ),
         SizedBox(width: 8),
-        Expanded(child: _PhotoTip(icon: Icons.layers_clear, label: 'Plain background')),
+        Expanded(
+          child: _PhotoTip(icon: Icons.layers_clear, label: 'Plain background'),
+        ),
       ],
     );
   }
@@ -492,37 +526,45 @@ class _Header extends StatelessWidget {
                 context: context,
                 backgroundColor: AppColors.card,
                 showDragHandle: true,
-                builder: (sheetContext) => SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.notifications_none, color: AppColors.gold, size: 38),
-                        SizedBox(height: 12),
-                        Text(
-                          'No notifications yet',
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                          ),
+                builder:
+                    (sheetContext) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.notifications_none,
+                              color: AppColors.gold,
+                              size: 38,
+                            ),
+                            SizedBox(height: 12),
+                            Text(
+                              'No notifications yet',
+                              style: TextStyle(
+                                color: AppColors.text,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Your saved scans and identification results are available in History.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: AppColors.muted,
+                                height: 1.4,
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            TextButton(
+                              onPressed: () => Navigator.of(sheetContext).pop(),
+                              child: Text('Close'),
+                            ),
+                          ],
                         ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Your saved scans and identification results are available in History.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.muted, height: 1.4),
-                        ),
-                        SizedBox(height: 16),
-                        TextButton(
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                          child: Text('Close'),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
               );
             },
             icon: Icon(Icons.notifications_none),
@@ -670,10 +712,7 @@ class _AnalysisOverlay extends StatelessWidget {
               Text(
                 'Checking colour, shape, and texture',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               SizedBox(height: 16),
               TweenAnimationBuilder<double>(
@@ -741,4 +780,3 @@ class _StatusPill extends StatelessWidget {
     );
   }
 }
-

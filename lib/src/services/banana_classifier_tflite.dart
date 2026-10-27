@@ -13,12 +13,16 @@ class BananaPrediction {
     required this.confidence,
     required this.scores,
     required this.isNonBanana,
+    required this.alternatives,
+    required this.hasCompleteTopThree,
   });
 
   final BananaVariety? variety;
   final int confidence;
   final List<double> scores;
   final bool isNonBanana;
+  final List<PredictionAlternative> alternatives;
+  final bool hasCompleteTopThree;
 }
 
 class BananaClassifier {
@@ -61,10 +65,7 @@ class BananaClassifier {
 
     final scores = output.first;
     debugPrint(
-      'Banana model scores: ${List.generate(
-        _modelLabels.length,
-        (index) => '${_modelLabels[index]} ${(scores[index] * 100).toStringAsFixed(1)}%',
-      ).join(' | ')}',
+      'Banana model scores: ${List.generate(_modelLabels.length, (index) => '${_modelLabels[index]} ${(scores[index] * 100).toStringAsFixed(1)}%').join(' | ')}',
     );
     final bestIndex = _bestScoreIndex(scores);
     final label = _modelLabels[bestIndex];
@@ -75,24 +76,45 @@ class BananaClassifier {
       confidence: (scores[bestIndex] * 100).round().clamp(0, 100).toInt(),
       scores: scores,
       isNonBanana: isNonBanana,
+      alternatives: _alternativesFor(scores, bestIndex),
+      hasCompleteTopThree: true,
     );
+  }
+
+  List<PredictionAlternative> _alternativesFor(
+    List<double> scores,
+    int bestIndex,
+  ) {
+    final candidates = <PredictionAlternative>[];
+    for (var index = 0; index < _modelLabels.length; index++) {
+      if (index == bestIndex) continue;
+      final label = _modelLabels[index];
+      candidates.add(
+        PredictionAlternative(
+          name:
+              label == 'non-banana'
+                  ? 'Non-banana'
+                  : _varietyForLabel(label).name,
+          score: (scores[index] * 100).round().clamp(0, 100).toInt(),
+        ),
+      );
+    }
+    candidates.sort((a, b) => b.score.compareTo(a.score));
+    return candidates.take(2).toList(growable: false);
   }
 
   List<List<List<List<double>>>> _buildInput(img.Image image) {
     return [
       List.generate(
         _imageSize,
-        (y) => List.generate(
-          _imageSize,
-          (x) {
-            final pixel = image.getPixel(x, y);
-            return [
-              (pixel.r / 127.5) - 1.0,
-              (pixel.g / 127.5) - 1.0,
-              (pixel.b / 127.5) - 1.0,
-            ];
-          },
-        ),
+        (y) => List.generate(_imageSize, (x) {
+          final pixel = image.getPixel(x, y);
+          return [
+            (pixel.r / 127.5) - 1.0,
+            (pixel.g / 127.5) - 1.0,
+            (pixel.b / 127.5) - 1.0,
+          ];
+        }),
       ),
     ];
   }

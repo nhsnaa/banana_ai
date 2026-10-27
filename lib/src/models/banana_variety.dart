@@ -36,6 +36,22 @@ class BananaVariety {
   final Color color;
 }
 
+class PredictionAlternative {
+  const PredictionAlternative({required this.name, required this.score});
+
+  final String name;
+  final int score;
+}
+
+enum ScanFeedbackStatus { unanswered, correct, incorrect, unsure }
+
+ScanFeedbackStatus scanFeedbackStatusFromStorage(Object? value) {
+  return ScanFeedbackStatus.values.firstWhere(
+    (status) => status.name == value,
+    orElse: () => ScanFeedbackStatus.unanswered,
+  );
+}
+
 class ScanResult {
   const ScanResult({
     required this.variety,
@@ -44,8 +60,10 @@ class ScanResult {
     required this.source,
     this.verified = true,
     this.scanResultId,
-    this.userConfirmed = false,
+    this.feedbackStatus = ScanFeedbackStatus.unanswered,
     this.imageThumbnailBase64,
+    this.alternatives = const [],
+    this.hasCompleteTopThree = false,
   });
 
   final BananaVariety variety;
@@ -54,13 +72,12 @@ class ScanResult {
   final String source;
   final bool verified;
   final int? scanResultId;
-  final bool userConfirmed;
+  final ScanFeedbackStatus feedbackStatus;
   final String? imageThumbnailBase64;
+  final List<PredictionAlternative> alternatives;
+  final bool hasCompleteTopThree;
 
-  ScanResult copyWith({
-    int? scanResultId,
-    bool? userConfirmed,
-  }) {
+  ScanResult copyWith({int? scanResultId, ScanFeedbackStatus? feedbackStatus}) {
     return ScanResult(
       variety: variety,
       confidence: confidence,
@@ -68,8 +85,10 @@ class ScanResult {
       source: source,
       verified: verified,
       scanResultId: scanResultId ?? this.scanResultId,
-      userConfirmed: userConfirmed ?? this.userConfirmed,
+      feedbackStatus: feedbackStatus ?? this.feedbackStatus,
       imageThumbnailBase64: imageThumbnailBase64,
+      alternatives: alternatives,
+      hasCompleteTopThree: hasCompleteTopThree,
     );
   }
 }

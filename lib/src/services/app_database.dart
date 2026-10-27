@@ -8,7 +8,7 @@ class AppDatabase {
 
   static final AppDatabase instance = AppDatabase._();
   static const _databaseName = 'banana_id.db';
-  static const _databaseVersion = 2;
+  static const _databaseVersion = 6;
 
   Database? _database;
 
@@ -32,30 +32,58 @@ class AppDatabase {
     return openedDatabase;
   }
 
-  Future<void> _upgradeSchema(Database database, int oldVersion, int newVersion) async {
+  Future<void> _upgradeSchema(
+    Database database,
+    int oldVersion,
+    int newVersion,
+  ) async {
     if (oldVersion < 2) {
       // Version 1 used this field for model confidence. Version 2 reserves it
       // for an explicit user confirmation after reviewing a result.
       await database.update('scan_results', {'is_confirmed': 0});
+    }
+    if (oldVersion < 3) {
+      await database.execute(
+        'ALTER TABLE scan_results ADD COLUMN alternatives_json TEXT',
+      );
+    }
+    if (oldVersion < 4) {
+      await database.execute(
+        'ALTER TABLE scan_results ADD COLUMN ranking_complete INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (oldVersion < 5) {
+      await database.execute(
+        "ALTER TABLE scan_results ADD COLUMN feedback_status TEXT NOT NULL DEFAULT 'unanswered'",
+      );
+      await database.execute('''
+        UPDATE scan_results
+        SET feedback_status = CASE
+          WHEN is_confirmed = 1 THEN 'correct'
+          ELSE 'unanswered'
+        END
+      ''');
+    }
+    if (oldVersion < 6) {
+      await database.execute('ALTER TABLE users ADD COLUMN firebase_uid TEXT');
+      await database.execute(
+        'CREATE UNIQUE INDEX users_firebase_uid_unique ON users(firebase_uid)',
+      );
     }
   }
 
   Future<void> _seedBananaVarieties(Database database) async {
     final batch = database.batch();
     for (final variety in bananaVarieties) {
-      batch.insert(
-        'banana_varieties',
-        {
-          'name_english': variety.name.replaceFirst('Pisang ', ''),
-          'name_malay': variety.name,
-          'description': variety.description,
-          'characteristics': variety.texture,
-          'taste_profile': variety.flavour,
-          'common_uses': variety.commonUses.join(', '),
-          'image_url': null,
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+      batch.insert('banana_varieties', {
+        'name_english': variety.name.replaceFirst('Pisang ', ''),
+        'name_malay': variety.name,
+        'description': variety.description,
+        'characteristics': variety.texture,
+        'taste_profile': variety.flavour,
+        'common_uses': variety.commonUses.join(', '),
+        'image_url': null,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
     await batch.commit(noResult: true);
   }
@@ -67,6 +95,7 @@ class AppDatabase {
         name TEXT NOT NULL,
         email TEXT NOT NULL UNIQUE,
         password_hash TEXT NOT NULL,
+        firebase_uid TEXT UNIQUE,
         created_at TEXT NOT NULL
       )
     ''');
@@ -104,6 +133,10 @@ class AppDatabase {
         variety_id INTEGER NOT NULL,
         confidence_score INTEGER NOT NULL CHECK (confidence_score BETWEEN 0 AND 100),
         is_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (is_confirmed IN (0, 1)),
+        feedback_status TEXT NOT NULL DEFAULT 'unanswered'
+          CHECK (feedback_status IN ('unanswered', 'correct', 'incorrect', 'unsure')),
+        alternatives_json TEXT,
+        ranking_complete INTEGER NOT NULL DEFAULT 0 CHECK (ranking_complete IN (0, 1)),
         FOREIGN KEY (scan_id) REFERENCES scans(scan_id) ON DELETE CASCADE,
         FOREIGN KEY (variety_id) REFERENCES banana_varieties(variety_id)
       )

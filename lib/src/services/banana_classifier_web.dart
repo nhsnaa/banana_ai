@@ -9,12 +9,16 @@ class BananaPrediction {
     required this.confidence,
     required this.scores,
     required this.isNonBanana,
+    required this.alternatives,
+    required this.hasCompleteTopThree,
   });
 
-  final BananaVariety variety;
+  final BananaVariety? variety;
   final int confidence;
   final List<double> scores;
   final bool isNonBanana;
+  final List<PredictionAlternative> alternatives;
+  final bool hasCompleteTopThree;
 }
 
 class BananaClassifier {
@@ -24,12 +28,25 @@ class BananaClassifier {
     final index = _stablePreviewIndex(imageBytes);
     final scores = List<double>.filled(bananaVarieties.length, 0.02);
     scores[index] = 0.83;
+    final alternatives = List.generate(bananaVarieties.length, (
+      candidateIndex,
+    ) {
+      return PredictionAlternative(
+        name: bananaVarieties[candidateIndex].name,
+        score: (scores[candidateIndex] * 100).round(),
+      );
+    })..removeWhere(
+      (candidate) => candidate.name == bananaVarieties[index].name,
+    );
+    alternatives.sort((a, b) => b.score.compareTo(a.score));
 
     return BananaPrediction(
       variety: bananaVarieties[index],
       confidence: 83,
       scores: scores,
       isNonBanana: false,
+      alternatives: alternatives.take(2).toList(growable: false),
+      hasCompleteTopThree: false,
     );
   }
 

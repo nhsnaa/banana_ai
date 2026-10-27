@@ -95,7 +95,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Share Feedback',
+                    'App Feedback',
                     style: TextStyle(
                       color: AppColors.text,
                       fontSize: 23,
@@ -107,7 +107,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             ),
             SizedBox(height: 8),
             Text(
-              'Your responses help evaluate BananaID for this project.',
+              'Rate your overall experience with BananaID. To respond to one identification, open that scan and choose Correct, Incorrect, or Not sure.',
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
             SizedBox(height: 18),
@@ -156,14 +156,20 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _isSubmitting ? null : _submit,
-              icon: _isSubmitting
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.background),
-                    )
-                  : Icon(Icons.send_outlined),
-              label: Text(_isSubmitting ? 'Saving Feedback' : 'Submit Feedback'),
+              icon:
+                  _isSubmitting
+                      ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: AppColors.background,
+                        ),
+                      )
+                      : Icon(Icons.send_outlined),
+              label: Text(
+                _isSubmitting ? 'Saving Feedback' : 'Submit Feedback',
+              ),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
                 backgroundColor: AppColors.gold,
@@ -197,9 +203,18 @@ class _RatingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900)),
+          Text(
+            title,
+            style: TextStyle(
+              color: AppColors.text,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           SizedBox(height: 4),
-          Text(question, style: TextStyle(color: AppColors.muted, height: 1.35)),
+          Text(
+            question,
+            style: TextStyle(color: AppColors.muted, height: 1.35),
+          ),
           SizedBox(height: 10),
           Row(
             children: List.generate(5, (index) {
