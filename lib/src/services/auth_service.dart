@@ -1,3 +1,5 @@
+// Authentication boundary: uses Firebase Auth for accounts and SQLite for a
+// local profile/cache used by the rest of the app.
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -265,6 +267,8 @@ class AuthService {
   }
 
   Future<AppUser> _syncLocalProfile(User firebaseUser) async {
+    // Keep a local SQLite ID for foreign keys; Firebase UID identifies this
+    // account in Firestore paths and security rules.
     final email = firebaseUser.email?.trim().toLowerCase();
     if (email == null || email.isEmpty) {
       throw const AuthException('Your account does not have an email address.');

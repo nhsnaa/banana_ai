@@ -1,3 +1,4 @@
+// Central palette and theme-mode values used throughout the interface.
 import 'package:flutter/material.dart';
 
 class AppColors {

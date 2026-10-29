@@ -1,3 +1,4 @@
+// Unit tests for the default preference values and local preference persistence.
 import 'package:banana_ai/src/services/app_preferences_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

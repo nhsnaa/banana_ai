@@ -1,3 +1,5 @@
+// Photo input and prediction UI: picks a still image, calls the platform
+// classifier, handles unsupported/error cases, then reports a result upward.
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -42,6 +44,7 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _selectImage(ImageSource source, String label) async {
+    // Pick a still photo and keep its bytes for the next classify action.
     if (_isAnalyzing) return;
 
     final pickedFile = await _picker.pickImage(
@@ -70,6 +73,7 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   Future<void> _identifyBanana() async {
+    // Run inference, handle non-banana/error cases, and return valid results.
     final imageBytes = _selectedImageBytes;
     if (imageBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(

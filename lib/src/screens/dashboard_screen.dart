@@ -1,3 +1,5 @@
+// Home screen: summarizes the signed-in user's scan activity and provides
+// shortcuts to scanning, history, the library, and app information.
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -29,9 +31,12 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final varietyCount = scans.map((scan) => scan.variety.name).toSet().length;
-    final averageConfidence = scans.isEmpty
-        ? 0
-        : (scans.fold<int>(0, (total, scan) => total + scan.confidence) / scans.length).round();
+    final averageConfidence =
+        scans.isEmpty
+            ? 0
+            : (scans.fold<int>(0, (total, scan) => total + scan.confidence) /
+                    scans.length)
+                .round();
     final varietyCounts = <String, int>{};
     for (final scan in scans) {
       varietyCounts.update(
@@ -40,9 +45,12 @@ class DashboardScreen extends StatelessWidget {
         ifAbsent: () => 1,
       );
     }
-    final mostCommonVariety = varietyCounts.entries.isEmpty
-        ? '—'
-        : varietyCounts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+    final mostCommonVariety =
+        varietyCounts.entries.isEmpty
+            ? '—'
+            : varietyCounts.entries
+                .reduce((a, b) => a.value >= b.value ? a : b)
+                .key;
     final latestScans = scans.take(3).toList();
     final firstName = user.name.trim().split(RegExp(r'\s+')).first;
 
@@ -92,7 +100,10 @@ class DashboardScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.document_scanner_outlined, color: AppColors.mint),
+                    Icon(
+                      Icons.document_scanner_outlined,
+                      color: AppColors.mint,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       'Identify a banana',
@@ -171,6 +182,8 @@ class DashboardScreen extends StatelessWidget {
               ),
             ],
           ),
+          SizedBox(height: 18),
+          _FeedbackActivityChart(scans: scans),
           SectionTitle(title: 'Quick Access'),
           Row(
             children: [
@@ -285,7 +298,11 @@ class _StatCard extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w900),
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
           ),
           SizedBox(height: 3),
           Text(
@@ -293,6 +310,172 @@ class _StatCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: AppColors.muted, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedbackActivityChart extends StatelessWidget {
+  const _FeedbackActivityChart({required this.scans});
+
+  final List<ScanResult> scans;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = <_FeedbackCount>[
+      _FeedbackCount(
+        label: 'Marked correct',
+        count:
+            scans
+                .where(
+                  (scan) => scan.feedbackStatus == ScanFeedbackStatus.correct,
+                )
+                .length,
+        color: AppColors.freshGreen,
+      ),
+      _FeedbackCount(
+        label: 'Corrected label supplied',
+        count:
+            scans
+                .where(
+                  (scan) =>
+                      scan.feedbackStatus == ScanFeedbackStatus.incorrect &&
+                      scan.correctedLabel != null,
+                )
+                .length,
+        color: AppColors.gold,
+      ),
+      _FeedbackCount(
+        label: 'Incorrect, label needed',
+        count:
+            scans
+                .where(
+                  (scan) =>
+                      scan.feedbackStatus == ScanFeedbackStatus.incorrect &&
+                      scan.correctedLabel == null,
+                )
+                .length,
+        color: AppColors.danger,
+      ),
+      _FeedbackCount(
+        label: 'Not sure',
+        count:
+            scans
+                .where(
+                  (scan) => scan.feedbackStatus == ScanFeedbackStatus.unsure,
+                )
+                .length,
+        color: AppColors.blue,
+      ),
+    ];
+    final responseCount = counts.fold<int>(0, (sum, item) => sum + item.count);
+    final maxCount = counts
+        .map((item) => item.count)
+        .reduce((a, b) => a > b ? a : b);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bar_chart_rounded, color: AppColors.blue),
+              SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Scan feedback',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                '$responseCount responses',
+                style: TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+            ],
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Responses on this device. This is not model accuracy and does not retrain the model.',
+            style: TextStyle(
+              color: AppColors.muted,
+              fontSize: 12,
+              height: 1.35,
+            ),
+          ),
+          if (responseCount == 0) ...[
+            SizedBox(height: 14),
+            Text(
+              'Feedback counts will appear here after you review a scan.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+          ] else ...[
+            SizedBox(height: 16),
+            ...counts.map(
+              (item) => _FeedbackBar(item: item, maxCount: maxCount),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedbackCount {
+  const _FeedbackCount({
+    required this.label,
+    required this.count,
+    required this.color,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+}
+
+class _FeedbackBar extends StatelessWidget {
+  const _FeedbackBar({required this.item, required this.maxCount});
+
+  final _FeedbackCount item;
+  final int maxCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  item.label,
+                  style: TextStyle(color: AppColors.text, fontSize: 12),
+                ),
+              ),
+              Text(
+                '${item.count}',
+                style: TextStyle(
+                  color: item.color,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: maxCount == 0 ? 0 : item.count / maxCount,
+              minHeight: 7,
+              backgroundColor: AppColors.cardAlt,
+              color: item.color,
+            ),
           ),
         ],
       ),
@@ -315,7 +498,11 @@ class _EmptyActivity extends StatelessWidget {
           SizedBox(height: 10),
           Text(
             'No scans yet',
-            style: TextStyle(color: AppColors.text, fontSize: 17, fontWeight: FontWeight.w900),
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
           ),
           SizedBox(height: 5),
           Text(
@@ -324,7 +511,10 @@ class _EmptyActivity extends StatelessWidget {
             style: TextStyle(color: AppColors.muted),
           ),
           SizedBox(height: 12),
-          TextButton(onPressed: onStartScan, child: Text('Scan your first banana')),
+          TextButton(
+            onPressed: onStartScan,
+            child: Text('Scan your first banana'),
+          ),
         ],
       ),
     );
@@ -339,7 +529,8 @@ class _RecentScanTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageBytes = _decodeThumbnail(scan.imageThumbnailBase64);
-    final confidenceColor = scan.verified ? AppColors.freshGreen : AppColors.gold;
+    final confidenceColor =
+        scan.verified ? AppColors.freshGreen : AppColors.gold;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -353,9 +544,10 @@ class _RecentScanTile extends StatelessWidget {
               color: scan.variety.color.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: imageBytes == null
-                ? Icon(Icons.spa, color: scan.variety.color)
-                : Image.memory(imageBytes, fit: BoxFit.cover),
+            child:
+                imageBytes == null
+                    ? Icon(Icons.spa, color: scan.variety.color)
+                    : Image.memory(imageBytes, fit: BoxFit.cover),
           ),
           SizedBox(width: 10),
           Expanded(
@@ -366,16 +558,25 @@ class _RecentScanTile extends StatelessWidget {
                   scan.variety.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900),
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 SizedBox(height: 3),
-                Text(scan.dateLabel, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                Text(
+                  scan.dateLabel,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
               ],
             ),
           ),
           Text(
             '${scan.confidence}%',
-            style: TextStyle(color: confidenceColor, fontWeight: FontWeight.w900),
+            style: TextStyle(
+              color: confidenceColor,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+// Validates and stores overall app feedback in the local SQLite database.
 import 'app_database.dart';
 
 class FeedbackService {

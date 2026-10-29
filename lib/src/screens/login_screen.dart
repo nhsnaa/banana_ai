@@ -1,3 +1,4 @@
+// Sign-in interface, Google sign-in entry, and password-reset flow.
 import 'package:flutter/material.dart';
 
 import '../models/app_user.dart';

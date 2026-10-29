@@ -1,3 +1,5 @@
+// Presents recorded offline evaluation results and dataset counts for the
+// documented experiments; values here are report data, not live model metrics.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';

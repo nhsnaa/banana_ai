@@ -1,3 +1,4 @@
+// Static information about the app and its project scope.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';

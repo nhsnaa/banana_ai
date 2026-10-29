@@ -1,3 +1,5 @@
+// Web-only preview implementation. It returns a deterministic placeholder
+// result and must not be treated as a real AI classification.
 import 'dart:typed_data';
 
 import '../data/banana_data.dart';

@@ -1,3 +1,4 @@
+// Collects the user's overall app ratings and optional written feedback.
 import 'package:flutter/material.dart';
 
 import '../models/app_user.dart';

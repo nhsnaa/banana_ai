@@ -1,3 +1,5 @@
+// Account-creation form; delegates validation and Firebase account creation
+// to AuthService rather than implementing authentication in the widget.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';

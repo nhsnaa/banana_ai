@@ -1,7 +1,10 @@
+// Displays locally cached scans, filtering/actions, and each saved scan's
+// details; cloud updates are delivered through the parent main shell.
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
@@ -20,7 +23,11 @@ class HistoryScreen extends StatefulWidget {
   final List<ScanResult> scans;
   final Future<void> Function() onClearHistory;
   final Future<void> Function(ScanResult scan) onDeleteScan;
-  final Future<void> Function(ScanResult scan, ScanFeedbackStatus status)
+  final Future<void> Function(
+    ScanResult scan,
+    ScanFeedbackStatus status,
+    String? correctedLabel,
+  )
   onFeedbackChanged;
 
   @override
@@ -30,6 +37,43 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+
+  Future<void> _exportCorrections() async {
+    final corrections =
+        widget.scans
+            .where(
+              (scan) =>
+                  scan.feedbackStatus == ScanFeedbackStatus.incorrect &&
+                  scan.correctedLabel != null,
+            )
+            .toList();
+    if (corrections.isEmpty) return;
+
+    String csvValue(String value) => '"${value.replaceAll('"', '""')}"';
+    final rows = <List<String>>[
+      [
+        'date',
+        'predicted_label',
+        'suggested_label',
+        'model_score_percent',
+        'scan_source',
+      ],
+      ...corrections.map(
+        (scan) => [
+          scan.dateLabel,
+          scan.variety.name,
+          scan.correctedLabel!,
+          scan.confidence.toString(),
+          scan.source,
+        ],
+      ),
+    ];
+    final csv = rows.map((row) => row.map(csvValue).join(',')).join('\n');
+    await Share.share(
+      csv,
+      subject: 'BananaID scan corrections (${corrections.length})',
+    );
+  }
 
   void _openSavedScan(ScanResult scan) {
     Navigator.of(context).push(
@@ -42,7 +86,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               isHistoryView: true,
               onDeleteScan: () => widget.onDeleteScan(scan),
               onFeedbackChanged:
-                  (status) => widget.onFeedbackChanged(scan, status),
+                  (status, correctedLabel) =>
+                      widget.onFeedbackChanged(scan, status, correctedLabel),
             ),
       ),
     );
@@ -173,6 +218,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ],
                 ),
               ),
+              if (widget.scans.any(
+                (scan) =>
+                    scan.feedbackStatus == ScanFeedbackStatus.incorrect &&
+                    scan.correctedLabel != null,
+              ))
+                IconButton.filledTonal(
+                  tooltip: 'Export scan corrections',
+                  onPressed: _exportCorrections,
+                  icon: Icon(Icons.ios_share_rounded),
+                ),
               if (widget.scans.isNotEmpty)
                 IconButton.filledTonal(
                   tooltip: 'Clear all scan history',

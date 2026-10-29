@@ -1,3 +1,4 @@
+// User profile, local app preferences, theme controls, and sign-out actions.
 import 'package:flutter/material.dart';
 
 import '../models/app_user.dart';

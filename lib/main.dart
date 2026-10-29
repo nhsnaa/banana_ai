@@ -1,3 +1,5 @@
+// App entry point: initializes Firebase, builds the global theme, and chooses
+// between the signed-out and signed-in parts of BananaID.
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -10,6 +12,7 @@ import 'src/services/app_preferences_store.dart';
 import 'src/theme/app_colors.dart';
 
 Future<void> main() async {
+  // Flutter plugins (including Firebase) need the engine initialized first.
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const BananaIdApp());
@@ -32,6 +35,7 @@ class _BananaIdAppState extends State<BananaIdApp> {
   }
 
   Future<void> _loadTheme() async {
+    // Load the user's saved appearance before rebuilding the app theme.
     final preferences = await _preferencesStore.load();
     if (!mounted) return;
     AppColors.setLightMode(preferences.isLightMode);
@@ -53,6 +57,12 @@ class _BananaIdAppState extends State<BananaIdApp> {
       theme: ThemeData(
         useMaterial3: true,
         brightness: brightness,
+        pageTransitionsTheme: PageTransitionsTheme(
+          builders: {
+            for (final platform in TargetPlatform.values)
+              platform: const _SoftPageTransitionsBuilder(),
+          },
+        ),
         scaffoldBackgroundColor: AppColors.background,
         canvasColor: AppColors.background,
         cardColor: AppColors.card.withValues(alpha: 0.27),
@@ -140,6 +150,32 @@ class _BananaIdAppState extends State<BananaIdApp> {
         );
       },
       home: _AuthenticationGate(onThemeChanged: _setLightMode),
+    );
+  }
+}
+
+class _SoftPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _SoftPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final easedAnimation = animation.drive(
+      CurveTween(curve: Curves.easeInOutCubic),
+    );
+    final slideAnimation = Tween<Offset>(
+      begin: const Offset(0.035, 0.012),
+      end: Offset.zero,
+    ).animate(easedAnimation);
+
+    return FadeTransition(
+      opacity: easedAnimation,
+      child: SlideTransition(position: slideAnimation, child: child),
     );
   }
 }

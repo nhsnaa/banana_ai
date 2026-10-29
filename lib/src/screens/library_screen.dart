@@ -1,3 +1,4 @@
+// Searchable list of the banana varieties described in banana_data.dart.
 import 'package:flutter/material.dart';
 
 import '../data/banana_data.dart';

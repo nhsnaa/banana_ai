@@ -1,7 +1,12 @@
+// Coordinates the main tabs, scan-result lifecycle, local history, Firestore
+// sync, network status, and updates shared between screens.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
@@ -10,6 +15,7 @@ import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../services/app_preferences_store.dart';
 import '../services/scan_history_store.dart';
+import '../services/scan_cloud_sync_service.dart';
 import 'about_screen.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
@@ -32,7 +38,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
   int _scanSession = 0;
   late final PageController _pageController;
@@ -41,24 +47,56 @@ class _MainShellState extends State<MainShell> {
   String? _selectedSource;
   ScanResult? _currentResult;
   final ScanHistoryStore _historyStore = ScanHistoryStore();
+  ScanCloudSyncService? _cloudSync;
   final AppPreferencesStore _preferencesStore = AppPreferencesStore();
   List<ScanResult> _scanHistory = [];
+  List<ConnectivityResult>? _connectivity;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   AppPreferences _preferences = AppPreferences.defaults;
   bool _isLoadingHistory = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: _index);
     _currentUser = widget.currentUser;
     _loadHistory();
     _loadPreferences();
+    _loadConnectivity();
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
+      _setConnectivity,
+      onError:
+          (Object error) => debugPrint('Connectivity update failed: $error'),
+    );
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
+    _connectivitySubscription?.cancel();
+    unawaited(_cloudSync?.dispose());
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadConnectivity();
+  }
+
+  Future<void> _loadConnectivity() async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      _setConnectivity(results);
+    } catch (error) {
+      debugPrint('Unable to check network connection: $error');
+    }
+  }
+
+  void _setConnectivity(List<ConnectivityResult> results) {
+    if (!mounted) return;
+    setState(() => _connectivity = results);
   }
 
   void _updateCurrentUser(AppUser user) {
@@ -66,12 +104,33 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadHistory() async {
+    // Read local history first so existing scans show without network access.
     final scans = await _historyStore.load(userId: _currentUser.id);
     if (!mounted) return;
     setState(() {
       _scanHistory = scans;
       _isLoadingHistory = false;
     });
+    _startCloudSync();
+  }
+
+  void _startCloudSync() {
+    // Start the signed-in user's Firestore listener after local history loads.
+    final firebaseUid = FirebaseAuth.instance.currentUser?.uid;
+    if (firebaseUid == null || _cloudSync != null) return;
+
+    final sync = ScanCloudSyncService(
+      userId: firebaseUid,
+      localUserId: _currentUser.id,
+      historyStore: _historyStore,
+      onHistoryChanged: () async {
+        final scans = await _historyStore.load(userId: _currentUser.id);
+        if (!mounted) return;
+        setState(() => _scanHistory = scans);
+      },
+    );
+    _cloudSync = sync;
+    sync.start();
   }
 
   Future<void> _loadPreferences() async {
@@ -92,6 +151,7 @@ class _MainShellState extends State<MainShell> {
     String source,
     ScanResult result,
   ) async {
+    // Create local history, update the visible result, then queue cloud sync.
     final scannedAt = DateTime.now();
     int? savedScanResultId;
     final savedResult = ScanResult(
@@ -104,6 +164,7 @@ class _MainShellState extends State<MainShell> {
       alternatives: result.alternatives,
       hasCompleteTopThree: result.hasCompleteTopThree,
     );
+    final cloudId = _cloudSync?.createScanId();
 
     setState(() {
       _selectedImageBytes = imageBytes;
@@ -114,16 +175,27 @@ class _MainShellState extends State<MainShell> {
     try {
       final scanResultId = await _historyStore.save(
         userId: _currentUser.id,
+        cloudId: cloudId,
         scan: savedResult,
         scannedAt: scannedAt,
       );
       savedScanResultId = scanResultId;
       if (!mounted) return;
-      final storedResult = savedResult.copyWith(scanResultId: scanResultId);
+      final storedResult = savedResult.copyWith(
+        scanResultId: scanResultId,
+        cloudId: cloudId,
+      );
       setState(() {
         _currentResult = storedResult;
         _scanHistory.insert(0, storedResult);
       });
+      if (cloudId != null) {
+        _cloudSync?.uploadScan(
+          cloudId: cloudId,
+          scan: storedResult,
+          scannedAt: scannedAt,
+        );
+      }
     } catch (error) {
       debugPrint('Unable to save scan history: $error');
       if (!mounted) return;
@@ -148,7 +220,11 @@ class _MainShellState extends State<MainShell> {
                 _scanAnotherImage();
               },
               onFeedbackChanged:
-                  (status) => _updateScanFeedback(savedScanResultId, status),
+                  (status, correctedLabel) => _updateScanFeedback(
+                    savedScanResultId,
+                    status,
+                    correctedLabel,
+                  ),
             ),
       ),
     );
@@ -175,16 +251,24 @@ class _MainShellState extends State<MainShell> {
   Future<void> _updateScanFeedback(
     int? scanResultId,
     ScanFeedbackStatus status,
+    String? correctedLabel,
   ) async {
+    // Persist the user's answer locally and mirror the updated record to cloud.
     if (scanResultId == null) return;
     await _historyStore.setFeedbackStatus(
       scanResultId: scanResultId,
       status: status,
+      correctedLabel: correctedLabel,
     );
+    await _cloudSync?.syncLocalResult(scanResultId);
     if (!mounted) return;
     setState(() {
       if (_currentResult?.scanResultId == scanResultId) {
-        _currentResult = _currentResult!.copyWith(feedbackStatus: status);
+        _currentResult = _currentResult!.copyWith(
+          feedbackStatus: status,
+          correctedLabel: correctedLabel,
+          clearCorrectedLabel: status != ScanFeedbackStatus.incorrect,
+        );
       }
       final historyIndex = _scanHistory.indexWhere(
         (scan) => scan.scanResultId == scanResultId,
@@ -192,6 +276,8 @@ class _MainShellState extends State<MainShell> {
       if (historyIndex != -1) {
         _scanHistory[historyIndex] = _scanHistory[historyIndex].copyWith(
           feedbackStatus: status,
+          correctedLabel: correctedLabel,
+          clearCorrectedLabel: status != ScanFeedbackStatus.incorrect,
         );
       }
     });
@@ -208,6 +294,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _clearHistory() async {
+    final cloudIds = await _historyStore.cloudIds(userId: _currentUser.id);
+    _cloudSync?.deleteScans(cloudIds);
     setState(() {
       _scanHistory = [];
     });
@@ -217,6 +305,8 @@ class _MainShellState extends State<MainShell> {
   Future<void> _deleteHistoryScan(ScanResult scan) async {
     final scanResultId = scan.scanResultId;
     if (scanResultId == null) return;
+    final cloudId = scan.cloudId;
+    if (cloudId != null) _cloudSync?.deleteScans([cloudId]);
 
     await _historyStore.delete(
       userId: _currentUser.id,
@@ -266,7 +356,8 @@ class _MainShellState extends State<MainShell> {
         onClearHistory: _clearHistory,
         onDeleteScan: _deleteHistoryScan,
         onFeedbackChanged:
-            (scan, status) => _updateScanFeedback(scan.scanResultId, status),
+            (scan, status, correctedLabel) =>
+                _updateScanFeedback(scan.scanResultId, status, correctedLabel),
       ),
       SettingsScreen(
         user: _currentUser,
@@ -277,23 +368,43 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
+    final hasNetwork =
+        _connectivity == null
+            ? null
+            : _connectivity!.isNotEmpty &&
+                !_connectivity!.contains(ConnectivityResult.none);
+
     return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        physics: NeverScrollableScrollPhysics(),
-        onPageChanged: (value) {
-          if (_index != value) {
-            setState(() => _index = value);
-          }
-        },
-        children:
-            screens.asMap().entries.map((entry) {
-              return _AnimatedTabPage(
-                pageController: _pageController,
-                pageIndex: entry.key,
-                child: entry.value,
-              );
-            }).toList(),
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: _NetworkStatusStrip(hasNetwork: hasNetwork),
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: PageView(
+                controller: _pageController,
+                physics: NeverScrollableScrollPhysics(),
+                onPageChanged: (value) {
+                  if (_index != value) {
+                    setState(() => _index = value);
+                  }
+                },
+                children:
+                    screens.asMap().entries.map((entry) {
+                      return _AnimatedTabPage(
+                        pageController: _pageController,
+                        pageIndex: entry.key,
+                        child: entry.value,
+                      );
+                    }).toList(),
+              ),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -337,6 +448,54 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _NetworkStatusStrip extends StatelessWidget {
+  const _NetworkStatusStrip({required this.hasNetwork});
+
+  final bool? hasNetwork;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (hasNetwork) {
+      true => AppColors.freshGreen,
+      false => AppColors.gold,
+      null => AppColors.muted,
+    };
+    return Container(
+      height: 30,
+      width: double.infinity,
+      color: AppColors.background,
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            switch (hasNetwork) {
+              true => Icons.wifi_rounded,
+              false => Icons.wifi_off_rounded,
+              null => Icons.sync_rounded,
+            },
+            size: 14,
+            color: color,
+          ),
+          SizedBox(width: 6),
+          Text(
+            switch (hasNetwork) {
+              true => 'Network connected - internet access may vary',
+              false => 'Offline - local history available',
+              null => 'Checking network...',
+            },
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

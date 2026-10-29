@@ -1,3 +1,5 @@
+// Curated reference content shown in the BananaID library; this is not model
+// training data and does not affect image predictions.
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 

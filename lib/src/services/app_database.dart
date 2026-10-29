@@ -1,3 +1,5 @@
+// Opens and migrates the on-device SQLite database, including users, varieties,
+// scans, scan results, feedback, and model-performance tables.
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -8,11 +10,12 @@ class AppDatabase {
 
   static final AppDatabase instance = AppDatabase._();
   static const _databaseName = 'banana_id.db';
-  static const _databaseVersion = 6;
+  static const _databaseVersion = 8;
 
   Database? _database;
 
   Future<Database> get database async {
+    // Open one shared database connection on first use; reuse it afterward.
     final database = _database;
     if (database != null) return database;
 
@@ -37,6 +40,7 @@ class AppDatabase {
     int oldVersion,
     int newVersion,
   ) async {
+    // Apply only schema changes newer than this device's installed version.
     if (oldVersion < 2) {
       // Version 1 used this field for model confidence. Version 2 reserves it
       // for an explicit user confirmation after reviewing a result.
@@ -70,9 +74,21 @@ class AppDatabase {
         'CREATE UNIQUE INDEX users_firebase_uid_unique ON users(firebase_uid)',
       );
     }
+    if (oldVersion < 7) {
+      await database.execute(
+        'ALTER TABLE scan_results ADD COLUMN corrected_label TEXT',
+      );
+    }
+    if (oldVersion < 8) {
+      await database.execute('ALTER TABLE scans ADD COLUMN cloud_id TEXT');
+      await database.execute(
+        'CREATE INDEX scans_cloud_id_index ON scans(cloud_id)',
+      );
+    }
   }
 
   Future<void> _seedBananaVarieties(Database database) async {
+    // Insert reference varieties once, ignoring names already in the table.
     final batch = database.batch();
     for (final variety in bananaVarieties) {
       batch.insert('banana_varieties', {
@@ -89,6 +105,7 @@ class AppDatabase {
   }
 
   Future<void> _createSchema(Database database, int version) async {
+    // Define local account, variety, scan, result, feedback, and metric tables.
     await database.execute('''
       CREATE TABLE users (
         user_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,12 +136,16 @@ class AppDatabase {
         user_id INTEGER NOT NULL,
         image_path TEXT,
         image_thumbnail TEXT,
+        cloud_id TEXT,
         scan_type TEXT NOT NULL CHECK (scan_type IN ('Camera', 'Gallery')),
         scanned_date TEXT NOT NULL,
         location TEXT,
         FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
       )
     ''');
+    await database.execute(
+      'CREATE INDEX scans_cloud_id_index ON scans(cloud_id)',
+    );
 
     await database.execute('''
       CREATE TABLE scan_results (
@@ -135,6 +156,7 @@ class AppDatabase {
         is_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (is_confirmed IN (0, 1)),
         feedback_status TEXT NOT NULL DEFAULT 'unanswered'
           CHECK (feedback_status IN ('unanswered', 'correct', 'incorrect', 'unsure')),
+        corrected_label TEXT,
         alternatives_json TEXT,
         ranking_complete INTEGER NOT NULL DEFAULT 0 CHECK (ranking_complete IN (0, 1)),
         FOREIGN KEY (scan_id) REFERENCES scans(scan_id) ON DELETE CASCADE,

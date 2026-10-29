@@ -1,3 +1,4 @@
+// Defines and persists lightweight device preferences using SharedPreferences.
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppPreferences {

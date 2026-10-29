@@ -1,3 +1,4 @@
+// Reusable visual container so screens can share the same card treatment.
 import 'dart:ui';
 
 import 'package:flutter/material.dart';

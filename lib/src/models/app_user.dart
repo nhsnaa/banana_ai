@@ -1,3 +1,4 @@
+// Small app-facing profile object built from the locally cached user row.
 class AppUser {
   const AppUser({
     required this.id,

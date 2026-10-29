@@ -1,3 +1,5 @@
+// Detailed, scrollable guide for one variety, including overview, traits,
+// ripeness guidance, regional notes, and storage/use information.
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 

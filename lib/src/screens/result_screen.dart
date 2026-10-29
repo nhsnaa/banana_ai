@@ -1,9 +1,12 @@
+// Shows one classification result, its confidence/alternatives, and the
+// user's correctness feedback. It receives results; it does not run inference.
 import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/banana_data.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
@@ -26,7 +29,11 @@ class ResultScreen extends StatelessWidget {
   final String? source;
   final ScanResult? result;
   final VoidCallback? onScanAgain;
-  final Future<void> Function(ScanFeedbackStatus status)? onFeedbackChanged;
+  final Future<void> Function(
+    ScanFeedbackStatus status,
+    String? correctedLabel,
+  )?
+  onFeedbackChanged;
   final Future<void> Function()? onDeleteScan;
   final bool isHistoryView;
 
@@ -393,7 +400,11 @@ class _ScanFeedbackCard extends StatefulWidget {
   const _ScanFeedbackCard({required this.result, this.onFeedbackChanged});
 
   final ScanResult result;
-  final Future<void> Function(ScanFeedbackStatus status)? onFeedbackChanged;
+  final Future<void> Function(
+    ScanFeedbackStatus status,
+    String? correctedLabel,
+  )?
+  onFeedbackChanged;
 
   @override
   State<_ScanFeedbackCard> createState() => _ScanFeedbackCardState();
@@ -401,12 +412,14 @@ class _ScanFeedbackCard extends StatefulWidget {
 
 class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
   late ScanFeedbackStatus _status;
+  late String? _correctedLabel;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
     _status = widget.result.feedbackStatus;
+    _correctedLabel = widget.result.correctedLabel;
   }
 
   @override
@@ -415,20 +428,107 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
     if (oldWidget.result.feedbackStatus != widget.result.feedbackStatus) {
       _status = widget.result.feedbackStatus;
     }
+    if (oldWidget.result.correctedLabel != widget.result.correctedLabel) {
+      _correctedLabel = widget.result.correctedLabel;
+    }
   }
 
-  Future<void> _setStatus(ScanFeedbackStatus status) async {
-    if (widget.onFeedbackChanged == null || _isSaving || status == _status) {
+  Future<void> _requestStatus(ScanFeedbackStatus status) async {
+    String? correctedLabel;
+    if (status == ScanFeedbackStatus.incorrect) {
+      correctedLabel = await _chooseCorrectLabel();
+      if (!mounted || correctedLabel == null) return;
+    }
+    await _setStatus(status, correctedLabel: correctedLabel);
+  }
+
+  Future<String?> _chooseCorrectLabel() async {
+    return showDialog<String>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.card,
+            title: Text(
+              'What should the result be?',
+              style: TextStyle(color: AppColors.text),
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  Text(
+                    'Choose the label you believe is correct. It will be saved on this device for review.',
+                    style: TextStyle(color: AppColors.muted, height: 1.35),
+                  ),
+                  SizedBox(height: 8),
+                  ...bananaVarieties
+                      .where(
+                        (variety) => variety.name != widget.result.variety.name,
+                      )
+                      .map(
+                        (variety) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            variety.name,
+                            style: TextStyle(color: AppColors.text),
+                          ),
+                          onTap:
+                              () =>
+                                  Navigator.of(dialogContext).pop(variety.name),
+                        ),
+                      ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.block_outlined,
+                      color: AppColors.danger,
+                    ),
+                    title: Text(
+                      'Non-banana',
+                      style: TextStyle(color: AppColors.text),
+                    ),
+                    onTap: () => Navigator.of(dialogContext).pop('Non-banana'),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text('Cancel'),
+              ),
+            ],
+          ),
+    );
+  }
+
+  Future<void> _setStatus(
+    ScanFeedbackStatus status, {
+    String? correctedLabel,
+  }) async {
+    final sameResponse =
+        status == _status &&
+        (status != ScanFeedbackStatus.incorrect ||
+            correctedLabel == _correctedLabel);
+    if (widget.onFeedbackChanged == null || _isSaving || sameResponse) {
       return;
     }
     setState(() => _isSaving = true);
     try {
-      await widget.onFeedbackChanged!(status);
+      await widget.onFeedbackChanged!(status, correctedLabel);
       if (!mounted) return;
-      setState(() => _status = status);
+      setState(() {
+        _status = status;
+        _correctedLabel = correctedLabel;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Your response for this scan was saved.'),
+          content: Text(
+            status == ScanFeedbackStatus.incorrect
+                ? 'Correction saved on this device for later review.'
+                : 'Your response for this scan was saved on this device.',
+          ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.cardAlt,
         ),
@@ -479,10 +579,21 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
           SizedBox(height: 7),
           Text(
             _status == ScanFeedbackStatus.unanswered
-                ? 'Your answer is saved with this scan and can be changed later.'
-                : 'Saved response: ${_scanStatusLabel(_status)}. This helps evaluate the model. It does not retrain it automatically.',
+                ? 'Tell us whether the prediction looks right. If it is wrong, choose the label you believe is correct.'
+                : 'Saved response: ${_scanStatusLabel(_status)}. This is stored for review and does not retrain the model.',
             style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
+          if (_status == ScanFeedbackStatus.incorrect &&
+              _correctedLabel != null) ...[
+            SizedBox(height: 8),
+            Text(
+              'Suggested label: $_correctedLabel',
+              style: TextStyle(
+                color: AppColors.gold,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
           if (canRespond) ...[
             SizedBox(height: 12),
             Wrap(
@@ -515,7 +626,7 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
   Widget _statusChoice(ScanFeedbackStatus status, IconData icon, String label) {
     return ChoiceChip(
       selected: _status == status,
-      onSelected: _isSaving ? null : (_) => _setStatus(status),
+      onSelected: _isSaving ? null : (_) => _requestStatus(status),
       avatar: Icon(icon, size: 16),
       label: Text(label),
       selectedColor: _scanStatusColor(status).withValues(alpha: 0.22),

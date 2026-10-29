@@ -1,3 +1,4 @@
+// Small decorative banana/plant artwork used where a real photo is not needed.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';

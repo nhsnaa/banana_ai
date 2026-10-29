@@ -43,8 +43,11 @@ void main() {
     expect(deleteRequested, isTrue);
   });
 
-  testWidgets('saved scan lets the user edit its one response', (tester) async {
+  testWidgets('saved scan stores a corrected label with incorrect feedback', (
+    tester,
+  ) async {
     ScanFeedbackStatus? savedStatus;
+    String? savedLabel;
     final result = ScanResult(
       variety: bananaVarieties[0],
       confidence: 96,
@@ -59,8 +62,9 @@ void main() {
         home: ResultScreen(
           result: result,
           isHistoryView: true,
-          onFeedbackChanged: (status) async {
+          onFeedbackChanged: (status, correctedLabel) async {
             savedStatus = status;
+            savedLabel = correctedLabel;
           },
         ),
       ),
@@ -76,8 +80,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Incorrect'));
     await tester.pumpAndSettle();
+    expect(find.text('What should the result be?'), findsOneWidget);
+    await tester.tap(find.text('Pisang Mas').last);
+    await tester.pumpAndSettle();
     expect(savedStatus, ScanFeedbackStatus.incorrect);
+    expect(savedLabel, 'Pisang Mas');
     expect(find.textContaining('Saved response: Incorrect'), findsOneWidget);
+    expect(find.text('Suggested label: Pisang Mas'), findsOneWidget);
   });
 
   testWidgets('scan feedback is a single editable three-way response', (
@@ -96,7 +105,7 @@ void main() {
       MaterialApp(
         home: ResultScreen(
           result: result,
-          onFeedbackChanged: (status) async {
+          onFeedbackChanged: (status, correctedLabel) async {
             savedStatus = status;
           },
         ),
@@ -115,6 +124,8 @@ void main() {
     await tester.ensureVisible(find.text('Incorrect'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Incorrect'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Non-banana').last);
     await tester.pumpAndSettle();
     expect(savedStatus, ScanFeedbackStatus.incorrect);
     expect(find.textContaining('Saved response: Incorrect'), findsOneWidget);
@@ -232,3 +243,5 @@ void main() {
     expect(find.text('Non-banana'), findsOneWidget);
   });
 }
+// Tests that uncertain predictions are described cautiously and the result
+// screen's key confidence/review states render correctly.

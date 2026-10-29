@@ -1,3 +1,5 @@
+// Repository for scan-history reads and writes in SQLite, including mapping
+// database rows to app models and merging cloud records by cloud ID.
 import 'dart:convert';
 
 import '../data/banana_data.dart';
@@ -11,11 +13,14 @@ class ScanHistoryStore {
   final AppDatabase _database;
 
   Future<List<ScanResult>> load({required int userId}) async {
+    // Join related tables and rebuild display-ready ScanResult objects.
     final database = await _database.database;
     final rows = await database.rawQuery(
       '''
       SELECT scan_results.result_id, scans.image_thumbnail, scans.scan_type, scans.scanned_date,
+             scans.cloud_id,
              scan_results.confidence_score, scan_results.feedback_status,
+             scan_results.corrected_label,
              scan_results.alternatives_json, scan_results.ranking_complete,
              banana_varieties.name_malay
       FROM scans
@@ -45,7 +50,9 @@ class ScanHistoryStore {
         source: row['scan_type'] as String,
         verified: (row['confidence_score'] as num) >= 70,
         scanResultId: row['result_id'] as int,
+        cloudId: row['cloud_id'] as String?,
         feedbackStatus: scanFeedbackStatusFromStorage(row['feedback_status']),
+        correctedLabel: row['corrected_label'] as String?,
         imageThumbnailBase64: row['image_thumbnail'] as String?,
         alternatives: alternatives,
         hasCompleteTopThree: (row['ranking_complete'] as num) == 1,
@@ -55,9 +62,11 @@ class ScanHistoryStore {
 
   Future<int> save({
     required int userId,
+    String? cloudId,
     required ScanResult scan,
     required DateTime scannedAt,
   }) async {
+    // Insert scan metadata and its prediction as one database transaction.
     final database = await _database.database;
     return database.transaction((transaction) async {
       final varietyRows = await transaction.query(
@@ -74,6 +83,7 @@ class ScanHistoryStore {
       final scanId = await transaction.insert('scans', {
         'user_id': userId,
         'image_thumbnail': scan.imageThumbnailBase64,
+        'cloud_id': cloudId,
         'scan_type': scan.source == 'Camera' ? 'Camera' : 'Gallery',
         'scanned_date': scannedAt.toIso8601String(),
       });
@@ -99,6 +109,154 @@ class ScanHistoryStore {
     });
   }
 
+  Future<List<Map<String, Object?>>> loadCloudRows({
+    required int userId,
+  }) async {
+    final database = await _database.database;
+    return database.rawQuery(
+      '''
+      SELECT scan_results.result_id, scans.scan_id, scans.cloud_id, scans.image_thumbnail,
+             scans.scan_type, scans.scanned_date,
+             scan_results.confidence_score, scan_results.feedback_status,
+             scan_results.corrected_label, scan_results.alternatives_json,
+             scan_results.ranking_complete, banana_varieties.name_malay
+      FROM scans
+      INNER JOIN scan_results ON scan_results.scan_id = scans.scan_id
+      INNER JOIN banana_varieties ON banana_varieties.variety_id = scan_results.variety_id
+      WHERE scans.user_id = ?
+      ORDER BY scans.scanned_date DESC
+      ''',
+      [userId],
+    );
+  }
+
+  Future<void> setCloudId({
+    required int scanResultId,
+    required int userId,
+    required String cloudId,
+  }) async {
+    final database = await _database.database;
+    await database.rawUpdate(
+      '''
+      UPDATE scans
+      SET cloud_id = ?
+      WHERE user_id = ?
+        AND scan_id = (SELECT scan_id FROM scan_results WHERE result_id = ?)
+      ''',
+      [cloudId, userId, scanResultId],
+    );
+  }
+
+  Future<void> upsertCloudRecord({
+    required int userId,
+    required String cloudId,
+    required Map<String, dynamic> data,
+  }) async {
+    // Match by cloud ID so repeated sync events update instead of duplicate.
+    final varietyName = data['variety'] as String?;
+    if (varietyName == null) return;
+    final scannedAt = DateTime.tryParse(data['scannedAt'] as String? ?? '');
+    final scanType = data['scanType'] == 'Camera' ? 'Camera' : 'Gallery';
+    final confidence = data['confidence'];
+    if (confidence is! num) return;
+    final feedbackValue = data['feedbackStatus'] as String? ?? 'unanswered';
+    const validStatuses = {'unanswered', 'correct', 'incorrect', 'unsure'};
+    final feedbackStatus =
+        validStatuses.contains(feedbackValue) ? feedbackValue : 'unanswered';
+    final alternatives = data['alternatives'];
+    final alternativesJson = jsonEncode(
+      alternatives is List
+          ? alternatives
+              .whereType<Map>()
+              .map((entry) => {'name': entry['name'], 'score': entry['score']})
+              .toList()
+          : const [],
+    );
+
+    final database = await _database.database;
+    await database.transaction((transaction) async {
+      final varietyRows = await transaction.query(
+        'banana_varieties',
+        columns: ['variety_id'],
+        where: 'name_malay = ?',
+        whereArgs: [varietyName],
+        limit: 1,
+      );
+      if (varietyRows.isEmpty) return;
+
+      final existingScans = await transaction.query(
+        'scans',
+        columns: ['scan_id'],
+        where: 'user_id = ? AND cloud_id = ?',
+        whereArgs: [userId, cloudId],
+        limit: 1,
+      );
+      final scanValues = {
+        'image_thumbnail': data['thumbnail'] as String?,
+        'scan_type': scanType,
+        'scanned_date': (scannedAt ?? DateTime.now()).toIso8601String(),
+      };
+      final resultValues = {
+        'variety_id': varietyRows.first['variety_id'],
+        'confidence_score': confidence.round().clamp(0, 100),
+        'is_confirmed': feedbackStatus == 'correct' ? 1 : 0,
+        'feedback_status': feedbackStatus,
+        'corrected_label': data['correctedLabel'] as String?,
+        'alternatives_json': alternativesJson,
+        'ranking_complete': data['rankingComplete'] == true ? 1 : 0,
+      };
+
+      if (existingScans.isEmpty) {
+        final scanId = await transaction.insert('scans', {
+          'user_id': userId,
+          'cloud_id': cloudId,
+          ...scanValues,
+        });
+        await transaction.insert('scan_results', {
+          'scan_id': scanId,
+          ...resultValues,
+        });
+      } else {
+        final scanId = existingScans.first['scan_id'] as int;
+        await transaction.update(
+          'scans',
+          scanValues,
+          where: 'scan_id = ? AND user_id = ?',
+          whereArgs: [scanId, userId],
+        );
+        await transaction.update(
+          'scan_results',
+          resultValues,
+          where: 'scan_id = ?',
+          whereArgs: [scanId],
+        );
+      }
+    });
+  }
+
+  Future<List<String>> cloudIds({required int userId}) async {
+    final database = await _database.database;
+    final rows = await database.query(
+      'scans',
+      columns: ['cloud_id'],
+      where: 'user_id = ? AND cloud_id IS NOT NULL',
+      whereArgs: [userId],
+    );
+    return rows.map((row) => row['cloud_id']! as String).toList();
+  }
+
+  Future<void> deleteByCloudId({
+    required int userId,
+    required String cloudId,
+  }) async {
+    final database = await _database.database;
+    await database.delete(
+      'scans',
+      where: 'user_id = ? AND cloud_id = ?',
+      whereArgs: [userId, cloudId],
+    );
+  }
+
   List<PredictionAlternative> _decodeAlternatives(String? json) {
     if (json == null || json.isEmpty) return const [];
     try {
@@ -122,6 +280,7 @@ class ScanHistoryStore {
   Future<void> setFeedbackStatus({
     required int scanResultId,
     required ScanFeedbackStatus status,
+    String? correctedLabel,
   }) async {
     final database = await _database.database;
     await database.update(
@@ -129,6 +288,8 @@ class ScanHistoryStore {
       {
         'is_confirmed': status == ScanFeedbackStatus.correct ? 1 : 0,
         'feedback_status': status.name,
+        'corrected_label':
+            status == ScanFeedbackStatus.incorrect ? correctedLabel : null,
       },
       where: 'result_id = ?',
       whereArgs: [scanResultId],

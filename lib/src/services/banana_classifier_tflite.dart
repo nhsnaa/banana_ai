@@ -1,3 +1,5 @@
+// Native image inference: prepares a 224x224 RGB tensor, runs the bundled
+// TensorFlow Lite model, then maps output scores to the app's variety labels.
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -41,10 +43,12 @@ class BananaClassifier {
   Interpreter? _interpreter;
 
   Future<void> load() async {
+    // Cache the interpreter so later scans do not reload model weights.
     _interpreter ??= await Interpreter.fromAsset(_modelPath);
   }
 
   Future<BananaPrediction> classify(Uint8List imageBytes) async {
+    // Prepare the input tensor, run the model, and interpret its output scores.
     await load();
 
     final sourceImage = img.decodeImage(imageBytes);
@@ -104,6 +108,7 @@ class BananaClassifier {
   }
 
   List<List<List<List<double>>>> _buildInput(img.Image image) {
+    // Tensor dimensions are [batch, height, width, RGB channels].
     return [
       List.generate(
         _imageSize,
