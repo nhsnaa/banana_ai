@@ -1,7 +1,6 @@
 // Photo input and prediction UI: picks a still image, calls the platform
 // classifier, handles unsupported/error cases, then reports a result upward.
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 

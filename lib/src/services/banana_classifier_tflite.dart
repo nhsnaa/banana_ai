@@ -28,7 +28,8 @@ class BananaPrediction {
 }
 
 class BananaClassifier {
-  static const String _modelPath = 'assets/banana_classifier_model.tflite';
+  static const String _modelPath =
+      'assets/banana_classifier_mobilenetv3small_experiment_b.tflite';
   static const int _imageSize = 224;
 
   static const List<String> _modelLabels = [
@@ -60,7 +61,7 @@ class BananaClassifier {
       sourceImage,
       width: _imageSize,
       height: _imageSize,
-      interpolation: img.Interpolation.linear,
+      interpolation: img.Interpolation.nearest,
     );
 
     final input = _buildInput(resized);

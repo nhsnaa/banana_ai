@@ -66,7 +66,7 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   assets:
-    - assets/banana_classifier_model.tflite
+    - assets/banana_classifier_mobilenetv3small_experiment_b.tflite
     - assets/images/pisang_cavendish.png
     - assets/images/pisang_shaba.png
     - assets/images/pisang_mas.png
