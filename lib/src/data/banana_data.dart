@@ -33,11 +33,13 @@ const bananaVarieties = <BananaVariety>[
     flavour: 'Mild, starchy, lightly sweet when ripe',
     texture: 'Firm and dense',
     commonUses: ['Fritters', 'Cooking', 'Steaming'],
-    funFact: 'Pisang Shaba is often selected for cooking because it holds its texture well.',
+    funFact:
+        'Pisang Shaba is often selected for cooking because it holds its texture well.',
     length: 'Typical size varies',
     visualFeatures:
         'Short-to-medium, thick fruit that often appears more angular than dessert bananas.',
-    ripenessCue: 'Green fruit is firmer; yellowing indicates increased ripeness.',
+    ripenessCue:
+        'Green fruit is firmer; yellowing indicates increased ripeness.',
     ripenessSummary: 'Yellowing peel',
     reference:
         'Curated project entry. Local cultivar names may vary by market and region.',
@@ -53,7 +55,8 @@ const bananaVarieties = <BananaVariety>[
     flavour: 'Very sweet, aromatic, honey-like',
     texture: 'Creamy and tender',
     commonUses: ['Fresh eating', 'Desserts', 'Jam'],
-    funFact: 'The word Mas means gold, referring to its golden-yellow ripe skin.',
+    funFact:
+        'The word Mas means gold, referring to its golden-yellow ripe skin.',
     length: 'Typical 8-12 cm',
     visualFeatures:
         'Small, slender fruit with a thin peel that becomes golden yellow when ripe.',
@@ -77,10 +80,11 @@ const bananaVarieties = <BananaVariety>[
     length: 'Typical size varies',
     visualFeatures:
         'Plump fruit with reddish to deep-purple peel tones when mature.',
-    ripenessCue: 'Use peel colour together with firmness; colour alone may vary.',
+    ripenessCue:
+        'Red Dacca peel is described from red-purple before maturity to orange-red or deep red/maroon when mature. Check firmness too; colour alone can vary.',
     ripenessSummary: 'Colour and firmness',
     reference:
-        'Musa Germplasm Information System: Pisang Raja Udang accession data.',
+        'Musa Germplasm Information System: Pisang Raja Udang accession data; USDA-ARS Musa Taxonomic Reference Collection: Red Dacca peel-colour descriptors.',
     color: AppColors.purpleAccent,
   ),
   BananaVariety(

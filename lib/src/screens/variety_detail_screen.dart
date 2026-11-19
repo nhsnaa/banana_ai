@@ -25,105 +25,108 @@ class _VarietyDetailScreenState extends State<VarietyDetailScreen> {
       length: 4,
       child: Scaffold(
         body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 320,
-              backgroundColor: AppColors.background,
-              automaticallyImplyLeading: false,
-              leading: _HeroAction(
-                icon: Icons.arrow_back,
-                label: 'Back',
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: _HeroAction(
-                    icon: Icons.share_outlined,
-                    label: 'Share variety',
-                    onPressed: () => _shareVariety(context),
+          headerSliverBuilder:
+              (context, innerBoxIsScrolled) => [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: 320,
+                  backgroundColor: AppColors.background,
+                  automaticallyImplyLeading: false,
+                  leading: _HeroAction(
+                    icon: Icons.arrow_back,
+                    label: 'Back',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  actions: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: _HeroAction(
+                        icon: Icons.share_outlined,
+                        label: 'Share variety',
+                        onPressed: () => _shareVariety(context),
+                      ),
+                    ),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.parallax,
+                    title: Text(
+                      variety.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        shadows: [
+                          Shadow(color: Colors.black54, blurRadius: 10),
+                        ],
+                      ),
+                    ),
+                    background: _VarietyHeroBackground(variety: variety),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+                    child: SizedBox(
+                      height: 108,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          _QuickFactCard(
+                            icon: Icons.straighten,
+                            label: 'Typical length',
+                            value: variety.length.replaceFirst('Typical ', ''),
+                            color: AppColors.blue,
+                          ),
+                          _QuickFactCard(
+                            icon: Icons.category_outlined,
+                            label: 'Category',
+                            value: variety.category,
+                            color: AppColors.freshGreen,
+                          ),
+                          _QuickFactCard(
+                            icon: Icons.restaurant_outlined,
+                            label: 'Flavour',
+                            value: variety.flavour,
+                            color: AppColors.gold,
+                          ),
+                          _QuickFactCard(
+                            icon: Icons.texture_outlined,
+                            label: 'Texture',
+                            value: variety.texture,
+                            color: AppColors.purple,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _SectionTabBarDelegate(
+                    child: Material(
+                      color: AppColors.background,
+                      child: TabBar(
+                        indicatorColor: AppColors.gold,
+                        indicatorWeight: 2,
+                        labelColor: AppColors.gold,
+                        unselectedLabelColor: AppColors.muted,
+                        labelStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        tabs: const [
+                          Tab(text: 'Overview'),
+                          Tab(text: 'Traits'),
+                          Tab(text: 'Ripeness'),
+                          Tab(text: 'Uses'),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
-              flexibleSpace: FlexibleSpaceBar(
-                collapseMode: CollapseMode.parallax,
-                title: Text(
-                  variety.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    shadows: [Shadow(color: Colors.black54, blurRadius: 10)],
-                  ),
-                ),
-                background: _VarietyHeroBackground(variety: variety),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
-                child: SizedBox(
-                  height: 108,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      _QuickFactCard(
-                        icon: Icons.straighten,
-                        label: 'Typical length',
-                        value: variety.length.replaceFirst('Typical ', ''),
-                        color: AppColors.blue,
-                      ),
-                      _QuickFactCard(
-                        icon: Icons.category_outlined,
-                        label: 'Category',
-                        value: variety.category,
-                        color: AppColors.freshGreen,
-                      ),
-                      _QuickFactCard(
-                        icon: Icons.restaurant_outlined,
-                        label: 'Flavour',
-                        value: variety.flavour,
-                        color: AppColors.gold,
-                      ),
-                      _QuickFactCard(
-                        icon: Icons.texture_outlined,
-                        label: 'Texture',
-                        value: variety.texture,
-                        color: AppColors.purple,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _SectionTabBarDelegate(
-                child: Material(
-                  color: AppColors.background,
-                  child: TabBar(
-                    indicatorColor: AppColors.gold,
-                    indicatorWeight: 2,
-                    labelColor: AppColors.gold,
-                    unselectedLabelColor: AppColors.muted,
-                    labelStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    tabs: const [
-                      Tab(text: 'Overview'),
-                      Tab(text: 'Traits'),
-                      Tab(text: 'Ripeness'),
-                      Tab(text: 'Uses'),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
           body: TabBarView(
             children: [
               _sectionPage(0, [
@@ -207,9 +210,10 @@ class _VarietyDetailScreenState extends State<VarietyDetailScreen> {
                   child: Wrap(
                     spacing: 9,
                     runSpacing: 9,
-                    children: variety.commonUses
-                        .map((use) => _UseTag(label: use))
-                        .toList(),
+                    children:
+                        variety.commonUses
+                            .map((use) => _UseTag(label: use))
+                            .toList(),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -299,10 +303,11 @@ class _VarietyHeroBackground extends StatelessWidget {
         Image.asset(
           variety.imageAsset,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => ColoredBox(
-            color: AppColors.cardAlt,
-            child: Icon(Icons.eco_outlined, color: variety.color, size: 52),
-          ),
+          errorBuilder:
+              (context, error, stackTrace) => ColoredBox(
+                color: AppColors.cardAlt,
+                child: Icon(Icons.eco_outlined, color: variety.color, size: 52),
+              ),
         ),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -327,7 +332,10 @@ class _VarietyHeroBackground extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.gold,
                   borderRadius: BorderRadius.circular(20),
@@ -753,6 +761,7 @@ class _RipenessGuideState extends State<_RipenessGuide> {
   int _selectedStage = 0;
 
   BananaVariety get variety => widget.variety;
+  bool get _usesRedPeelGuide => variety.name == 'Pisang Raja Udang';
 
   static const _stages = [
     _BananaRipenessStage(
@@ -794,6 +803,48 @@ class _RipenessGuideState extends State<_RipenessGuide> {
     ),
   ];
 
+  static const _redPeelStages = [
+    _BananaRipenessStage(
+      label: 'Red-purple',
+      detail: 'Immature Red Dacca peel is described as red-purple.',
+      color: Color(0xFF54233C),
+    ),
+    _BananaRipenessStage(
+      label: 'Deep purple-red',
+      detail:
+          'A deeper red-purple tone; this is an illustrative in-between stage.',
+      color: Color(0xFF702840),
+    ),
+    _BananaRipenessStage(
+      label: 'Reddish',
+      detail: 'The peel appears more red than purple; firmness still matters.',
+      color: Color(0xFF96363B),
+    ),
+    _BananaRipenessStage(
+      label: 'Red-orange',
+      detail: 'A transition toward the mature orange-red peel description.',
+      color: Color(0xFFB94A35),
+    ),
+    _BananaRipenessStage(
+      label: 'Orange-red',
+      detail: 'USDA-ARS describes mature Red Dacca peel as orange-red.',
+      color: Color(0xFFD75D37),
+    ),
+    _BananaRipenessStage(
+      label: 'Deep red',
+      detail:
+          'Ripe red bananas are also described with a deep red or maroon rind.',
+      color: Color(0xFF8E2B3B),
+    ),
+    _BananaRipenessStage(
+      label: 'Darkening',
+      detail:
+          'Darkening or brown marks can accompany aging; they are not a precise ripeness test.',
+      color: Color(0xFF4A2933),
+      brownFlecks: true,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final summary = variety.ripenessSummary.toLowerCase();
@@ -803,7 +854,8 @@ class _RipenessGuideState extends State<_RipenessGuide> {
     final ripeColour =
         summary.contains('golden') ? const Color(0xFFFFD34F) : AppColors.gold;
 
-    final selectedStage = _stages[_selectedStage];
+    final stages = _usesRedPeelGuide ? _redPeelStages : _stages;
+    final selectedStage = stages[_selectedStage];
 
     return Column(
       children: [
@@ -813,7 +865,11 @@ class _RipenessGuideState extends State<_RipenessGuide> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.eco_outlined, color: AppColors.freshGreen, size: 18),
+                  Icon(
+                    Icons.eco_outlined,
+                    color: AppColors.freshGreen,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -890,9 +946,10 @@ class _RipenessGuideState extends State<_RipenessGuide> {
                     else
                       _PeelColour(
                         color: ripeColour,
-                        label: summary.contains('golden')
-                            ? 'Golden yellow'
-                            : 'Yellow',
+                        label:
+                            summary.contains('golden')
+                                ? 'Golden yellow'
+                                : 'Yellow',
                       ),
                     const SizedBox(height: 12),
                     Text(
@@ -912,12 +969,17 @@ class _RipenessGuideState extends State<_RipenessGuide> {
             children: [
               _GuideHeading(
                 icon: Icons.color_lens_outlined,
-                title: 'General 7-stage colour guide',
+                title:
+                    _usesRedPeelGuide
+                        ? 'Red Dacca 7-stage guide'
+                        : 'General 7-stage colour guide',
                 color: AppColors.gold,
               ),
               const SizedBox(height: 5),
               Text(
-                'Tap a stage to view its peel-colour description.',
+                _usesRedPeelGuide
+                    ? 'Tap a colour stage for a Red Dacca visual reference.'
+                    : 'Tap a stage to view its peel-colour description.',
                 style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 14),
@@ -925,9 +987,9 @@ class _RipenessGuideState extends State<_RipenessGuide> {
                 height: 84,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  itemCount: _stages.length,
+                  itemCount: stages.length,
                   itemBuilder: (context, index) {
-                    final stage = _stages[index];
+                    final stage = stages[index];
                     final selected = index == _selectedStage;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -946,9 +1008,10 @@ class _RipenessGuideState extends State<_RipenessGuide> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: selected
-                                        ? AppColors.gold
-                                        : Colors.transparent,
+                                    color:
+                                        selected
+                                            ? AppColors.gold
+                                            : Colors.transparent,
                                     width: 2,
                                   ),
                                 ),
@@ -961,13 +1024,15 @@ class _RipenessGuideState extends State<_RipenessGuide> {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: selected
-                                      ? AppColors.gold
-                                      : AppColors.muted,
+                                  color:
+                                      selected
+                                          ? AppColors.gold
+                                          : AppColors.muted,
                                   fontSize: 9,
-                                  fontWeight: selected
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
+                                  fontWeight:
+                                      selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
                                   height: 1.05,
                                 ),
                               ),
@@ -1010,7 +1075,9 @@ class _RipenessGuideState extends State<_RipenessGuide> {
               ),
               const SizedBox(height: 12),
               Text(
-                'General colour index reference; local varieties can look different. This is not an AI ripeness result.',
+                _usesRedPeelGuide
+                    ? 'Illustrative colour sequence, not a standardized Red Dacca scale or an AI ripeness result. Check firmness too.'
+                    : 'General colour index reference; local varieties can look different. This is not an AI ripeness result.',
                 style: TextStyle(
                   color: AppColors.muted,
                   fontSize: 11,
@@ -1035,19 +1102,22 @@ class _RipenessGuideState extends State<_RipenessGuide> {
               _StorageTip(
                 icon: Icons.wb_sunny_outlined,
                 title: 'While green',
-                detail: 'Keep at room temperature, away from direct heat and sunlight.',
+                detail:
+                    'Keep at room temperature, away from direct heat and sunlight.',
                 color: AppColors.freshGreen,
               ),
               const _StorageTip(
                 icon: Icons.ac_unit,
                 title: 'Once ripe',
-                detail: 'Refrigeration can slow further ripening. The peel may darken while the inside remains usable.',
+                detail:
+                    'Refrigeration can slow further ripening. The peel may darken while the inside remains usable.',
                 color: AppColors.blueAccent,
               ),
               const _StorageTip(
                 icon: Icons.compare_arrows,
                 title: 'Keep separate',
-                detail: 'Store away from apples, avocados, and other ripe fruit that can speed up ripening.',
+                detail:
+                    'Store away from apples, avocados, and other ripe fruit that can speed up ripening.',
                 color: AppColors.goldAccent,
               ),
               const SizedBox(height: 10),

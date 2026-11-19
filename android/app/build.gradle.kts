@@ -36,7 +36,19 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("bananaIdDebug") {
+            storeFile = file("${System.getProperty("user.home")}/.android/bananaid-debug.keystore")
+            storePassword = "android"
+            keyAlias = "bananaid_debug"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("bananaIdDebug")
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

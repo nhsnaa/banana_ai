@@ -6,16 +6,16 @@
     "platforms": {
       "android": {
         "default": {
-          "projectId": "bananaid-2b861",
-          "appId": "1:167974387588:android:5527ca37f3eef85c75a7d1",
+          "projectId": "banana-id-a540f",
+          "appId": "1:500389868321:android:6d32a425f02f55423b0460",
           "fileOutput": "android/app/google-services.json"
         }
       },
       "dart": {
         "lib/firebase_options.dart": {
-          "projectId": "bananaid-2b861",
+          "projectId": "banana-id-a540f",
           "configurations": {
-            "android": "1:167974387588:android:5527ca37f3eef85c75a7d1"
+            "android": "1:500389868321:android:6d32a425f02f55423b0460"
           }
         }
       }

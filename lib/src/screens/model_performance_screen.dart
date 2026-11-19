@@ -9,12 +9,12 @@ class ModelPerformanceScreen extends StatelessWidget {
   const ModelPerformanceScreen({super.key});
 
   static const _datasetCounts = [
-    _ClassCount('Cavendish', 464, 66, 33),
-    _ClassCount('Mas Pisang', 414, 59, 29),
-    _ClassCount('Pisang Raja Udang', 412, 59, 29),
-    _ClassCount('Pisang Shaba', 418, 59, 30),
-    _ClassCount('Pisang Tanduk', 416, 59, 30),
-    _ClassCount('Non-banana', 412, 59, 29),
+    _ClassCount('Cavendish', 203, 58, 29),
+    _ClassCount('Mas Pisang', 207, 59, 29),
+    _ClassCount('Pisang Raja Udang', 206, 59, 29),
+    _ClassCount('Pisang Shaba', 207, 59, 30),
+    _ClassCount('Pisang Tanduk', 208, 59, 30),
+    _ClassCount('Non-banana', 206, 59, 29),
   ];
 
   static const _classes = [
@@ -30,20 +30,42 @@ class ModelPerformanceScreen extends StatelessWidget {
     _ExperimentResult(
       name: 'Experiment A',
       augmentation: 'No augmentation',
-      accuracy: '88.89%',
-      macroF1: '88.72%',
+      accuracy: '89.80%',
+      macroF1: '89.75%',
     ),
     _ExperimentResult(
       name: 'Experiment B',
       augmentation: 'Horizontal flip',
-      accuracy: '90.00%',
-      macroF1: '89.84%',
+      accuracy: '89.80%',
+      macroF1: '89.77%',
+      isBest: true,
     ),
     _ExperimentResult(
       name: 'Experiment C',
       augmentation: 'Flip, rotation +/-15 deg, brightness +/-15%',
-      accuracy: '90.00%',
-      macroF1: '89.86%',
+      accuracy: '89.80%',
+      macroF1: '89.74%',
+    ),
+  ];
+
+  static const _architectures = [
+    _ExperimentResult(
+      name: 'MobileNetV2',
+      augmentation: 'Experiment B: horizontal flip',
+      accuracy: '89.80%',
+      macroF1: '89.77%',
+    ),
+    _ExperimentResult(
+      name: 'MobileNetV3Small',
+      augmentation: 'Experiment B: horizontal flip',
+      accuracy: '84.99%',
+      macroF1: '84.99%',
+    ),
+    _ExperimentResult(
+      name: 'ResNet50',
+      augmentation: 'Experiment B: horizontal flip',
+      accuracy: '92.07%',
+      macroF1: '92.06%',
       isBest: true,
     ),
   ];
@@ -79,7 +101,7 @@ class ModelPerformanceScreen extends StatelessWidget {
             Padding(
               padding: EdgeInsets.only(left: 14, bottom: 8),
               child: Text(
-                'Evaluation results and training dataset',
+                'Validation comparisons and final test evaluation',
                 style: TextStyle(color: AppColors.muted),
               ),
             ),
@@ -102,7 +124,7 @@ class ModelPerformanceScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'MobileNetV2',
+                          'ResNet50 - Experiment B',
                           style: TextStyle(
                             color: AppColors.text,
                             fontWeight: FontWeight.w900,
@@ -110,7 +132,7 @@ class ModelPerformanceScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'TensorFlow Lite on-device classifier',
+                          'Current TensorFlow Lite classifier on this device',
                           style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 12,
@@ -122,7 +144,7 @@ class ModelPerformanceScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SectionTitle(title: 'Held-out test results'),
+            const SectionTitle(title: 'Final test evaluation'),
             AppCard(
               child: Column(
                 children: [
@@ -130,16 +152,16 @@ class ModelPerformanceScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _HeadlineMetric(
-                          label: 'Best test accuracy',
-                          value: '90.00%',
+                          label: 'Test accuracy',
+                          value: '91.48%',
                           color: AppColors.freshGreen,
                         ),
                       ),
                       Container(width: 1, height: 54, color: AppColors.border),
                       Expanded(
                         child: _HeadlineMetric(
-                          label: 'Best macro F1',
-                          value: '89.86%',
+                          label: 'Test macro F1',
+                          value: '91.40%',
                           color: AppColors.gold,
                         ),
                       ),
@@ -147,14 +169,22 @@ class ModelPerformanceScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Experiment C achieved the highest reported macro F1. Its test accuracy tied Experiment B.',
+                    'These are ResNet50 Keras test-split results before TFLite export. The exported model passed a smoke test, but has not been evaluated across the full test split. The test images were also inspected in earlier experiments, so treat this score as informative rather than fully independent. It is not a live scan statistic.',
                     style: TextStyle(color: AppColors.muted, height: 1.4),
                   ),
                 ],
               ),
             ),
-            const SectionTitle(title: 'Augmentation comparison'),
+            const SectionTitle(
+              title: 'MobileNetV2 augmentation comparison - validation',
+            ),
             ..._experiments.map(
+              (experiment) => _ExperimentTile(result: experiment),
+            ),
+            const SectionTitle(
+              title: 'Architecture comparison - validation, Experiment B',
+            ),
+            ..._architectures.map(
               (experiment) => _ExperimentTile(result: experiment),
             ),
             const SectionTitle(title: 'Dataset summary'),
@@ -189,7 +219,7 @@ class ModelPerformanceScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Experiment C split',
+                    'Clean source dataset split',
                     style: TextStyle(
                       color: AppColors.text,
                       fontWeight: FontWeight.w800,
@@ -197,7 +227,7 @@ class ModelPerformanceScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '2,536 train  ·  361 validation  ·  180 test',
+                    '1,237 train  |  353 validation  |  176 test',
                     style: TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 12),
@@ -221,7 +251,7 @@ class ModelPerformanceScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Experiment C used flip, rotation (+/-15 degrees), and brightness (+/-15%) augmentation during training. Augmentation is part of model training, not a live feature in the app.',
+                    'This notebook starts from an unaugmented source export. Experiment A/B/C augmentation is applied only to training images; validation and test images stay unchanged.',
                     style: TextStyle(color: AppColors.muted, height: 1.4),
                   ),
                 ],
@@ -251,6 +281,22 @@ class ModelPerformanceScreen extends StatelessWidget {
                     color: AppColors.gold,
                     text:
                         'Results can vary with image quality and with photos unlike those in the dataset. BananaID supports only the listed classes.',
+                  ),
+                ],
+              ),
+            ),
+            AppCard(
+              color: AppColors.cardAlt,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.auto_awesome, color: AppColors.gold),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Gemini provides a second opinion and image-based guidance. It has not been evaluated on the held-out test set, so its responses are not included in these accuracy or F1 results.',
+                      style: TextStyle(color: AppColors.muted, height: 1.4),
+                    ),
                   ),
                 ],
               ),

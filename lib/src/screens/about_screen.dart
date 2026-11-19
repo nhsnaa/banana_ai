@@ -38,7 +38,11 @@ class AboutScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.energy_savings_leaf, color: AppColors.gold, size: 32),
+                  Icon(
+                    Icons.energy_savings_leaf,
+                    color: AppColors.gold,
+                    size: 32,
+                  ),
                   SizedBox(height: 14),
                   Text(
                     'A Mobile-Based Artificial Intelligence System for Identifying Selected Malaysian Banana Varieties',
@@ -51,7 +55,7 @@ class AboutScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 12),
                   Text(
-                    'BananaID uses image classification to help users identify selected Malaysian banana varieties and explore information about them. The MobileNetV2 model runs on the device with TensorFlow Lite, while scan history is stored locally.',
+                    'BananaID uses ResNet50 with TensorFlow Lite for on-device banana classification. Gemini can provide a separate visual second opinion and ripeness guidance when internet access is available. Scan history is stored locally and synced to the signed-in account when connected.',
                     style: TextStyle(color: AppColors.muted, height: 1.5),
                   ),
                 ],
@@ -114,7 +118,10 @@ class _AboutDetail extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                Text(
+                  title,
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
                 SizedBox(height: 4),
                 Text(
                   value,

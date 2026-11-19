@@ -1,7 +1,5 @@
-// Native image inference: prepares a 224x224 RGB tensor, runs the bundled
-// TensorFlow Lite model, then maps output scores to the app's variety labels.
-import 'dart:typed_data';
-
+// Native image inference: prepares a 224x224 RGB tensor for the bundled
+// ResNet50 model, then maps output scores to the app's variety labels.
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
@@ -28,8 +26,7 @@ class BananaPrediction {
 }
 
 class BananaClassifier {
-  static const String _modelPath =
-      'assets/banana_classifier_mobilenetv3small_experiment_b.tflite';
+  static const String _modelPath = 'assets/bananaid_resnet50.tflite';
   static const int _imageSize = 224;
 
   static const List<String> _modelLabels = [
@@ -115,11 +112,7 @@ class BananaClassifier {
         _imageSize,
         (y) => List.generate(_imageSize, (x) {
           final pixel = image.getPixel(x, y);
-          return [
-            (pixel.r / 127.5) - 1.0,
-            (pixel.g / 127.5) - 1.0,
-            (pixel.b / 127.5) - 1.0,
-          ];
+          return [pixel.r.toDouble(), pixel.g.toDouble(), pixel.b.toDouble()];
         }),
       ),
     ];

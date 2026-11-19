@@ -373,7 +373,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             content: Text(
-              'Version 1.0.0\nFinal Year Project prototype\n\nBuilt with Flutter, MobileNetV2 TensorFlow Lite, and local SQLite storage.',
+              'Version 1.0.0\nFinal Year Project prototype\n\nBuilt with Flutter, ResNet50 TensorFlow Lite, Gemini, Firebase, and local SQLite storage.',
               style: TextStyle(color: AppColors.muted, height: 1.45),
             ),
             actions: [

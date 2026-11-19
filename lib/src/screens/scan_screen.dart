@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/banana_variety.dart';
 import '../services/banana_classifier.dart';
+import '../services/gemini_banana_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 
@@ -31,6 +32,7 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen> {
   final ImagePicker _picker = ImagePicker();
   final BananaClassifier _classifier = BananaClassifier();
+  final GeminiBananaService _gemini = GeminiBananaService();
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   bool _isAnalyzing = false;
@@ -39,6 +41,7 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   void dispose() {
     _classifier.close();
+    _gemini.close();
     super.dispose();
   }
 
@@ -87,11 +90,28 @@ class _ScanScreenState extends State<ScanScreen> {
     setState(() => _isAnalyzing = true);
     try {
       final prediction = await _classifier.classify(imageBytes);
+      final modelLabel =
+          prediction.isNonBanana
+              ? 'non-banana'
+              : prediction.variety?.name ?? 'Unknown';
+      final shouldAskGeminiToIdentify =
+          prediction.isNonBanana || prediction.confidence < 85;
+      GeminiScanInsight? geminiInsight;
+      var geminiStatus = _gemini.isConfigured ? 'failed' : 'not_configured';
+      try {
+        geminiInsight = await _gemini.analyzeImage(
+          imageBytes,
+          identifySpecies: shouldAskGeminiToIdentify,
+        );
+        if (geminiInsight != null) geminiStatus = 'received';
+      } catch (error) {
+        debugPrint('Gemini banana insight unavailable: $error');
+      }
       await Future<void>.delayed(Duration(milliseconds: 900));
       if (!mounted) return;
 
       final predictedVariety = prediction.variety;
-      if (prediction.isNonBanana || predictedVariety == null) {
+      if (predictedVariety == null) {
         setState(() => _isAnalyzing = false);
         await _showUnsupportedImage(prediction.confidence);
         return;
@@ -103,8 +123,12 @@ class _ScanScreenState extends State<ScanScreen> {
         dateLabel: 'Just now',
         source: _selectedSource ?? 'Camera',
         verified: prediction.confidence >= 70,
-        alternatives: prediction.alternatives,
+        alternatives: _alternativesFor(prediction.scores, predictedVariety),
         hasCompleteTopThree: prediction.hasCompleteTopThree,
+        geminiInsight: geminiInsight,
+        modelPredictionLabel: modelLabel,
+        modelPredictionConfidence: prediction.confidence,
+        geminiStatus: geminiStatus,
       );
 
       setState(() => _isAnalyzing = false);
@@ -119,6 +143,34 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() => _isAnalyzing = false);
       await _showPredictionError();
     }
+  }
+
+  static const _modelLabels = [
+    'Pisang Cavendish',
+    'Pisang Mas',
+    'Pisang Raja Udang',
+    'Pisang Shaba',
+    'Pisang Tanduk',
+    'Non-banana',
+  ];
+
+  List<PredictionAlternative> _alternativesFor(
+    List<double> scores,
+    BananaVariety selected,
+  ) {
+    final alternatives = <PredictionAlternative>[];
+    for (var i = 0; i < scores.length && i < _modelLabels.length; i++) {
+      final label = _modelLabels[i];
+      if (label == selected.name) continue;
+      alternatives.add(
+        PredictionAlternative(
+          name: label,
+          score: (scores[i] * 100).round().clamp(0, 100).toInt(),
+        ),
+      );
+    }
+    alternatives.sort((a, b) => b.score.compareTo(a.score));
+    return alternatives.take(2).toList(growable: false);
   }
 
   Future<void> _showUnsupportedImage(int confidence) async {
@@ -320,7 +372,10 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
           SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: _isAnalyzing ? null : _identifyBanana,
+            onPressed:
+                _isAnalyzing || _selectedImageBytes == null
+                    ? null
+                    : _identifyBanana,
             icon:
                 _isAnalyzing
                     ? SizedBox(
@@ -332,7 +387,13 @@ class _ScanScreenState extends State<ScanScreen> {
                       ),
                     )
                     : Icon(Icons.auto_awesome),
-            label: Text(_isAnalyzing ? 'Analyzing image' : 'Identify banana'),
+            label: Text(
+              _isAnalyzing
+                  ? 'Analyzing image'
+                  : _selectedImageBytes == null
+                  ? 'Choose an image to identify'
+                  : 'Identify banana',
+            ),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               foregroundColor: AppColors.background,
@@ -589,18 +650,18 @@ class _ScanStats extends StatelessWidget {
       children: [
         Expanded(
           child: _MiniStat(
-            icon: Icons.center_focus_strong,
-            value: 'On-device',
-            label: 'AI analysis',
+            icon: Icons.memory_rounded,
+            value: 'ResNet50',
+            label: 'On-device model',
             color: AppColors.gold,
           ),
         ),
         SizedBox(width: 10),
         Expanded(
           child: _MiniStat(
-            icon: Icons.eco_outlined,
-            value: '5 types',
-            label: 'Banana varieties',
+            icon: Icons.auto_awesome,
+            value: 'Gemini assist',
+            label: 'Online AI insight',
             color: AppColors.freshGreen,
           ),
         ),
@@ -738,7 +799,7 @@ class _AnalysisOverlay extends StatelessWidget {
               ),
               SizedBox(height: 9),
               Text(
-                'Running MobileNetV2 on this device',
+                'Running ResNet50 on this device',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.mint, fontSize: 11),
               ),

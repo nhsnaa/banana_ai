@@ -1,5 +1,4 @@
-// Home screen: summarizes the signed-in user's scan activity and provides
-// shortcuts to scanning, history, the library, and app information.
+// Home screen: summarizes the signed-in user's scan activity and starts scans.
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -17,23 +16,19 @@ class DashboardScreen extends StatelessWidget {
     required this.scans,
     required this.onStartScan,
     required this.onOpenHistory,
-    required this.onOpenLibrary,
-    required this.onOpenAbout,
   });
 
   final AppUser user;
   final List<ScanResult> scans;
   final VoidCallback onStartScan;
   final VoidCallback onOpenHistory;
-  final VoidCallback onOpenLibrary;
-  final VoidCallback onOpenAbout;
 
   @override
   Widget build(BuildContext context) {
     final varietyCount = scans.map((scan) => scan.variety.name).toSet().length;
     final averageConfidence =
         scans.isEmpty
-            ? 0
+            ? null
             : (scans.fold<int>(0, (total, scan) => total + scan.confidence) /
                     scans.length)
                 .round();
@@ -47,7 +42,7 @@ class DashboardScreen extends StatelessWidget {
     }
     final mostCommonVariety =
         varietyCounts.entries.isEmpty
-            ? '—'
+            ? '-'
             : varietyCounts.entries
                 .reduce((a, b) => a.value >= b.value ? a : b)
                 .key;
@@ -164,8 +159,11 @@ class DashboardScreen extends StatelessWidget {
                   Expanded(
                     child: _StatCard(
                       icon: Icons.insights,
-                      value: '$averageConfidence%',
-                      label: 'Avg. confidence',
+                      value:
+                          averageConfidence == null
+                              ? '-'
+                              : '$averageConfidence%',
+                      label: 'Avg. model score',
                       color: AppColors.blue,
                     ),
                   ),
@@ -184,88 +182,40 @@ class DashboardScreen extends StatelessWidget {
           ),
           SizedBox(height: 18),
           _FeedbackActivityChart(scans: scans),
-          SectionTitle(title: 'Quick Access'),
-          Row(
-            children: [
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.camera_alt_outlined,
-                  label: 'Scan',
-                  onPressed: onStartScan,
+          Padding(
+            padding: const EdgeInsets.only(top: 20, bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Text(
+                      'Recent Scans',
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.menu_book_outlined,
-                  label: 'Library',
-                  onPressed: onOpenLibrary,
-                ),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.history_outlined,
-                  label: 'History',
-                  onPressed: onOpenHistory,
-                ),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: _QuickAction(
-                  icon: Icons.info_outline,
-                  label: 'About',
-                  onPressed: onOpenAbout,
-                ),
-              ),
-            ],
+                if (scans.isNotEmpty)
+                  TextButton(
+                    onPressed: onOpenHistory,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.gold,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 40),
+                    ),
+                    child: Text('View all'),
+                  ),
+              ],
+            ),
           ),
-          SectionTitle(title: 'Recent Scans'),
           if (latestScans.isEmpty)
             _EmptyActivity(onStartScan: onStartScan)
-          else ...[
+          else
             ...latestScans.map((scan) => _RecentScanTile(scan: scan)),
-            SizedBox(height: 4),
-            TextButton.icon(
-              onPressed: onOpenHistory,
-              icon: Icon(Icons.history),
-              label: Text('Open full history'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.gold),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.text,
-        side: BorderSide(color: AppColors.border),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: AppColors.gold, size: 20),
-          SizedBox(height: 5),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );

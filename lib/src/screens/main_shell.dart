@@ -16,7 +16,6 @@ import '../theme/app_colors.dart';
 import '../services/app_preferences_store.dart';
 import '../services/scan_history_store.dart';
 import '../services/scan_cloud_sync_service.dart';
-import 'about_screen.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
 import 'library_screen.dart';
@@ -163,6 +162,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       imageThumbnailBase64: _createThumbnail(imageBytes),
       alternatives: result.alternatives,
       hasCompleteTopThree: result.hasCompleteTopThree,
+      geminiInsight: result.geminiInsight,
+      modelPredictionLabel: result.modelPredictionLabel,
+      modelPredictionConfidence: result.modelPredictionConfidence,
+      geminiStatus: result.geminiStatus,
     );
     final cloudId = _cloudSync?.createScanId();
 
@@ -338,12 +341,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         scans: _scanHistory,
         onStartScan: () => _selectDestination(1),
         onOpenHistory: () => _selectDestination(3),
-        onOpenLibrary: () => _selectDestination(2),
-        onOpenAbout: () {
-          Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => AboutScreen()));
-        },
       ),
       ScanScreen(
         key: ValueKey(_scanSession),
@@ -407,42 +404,111 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ],
       ),
       bottomNavigationBar: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
           child: Container(
             decoration: BoxDecoration(
               color: AppColors.background.withValues(alpha: 0.92),
-              border: Border(top: BorderSide(color: AppColors.border)),
             ),
-            child: NavigationBar(
-              height: 68,
-              selectedIndex: _index,
-              onDestinationSelected: _selectDestination,
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              indicatorColor: AppColors.gold.withValues(alpha: 0.22),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              destinations: [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  label: 'Home',
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    _BottomNavigationItem(
+                      icon: Icons.home_outlined,
+                      label: 'Home',
+                      selected: _index == 0,
+                      onTap: () => _selectDestination(0),
+                    ),
+                    _BottomNavigationItem(
+                      icon: Icons.camera_alt,
+                      label: 'Scan',
+                      selected: _index == 1,
+                      onTap: () => _selectDestination(1),
+                    ),
+                    _BottomNavigationItem(
+                      icon: Icons.menu_book,
+                      label: 'Library',
+                      selected: _index == 2,
+                      onTap: () => _selectDestination(2),
+                    ),
+                    _BottomNavigationItem(
+                      icon: Icons.history,
+                      label: 'History',
+                      selected: _index == 3,
+                      onTap: () => _selectDestination(3),
+                    ),
+                    _BottomNavigationItem(
+                      icon: Icons.settings,
+                      label: 'Settings',
+                      selected: _index == 4,
+                      onTap: () => _selectDestination(4),
+                    ),
+                  ],
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.camera_alt),
-                  label: 'Scan',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavigationItem extends StatelessWidget {
+  const _BottomNavigationItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox.expand(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 40,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? AppColors.gold.withValues(alpha: 0.18)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 24,
+                    color: selected ? AppColors.gold : AppColors.muted,
+                  ),
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.menu_book),
-                  label: 'Library',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history),
-                  label: 'History',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.settings),
-                  label: 'Settings',
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? AppColors.text : AppColors.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ],
             ),

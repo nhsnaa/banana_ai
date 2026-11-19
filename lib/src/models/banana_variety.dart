@@ -67,6 +67,10 @@ class ScanResult {
     this.imageThumbnailBase64,
     this.alternatives = const [],
     this.hasCompleteTopThree = false,
+    this.geminiInsight,
+    this.modelPredictionLabel,
+    this.modelPredictionConfidence,
+    this.geminiStatus = 'not_configured',
   });
 
   final BananaVariety variety;
@@ -81,6 +85,10 @@ class ScanResult {
   final String? imageThumbnailBase64;
   final List<PredictionAlternative> alternatives;
   final bool hasCompleteTopThree;
+  final GeminiScanInsight? geminiInsight;
+  final String? modelPredictionLabel;
+  final int? modelPredictionConfidence;
+  final String geminiStatus;
 
   ScanResult copyWith({
     int? scanResultId,
@@ -103,6 +111,42 @@ class ScanResult {
       imageThumbnailBase64: imageThumbnailBase64,
       alternatives: alternatives,
       hasCompleteTopThree: hasCompleteTopThree,
+      geminiInsight: geminiInsight,
+      modelPredictionLabel: modelPredictionLabel,
+      modelPredictionConfidence: modelPredictionConfidence,
+      geminiStatus: geminiStatus,
     );
   }
 }
+
+class GeminiScanInsight {
+  const GeminiScanInsight({
+    this.suggestedVariety,
+    required this.reason,
+    required this.ripeness,
+    required this.storageTip,
+  });
+
+  final String? suggestedVariety;
+  final String reason;
+  final String ripeness;
+  final String storageTip;
+
+  Map<String, Object?> toJson() => {
+    'suggestedVariety': suggestedVariety,
+    'reason': reason,
+    'ripeness': ripeness,
+    'storageTip': storageTip,
+  };
+
+  factory GeminiScanInsight.fromJson(Map<String, dynamic> json) {
+    return GeminiScanInsight(
+      suggestedVariety: json['suggestedVariety'] as String?,
+      reason: json['reason'] as String? ?? '',
+      ripeness: json['ripeness'] as String? ?? 'Uncertain',
+      storageTip: json['storageTip'] as String? ?? '',
+    );
+  }
+}
+
+// flutter run -d A6UOEYIZ8PH6INON --dart-define="GEMINI_API_KEY=$env:GEMINI_API_KEY"

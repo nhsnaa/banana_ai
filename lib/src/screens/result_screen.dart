@@ -90,6 +90,8 @@ class ResultScreen extends StatelessWidget {
                 alternatives: result.alternatives,
                 showAlternatives: !isHistoryView,
               ),
+              SizedBox(height: 12),
+              _GeminiInsightPanel(result: result),
               if (isHistoryView) ...[
                 SizedBox(height: 12),
                 _TopPredictionsPanel(result: result),
@@ -100,41 +102,30 @@ class ResultScreen extends StatelessWidget {
                   result: result,
                   onFeedbackChanged: onFeedbackChanged,
                 ),
-              SectionTitle(title: 'Variety Guide'),
-              Padding(
-                padding: const EdgeInsets.only(left: 2, bottom: 10),
-                child: Text(
-                  'Typical reference traits. Size and ripeness are not measured from your photo.',
-                  style: TextStyle(color: AppColors.muted, height: 1.35),
-                ),
-              ),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 14,
-                childAspectRatio: 1.4,
+              SectionTitle(title: 'Variety snapshot'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  _TraitCard(
+                  _SnapshotChip(
                     icon: Icons.straighten,
-                    title: 'Typical length',
-                    value: _typicalLength(result.variety.length),
+                    label: _typicalLength(result.variety.length),
+                    color: AppColors.blue,
                   ),
-                  _TraitCard(
-                    icon: Icons.palette_outlined,
-                    title: 'Category',
-                    value: result.variety.category,
+                  _SnapshotChip(
+                    icon: Icons.category_outlined,
+                    label: result.variety.category,
+                    color: AppColors.gold,
                   ),
-                  _TraitCard(
+                  _SnapshotChip(
                     icon: Icons.restaurant_outlined,
-                    title: 'Best use',
-                    value: result.variety.commonUses.first,
+                    label: result.variety.commonUses.first,
+                    color: AppColors.freshGreen,
                   ),
-                  _TraitCard(
+                  _SnapshotChip(
                     icon: Icons.wb_sunny_outlined,
-                    title: 'Ripe cue',
-                    value: result.variety.ripenessSummary,
+                    label: result.variety.ripenessSummary,
+                    color: AppColors.purple,
                   ),
                 ],
               ),
@@ -249,6 +240,418 @@ This result is an AI prediction from a submitted image.''';
         ),
       );
     }
+  }
+}
+
+class _GeminiInsightPanel extends StatelessWidget {
+  const _GeminiInsightPanel({required this.result});
+
+  final ScanResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final insight = result.geminiInsight;
+    if (insight == null) {
+      final isConfigured = result.geminiStatus != 'not_configured';
+      return AppCard(
+        color: AppColors.cardAlt,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              isConfigured ? Icons.cloud_off_outlined : Icons.key_outlined,
+              color: isConfigured ? AppColors.gold : AppColors.muted,
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isConfigured
+                        ? 'Gemini unavailable'
+                        : 'Gemini not configured',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    isConfigured
+                        ? 'No response this time. Showing the on-device result.'
+                        : 'No API key in this build. Showing the on-device result.',
+                    style: TextStyle(color: AppColors.muted, height: 1.35),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final suggestedVariety = insight.suggestedVariety;
+    final modelLabel = result.modelPredictionLabel;
+    final modelScore = result.modelPredictionConfidence;
+    final hasSpeciesAgreement =
+        suggestedVariety != null &&
+        modelLabel != null &&
+        _normalizeSpeciesLabel(suggestedVariety) ==
+            _normalizeSpeciesLabel(modelLabel);
+    final ripenessIndex = _ripenessIndex(insight.ripeness);
+    final ripenessColor =
+        ripenessIndex < 0 ? AppColors.muted : _ripenessColors[ripenessIndex];
+
+    return AppCard(
+      color: AppColors.cardAlt,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome, color: AppColors.gold, size: 20),
+              SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Gemini additional insight',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.freshGreen.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'LIVE',
+                  style: TextStyle(
+                    color: AppColors.freshGreen,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (suggestedVariety != null && modelLabel != null) ...[
+            SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: (hasSpeciesAgreement
+                        ? AppColors.freshGreen
+                        : AppColors.gold)
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: (hasSpeciesAgreement
+                          ? AppColors.freshGreen
+                          : AppColors.gold)
+                      .withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    hasSpeciesAgreement
+                        ? Icons.check_circle_outline
+                        : Icons.compare_arrows_rounded,
+                    color:
+                        hasSpeciesAgreement
+                            ? AppColors.freshGreen
+                            : AppColors.gold,
+                    size: 18,
+                  ),
+                  SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      hasSpeciesAgreement
+                          ? 'The on-device model and Gemini both suggest $modelLabel.'
+                          : 'The suggestions differ. The on-device model remains the primary result.',
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (modelLabel != null) ...[
+            SizedBox(height: 14),
+            _SourceResultRow(
+              icon: Icons.memory_rounded,
+              tint: AppColors.blue,
+              source: 'On-device model',
+              label: modelLabel,
+              detail: modelScore == null ? null : 'Model score $modelScore%',
+            ),
+          ],
+          if (suggestedVariety != null) ...[
+            SizedBox(height: 14),
+            _SourceResultRow(
+              icon: Icons.auto_awesome,
+              tint: AppColors.gold,
+              source: 'Gemini suggestion',
+              label: suggestedVariety,
+              detail: 'Visual suggestion; not a calibrated score',
+            ),
+            if (insight.reason.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 44, top: 7),
+                child: Text(
+                  insight.reason,
+                  style: TextStyle(color: AppColors.muted, height: 1.45),
+                ),
+              ),
+            ],
+          ],
+          SizedBox(height: 20),
+          Divider(height: 1, color: AppColors.border),
+          SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Ripeness from photo',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                insight.ripeness,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: ripenessColor,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14),
+          _RipenessTrack(activeIndex: ripenessIndex),
+          if (insight.storageTip.isNotEmpty) ...[
+            SizedBox(height: 18),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.tips_and_updates_outlined, color: AppColors.gold),
+                SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    insight.storageTip,
+                    style: TextStyle(color: AppColors.text, height: 1.45),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          SizedBox(height: 16),
+          Text(
+            'Visual estimate only. Ripeness is not measured by the app.',
+            style: TextStyle(
+              color: AppColors.muted,
+              fontSize: 11,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _ripenessLabels = ['Green', 'Turning', 'Ripe', 'Overripe'];
+const _ripenessColors = [
+  Color(0xFF36C275),
+  Color(0xFF9BCB42),
+  Color(0xFFFFC533),
+  Color(0xFFEB8A32),
+];
+
+int _ripenessIndex(String label) {
+  final value = label.toLowerCase();
+  if (value.contains('uncertain') || value.contains('unclear')) return -1;
+  if (value.contains('overripe') || value.contains('over-ripe')) return 3;
+  if (value.contains('unripe') || value.contains('green')) return 0;
+  if (value.contains('turn')) return 1;
+  if (value.contains('ripe') || value.contains('yellow')) return 2;
+  return -1;
+}
+
+class _SourceResultRow extends StatelessWidget {
+  const _SourceResultRow({
+    required this.icon,
+    required this.tint,
+    required this.source,
+    required this.label,
+    this.detail,
+  });
+
+  final IconData icon;
+  final Color tint;
+  final String source;
+  final String label;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: tint.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, color: tint, size: 18),
+        ),
+        SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      source,
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                  ),
+                  if (detail != null) ...[
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        detail!,
+                        textAlign: TextAlign.end,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: tint, fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RipenessTrack extends StatelessWidget {
+  const _RipenessTrack({required this.activeIndex});
+
+  final int activeIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(_ripenessLabels.length, (index) {
+        final selected = index == activeIndex;
+        final color = _ripenessColors[index];
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: index == 3 ? 0 : 6),
+            child: Column(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  height: selected ? 12 : 8,
+                  decoration: BoxDecoration(
+                    color: selected ? color : color.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                SizedBox(height: 5),
+                Text(
+                  _ripenessLabels[index],
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(
+                    color: selected ? color : AppColors.muted,
+                    fontSize: 10,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _SnapshotChip extends StatelessWidget {
+  const _SnapshotChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 320),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -567,7 +970,7 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
               SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'Was this identification correct?',
+                  'Is ${widget.result.variety.name} correct?',
                   style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
@@ -579,15 +982,15 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
           SizedBox(height: 7),
           Text(
             _status == ScanFeedbackStatus.unanswered
-                ? 'Tell us whether the prediction looks right. If it is wrong, choose the label you believe is correct.'
-                : 'Saved response: ${_scanStatusLabel(_status)}. This is stored for review and does not retrain the model.',
+                ? 'Rate the variety shown above. The ResNet50 prediction and Gemini suggestion are shown separately when available.'
+                : 'Saved: ${_scanStatusLabel(_status)} for the final result. This feedback does not automatically retrain either model.',
             style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
           if (_status == ScanFeedbackStatus.incorrect &&
               _correctedLabel != null) ...[
             SizedBox(height: 8),
             Text(
-              'Suggested label: $_correctedLabel',
+              'Your suggested variety: $_correctedLabel',
               style: TextStyle(
                 color: AppColors.gold,
                 fontWeight: FontWeight.w800,
@@ -656,10 +1059,13 @@ class _ResultHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final geminiSelectedThisVariety = _isGeminiSelected(result);
     final badgeColor = isHistoryView ? AppColors.mint : confidenceColor;
     final badgeLabel =
         isHistoryView
             ? 'Saved scan'
+            : geminiSelectedThisVariety
+            ? 'Gemini-assisted match'
             : needsReview
             ? 'Review suggested'
             : 'Model prediction';
@@ -708,6 +1114,8 @@ class _ResultHero extends StatelessWidget {
                     Icon(
                       isHistoryView
                           ? Icons.history
+                          : geminiSelectedThisVariety
+                          ? Icons.auto_awesome
                           : needsReview
                           ? Icons.info_outline
                           : Icons.auto_awesome,
@@ -736,7 +1144,11 @@ class _ResultHero extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    needsReview ? 'Possible match' : 'Identified variety',
+                    geminiSelectedThisVariety
+                        ? 'Gemini second opinion'
+                        : needsReview
+                        ? 'Possible match'
+                        : 'Identified variety',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.82),
                       fontSize: 12,
@@ -791,79 +1203,114 @@ class _ConfidencePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.insights_outlined, color: color),
-              SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  needsReview ? 'Review recommended' : 'Model score',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              Text(
-                '${result.confidence}%',
-                style: TextStyle(color: color, fontWeight: FontWeight.w900),
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
-          LinearProgressIndicator(
-            value: result.confidence / 100,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(8),
-            backgroundColor: AppColors.background,
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
-          SizedBox(height: 10),
-          Text(
-            needsReview
-                ? 'This is the model score for its top class, not a measure of overall accuracy. Treat this as tentative and try a clear, close-up photo.'
-                : 'The model favored this variety. Its score is not a guarantee that the identification is correct.',
-            style: TextStyle(color: AppColors.muted, height: 1.35),
-          ),
-          if (showAlternatives && needsReview && alternatives.isNotEmpty) ...[
-            SizedBox(height: 14),
-            Divider(height: 1, color: AppColors.border),
-            SizedBox(height: 12),
-            Text(
-              'Other possible matches',
-              style: TextStyle(
-                color: AppColors.text,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            SizedBox(height: 3),
-            Text(
-              'Next-highest model scores, not confirmed identifications.',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-            SizedBox(height: 8),
-            ...alternatives.map(
-              (alternative) => Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        alternative.name,
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: result.confidence / 100,
+                        strokeWidth: 6,
+                        strokeCap: StrokeCap.round,
+                        backgroundColor: AppColors.background,
+                        valueColor: AlwaysStoppedAnimation<Color>(color),
                       ),
                     ),
                     Text(
-                      '${alternative.score}%',
+                      '${result.confidence}%',
                       style: TextStyle(
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'On-device model',
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      needsReview
+                          ? 'Review suggested for this match'
+                          : 'Model favored this match',
+                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 11),
+          Text(
+            'Score for ${result.variety.name}; not Gemini confidence or overall model accuracy.',
+            style: TextStyle(color: AppColors.muted, height: 1.35),
+          ),
+          if (showAlternatives && needsReview && alternatives.isNotEmpty) ...[
+            SizedBox(height: 12),
+            Divider(height: 1, color: AppColors.border),
+            SizedBox(height: 9),
+            Text(
+              'Other ResNet50 matches',
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+            SizedBox(height: 5),
+            ...alternatives.map(
+              (alternative) => Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            alternative.name,
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${alternative.score}%',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: alternative.score / 100,
+                        minHeight: 5,
+                        backgroundColor: AppColors.background,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.muted,
+                        ),
                       ),
                     ),
                   ],
@@ -1191,45 +1638,17 @@ IconData _scanStatusIcon(ScanFeedbackStatus status) => switch (status) {
   ScanFeedbackStatus.unsure => Icons.more_horiz,
 };
 
-class _TraitCard extends StatelessWidget {
-  const _TraitCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: AppColors.gold, size: 20),
-          SizedBox(height: 7),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.muted, fontSize: 12),
-          ),
-          SizedBox(height: 3),
-          Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+bool _isGeminiSelected(ScanResult result) {
+  final geminiLabel = result.geminiInsight?.suggestedVariety;
+  final modelLabel = result.modelPredictionLabel;
+  if (geminiLabel == null || modelLabel == null) return false;
+  return _normalizeSpeciesLabel(geminiLabel) ==
+          _normalizeSpeciesLabel(result.variety.name) &&
+      _normalizeSpeciesLabel(modelLabel) !=
+          _normalizeSpeciesLabel(result.variety.name);
 }
+
+String _normalizeSpeciesLabel(String value) => value
+    .toLowerCase()
+    .replaceAll('pisang', '')
+    .replaceAll(RegExp(r'[^a-z0-9]'), '');

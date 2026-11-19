@@ -10,7 +10,7 @@ class AppDatabase {
 
   static final AppDatabase instance = AppDatabase._();
   static const _databaseName = 'banana_id.db';
-  static const _databaseVersion = 8;
+  static const _databaseVersion = 10;
 
   Database? _database;
 
@@ -83,6 +83,22 @@ class AppDatabase {
       await database.execute('ALTER TABLE scans ADD COLUMN cloud_id TEXT');
       await database.execute(
         'CREATE INDEX scans_cloud_id_index ON scans(cloud_id)',
+      );
+    }
+    if (oldVersion < 9) {
+      await database.execute(
+        'ALTER TABLE scan_results ADD COLUMN gemini_insight_json TEXT',
+      );
+      await database.execute(
+        'ALTER TABLE scan_results ADD COLUMN model_prediction_label TEXT',
+      );
+      await database.execute(
+        'ALTER TABLE scan_results ADD COLUMN model_prediction_confidence INTEGER',
+      );
+    }
+    if (oldVersion < 10) {
+      await database.execute(
+        "ALTER TABLE scan_results ADD COLUMN gemini_status TEXT NOT NULL DEFAULT 'not_configured'",
       );
     }
   }
@@ -159,6 +175,10 @@ class AppDatabase {
         corrected_label TEXT,
         alternatives_json TEXT,
         ranking_complete INTEGER NOT NULL DEFAULT 0 CHECK (ranking_complete IN (0, 1)),
+        gemini_insight_json TEXT,
+        model_prediction_label TEXT,
+        model_prediction_confidence INTEGER,
+        gemini_status TEXT NOT NULL DEFAULT 'not_configured',
         FOREIGN KEY (scan_id) REFERENCES scans(scan_id) ON DELETE CASCADE,
         FOREIGN KEY (variety_id) REFERENCES banana_varieties(variety_id)
       )

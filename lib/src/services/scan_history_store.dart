@@ -22,6 +22,10 @@ class ScanHistoryStore {
              scan_results.confidence_score, scan_results.feedback_status,
              scan_results.corrected_label,
              scan_results.alternatives_json, scan_results.ranking_complete,
+             scan_results.gemini_insight_json,
+             scan_results.model_prediction_label,
+             scan_results.model_prediction_confidence,
+             scan_results.gemini_status,
              banana_varieties.name_malay
       FROM scans
       INNER JOIN scan_results ON scan_results.scan_id = scans.scan_id
@@ -56,6 +60,13 @@ class ScanHistoryStore {
         imageThumbnailBase64: row['image_thumbnail'] as String?,
         alternatives: alternatives,
         hasCompleteTopThree: (row['ranking_complete'] as num) == 1,
+        geminiInsight: _decodeGeminiInsight(
+          row['gemini_insight_json'] as String?,
+        ),
+        modelPredictionLabel: row['model_prediction_label'] as String?,
+        modelPredictionConfidence:
+            (row['model_prediction_confidence'] as num?)?.round(),
+        geminiStatus: row['gemini_status'] as String? ?? 'not_configured',
       );
     }).toList();
   }
@@ -105,6 +116,13 @@ class ScanHistoryStore {
               .toList(),
         ),
         'ranking_complete': scan.hasCompleteTopThree ? 1 : 0,
+        'gemini_insight_json':
+            scan.geminiInsight == null
+                ? null
+                : jsonEncode(scan.geminiInsight!.toJson()),
+        'model_prediction_label': scan.modelPredictionLabel,
+        'model_prediction_confidence': scan.modelPredictionConfidence,
+        'gemini_status': scan.geminiStatus,
       });
     });
   }
@@ -119,7 +137,11 @@ class ScanHistoryStore {
              scans.scan_type, scans.scanned_date,
              scan_results.confidence_score, scan_results.feedback_status,
              scan_results.corrected_label, scan_results.alternatives_json,
-             scan_results.ranking_complete, banana_varieties.name_malay
+             scan_results.ranking_complete, scan_results.gemini_insight_json,
+             scan_results.model_prediction_label,
+             scan_results.model_prediction_confidence,
+             scan_results.gemini_status,
+             banana_varieties.name_malay
       FROM scans
       INNER JOIN scan_results ON scan_results.scan_id = scans.scan_id
       INNER JOIN banana_varieties ON banana_varieties.variety_id = scan_results.variety_id
@@ -172,6 +194,8 @@ class ScanHistoryStore {
               .toList()
           : const [],
     );
+    final rawGemini = data['geminiInsight'];
+    final geminiJson = rawGemini is Map ? jsonEncode(rawGemini) : null;
 
     final database = await _database.database;
     await database.transaction((transaction) async {
@@ -204,6 +228,11 @@ class ScanHistoryStore {
         'corrected_label': data['correctedLabel'] as String?,
         'alternatives_json': alternativesJson,
         'ranking_complete': data['rankingComplete'] == true ? 1 : 0,
+        'gemini_insight_json': geminiJson,
+        'model_prediction_label': data['modelPredictionLabel'] as String?,
+        'model_prediction_confidence':
+            (data['modelPredictionConfidence'] as num?)?.round(),
+        'gemini_status': data['geminiStatus'] as String? ?? 'not_configured',
       };
 
       if (existingScans.isEmpty) {
@@ -274,6 +303,19 @@ class ScanHistoryStore {
       return const [];
     } on TypeError {
       return const [];
+    }
+  }
+
+  GeminiScanInsight? _decodeGeminiInsight(String? json) {
+    if (json == null || json.isEmpty) return null;
+    try {
+      return GeminiScanInsight.fromJson(
+        jsonDecode(json) as Map<String, dynamic>,
+      );
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
     }
   }
 

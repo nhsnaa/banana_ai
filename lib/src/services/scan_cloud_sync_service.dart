@@ -97,6 +97,10 @@ class ScanCloudSyncService {
               )
               .toList(),
       'rankingComplete': scan.hasCompleteTopThree,
+      'geminiInsight': scan.geminiInsight?.toJson(),
+      'modelPredictionLabel': scan.modelPredictionLabel,
+      'modelPredictionConfidence': scan.modelPredictionConfidence,
+      'geminiStatus': scan.geminiStatus,
       'updatedAt': DateTime.now().toIso8601String(),
     });
   }
@@ -173,6 +177,13 @@ class ScanCloudSyncService {
       'correctedLabel': row['corrected_label'],
       'alternatives': alternatives,
       'rankingComplete': (row['ranking_complete'] as num) == 1,
+      'geminiInsight':
+          row['gemini_insight_json'] == null
+              ? null
+              : jsonDecode(row['gemini_insight_json'] as String),
+      'modelPredictionLabel': row['model_prediction_label'],
+      'modelPredictionConfidence': row['model_prediction_confidence'],
+      'geminiStatus': row['gemini_status'],
       'updatedAt': DateTime.now().toIso8601String(),
     };
   }

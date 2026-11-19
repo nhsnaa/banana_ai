@@ -1,6 +1,8 @@
 // App entry point: initializes Firebase, builds the global theme, and chooses
 // between the signed-out and signed-in parts of BananaID.
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
@@ -15,6 +17,12 @@ Future<void> main() async {
   // Flutter plugins (including Firebase) need the engine initialized first.
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid:
+        kDebugMode
+            ? const AndroidDebugProvider()
+            : const AndroidPlayIntegrityProvider(),
+  );
   runApp(const BananaIdApp());
 }
 

@@ -47,7 +47,9 @@ dependencies:
   cloud_firestore: ^7.1.0
   firebase_core: ^5.1.0
   firebase_auth: ^7.0.1
+  firebase_app_check: ^0.5.1
   google_sign_in: ^7.2.0
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
@@ -66,7 +68,7 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   assets:
-    - assets/banana_classifier_mobilenetv3small_experiment_b.tflite
+    - assets/bananaid_resnet50.tflite
     - assets/images/pisang_cavendish.png
     - assets/images/pisang_shaba.png
     - assets/images/pisang_mas.png
