@@ -65,8 +65,19 @@ Return only JSON with keys: variety (string or null), reason (short string), rip
         .timeout(const Duration(seconds: 40));
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      var detail = '';
+      try {
+        final errorBody = jsonDecode(response.body) as Map<String, dynamic>;
+        final apiError = errorBody['error'] as Map<String, dynamic>?;
+        detail = (apiError?['message'] as String? ?? '').trim();
+      } on FormatException {
+        detail = '';
+      } on TypeError {
+        detail = '';
+      }
       throw GeminiRequestException(
-        'Gemini request failed (${response.statusCode}).',
+        'Gemini request failed (${response.statusCode})'
+        '${detail.isEmpty ? '.' : ': $detail'}',
       );
     }
 

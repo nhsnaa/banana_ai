@@ -8,6 +8,7 @@ import 'dart:ui';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 
 import '../models/app_user.dart';
@@ -22,6 +23,8 @@ import 'library_screen.dart';
 import 'result_screen.dart';
 import 'scan_screen.dart';
 import 'settings_screen.dart';
+
+enum _NetworkStatus { checking, offline, internetUnverified, online, unknown }
 
 class MainShell extends StatefulWidget {
   const MainShell({
@@ -49,8 +52,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   ScanCloudSyncService? _cloudSync;
   final AppPreferencesStore _preferencesStore = AppPreferencesStore();
   List<ScanResult> _scanHistory = [];
-  List<ConnectivityResult>? _connectivity;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  _NetworkStatus _networkStatus = _NetworkStatus.checking;
+  int _networkCheckId = 0;
   AppPreferences _preferences = AppPreferences.defaults;
   bool _isLoadingHistory = true;
 
@@ -64,9 +68,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _loadPreferences();
     _loadConnectivity();
     _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
-      _setConnectivity,
-      onError:
-          (Object error) => debugPrint('Connectivity update failed: $error'),
+      (results) => unawaited(_updateNetworkStatus(results)),
+      onError: (Object error) {
+        debugPrint('Connectivity update failed: $error');
+        _setNetworkStatus(_NetworkStatus.unknown);
+      },
     );
   }
 
@@ -85,17 +91,54 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   Future<void> _loadConnectivity() async {
+    final checkId = ++_networkCheckId;
+    _setNetworkStatus(_NetworkStatus.checking);
     try {
       final results = await Connectivity().checkConnectivity();
-      _setConnectivity(results);
+      if (!mounted || checkId != _networkCheckId) return;
+      await _probeInternet(results, checkId);
     } catch (error) {
+      if (checkId != _networkCheckId) return;
       debugPrint('Unable to check network connection: $error');
+      _setNetworkStatus(_NetworkStatus.unknown);
     }
   }
 
-  void _setConnectivity(List<ConnectivityResult> results) {
+  Future<void> _updateNetworkStatus(List<ConnectivityResult> results) async {
+    final checkId = ++_networkCheckId;
+    await _probeInternet(results, checkId);
+  }
+
+  Future<void> _probeInternet(
+    List<ConnectivityResult> results,
+    int checkId,
+  ) async {
+    final hasNetwork =
+        results.isNotEmpty && !results.contains(ConnectivityResult.none);
+    if (!hasNetwork) {
+      _setNetworkStatus(_NetworkStatus.offline);
+      return;
+    }
+
+    _setNetworkStatus(_NetworkStatus.checking);
+    var status = _NetworkStatus.internetUnverified;
+    try {
+      // A Wi-Fi or mobile link alone does not prove that internet is reachable.
+      final response = await http
+          .get(Uri.https('connectivitycheck.gstatic.com', 'generate_204'))
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode == 204) status = _NetworkStatus.online;
+    } catch (error) {
+      debugPrint('Could not verify internet access: $error');
+    }
+
+    if (!mounted || checkId != _networkCheckId) return;
+    setState(() => _networkStatus = status);
+  }
+
+  void _setNetworkStatus(_NetworkStatus status) {
     if (!mounted) return;
-    setState(() => _connectivity = results);
+    setState(() => _networkStatus = status);
   }
 
   void _updateCurrentUser(AppUser user) {
@@ -365,18 +408,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
     ];
 
-    final hasNetwork =
-        _connectivity == null
-            ? null
-            : _connectivity!.isNotEmpty &&
-                !_connectivity!.contains(ConnectivityResult.none);
-
     return Scaffold(
       body: Column(
         children: [
           SafeArea(
             bottom: false,
-            child: _NetworkStatusStrip(hasNetwork: hasNetwork),
+            child: _NetworkStatusStrip(status: _networkStatus),
           ),
           Expanded(
             child: MediaQuery.removePadding(
@@ -520,16 +557,32 @@ class _BottomNavigationItem extends StatelessWidget {
 }
 
 class _NetworkStatusStrip extends StatelessWidget {
-  const _NetworkStatusStrip({required this.hasNetwork});
+  const _NetworkStatusStrip({required this.status});
 
-  final bool? hasNetwork;
+  final _NetworkStatus status;
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (hasNetwork) {
-      true => AppColors.freshGreen,
-      false => AppColors.gold,
-      null => AppColors.muted,
+    final color = switch (status) {
+      _NetworkStatus.online => AppColors.freshGreen,
+      _NetworkStatus.internetUnverified => AppColors.gold,
+      _NetworkStatus.offline => AppColors.muted,
+      _NetworkStatus.checking => AppColors.muted,
+      _NetworkStatus.unknown => AppColors.muted,
+    };
+    final icon = switch (status) {
+      _NetworkStatus.online => Icons.wifi_rounded,
+      _NetworkStatus.offline => Icons.wifi_off_rounded,
+      _NetworkStatus.internetUnverified => Icons.cloud_off_outlined,
+      _NetworkStatus.checking => Icons.sync_rounded,
+      _NetworkStatus.unknown => Icons.help_outline_rounded,
+    };
+    final label = switch (status) {
+      _NetworkStatus.online => 'Internet available',
+      _NetworkStatus.offline => 'Offline - local history available',
+      _NetworkStatus.internetUnverified => 'Internet access not verified',
+      _NetworkStatus.checking => 'Checking internet...',
+      _NetworkStatus.unknown => 'Connection status unavailable',
     };
     return Container(
       height: 30,
@@ -539,22 +592,10 @@ class _NetworkStatusStrip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            switch (hasNetwork) {
-              true => Icons.wifi_rounded,
-              false => Icons.wifi_off_rounded,
-              null => Icons.sync_rounded,
-            },
-            size: 14,
-            color: color,
-          ),
+          Icon(icon, size: 14, color: color),
           SizedBox(width: 6),
           Text(
-            switch (hasNetwork) {
-              true => 'Network connected - internet access may vary',
-              false => 'Offline - local history available',
-              null => 'Checking network...',
-            },
+            label,
             style: TextStyle(
               color: color,
               fontSize: 11,

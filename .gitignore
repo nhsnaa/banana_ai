@@ -49,3 +49,9 @@ tmp_fyp_*.txt
 tmp_ui_references/
 .agents/
 .codex/
+
+# Local API keys and Firebase app configuration
+.env.local.json
+.env.*.local
+/android/app/google-services.json
+/lib/firebase_options.dart

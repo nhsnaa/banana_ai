@@ -1,5 +1,6 @@
 // User profile, local app preferences, theme controls, and sign-out actions.
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/app_user.dart';
 import '../services/app_preferences_store.dart';
@@ -26,6 +27,7 @@ class SettingsScreen extends StatelessWidget {
   final Future<void> Function(AppPreferences value) onPreferencesChanged;
   final ValueChanged<bool> onThemeChanged;
   final AuthService _authService = AuthService();
+  late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
   Future<void> _savePreferences(
     BuildContext context,
@@ -295,11 +297,24 @@ class SettingsScreen extends StatelessWidget {
               );
             },
           ),
-          _SettingsTile(
-            icon: Icons.info_outline,
-            title: 'App version',
-            subtitle: 'BananaID 1.0.0 - FYP prototype',
-            onTap: () => _showAppInformation(context),
+          FutureBuilder<PackageInfo>(
+            future: _packageInfo,
+            builder: (context, snapshot) {
+              final packageInfo = snapshot.data;
+              final subtitle = switch (snapshot.connectionState) {
+                ConnectionState.waiting => 'Reading installed version...',
+                _ when packageInfo != null =>
+                  'Version ${packageInfo.version} (build ${packageInfo.buildNumber})',
+                _ => 'Installed version unavailable',
+              };
+
+              return _SettingsTile(
+                icon: Icons.info_outline,
+                title: 'App version',
+                subtitle: subtitle,
+                onTap: () => _showAppInformation(context),
+              );
+            },
           ),
           SizedBox(height: 18),
           Text(
@@ -356,6 +371,19 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _showAppInformation(BuildContext context) async {
+    PackageInfo? packageInfo;
+    try {
+      packageInfo = await _packageInfo;
+    } catch (error) {
+      debugPrint('Unable to read installed app version: $error');
+    }
+    if (!context.mounted) return;
+
+    final versionText =
+        packageInfo == null
+            ? 'Installed version unavailable'
+            : 'Version ${packageInfo.version} (build ${packageInfo.buildNumber})';
+
     await showDialog<void>(
       context: context,
       builder:
@@ -373,7 +401,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             content: Text(
-              'Version 1.0.0\nFinal Year Project prototype\n\nBuilt with Flutter, ResNet50 TensorFlow Lite, Gemini, Firebase, and local SQLite storage.',
+              '$versionText\nFinal Year Project prototype\n\nBuilt with Flutter, ResNet50 TensorFlow Lite, Gemini, Firebase, and local SQLite storage.',
               style: TextStyle(color: AppColors.muted, height: 1.45),
             ),
             actions: [

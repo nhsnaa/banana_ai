@@ -141,7 +141,7 @@ class _ScanScreenState extends State<ScanScreen> {
       debugPrint('Banana classifier error: $error');
       if (!mounted) return;
       setState(() => _isAnalyzing = false);
-      await _showPredictionError();
+      await _showPredictionError(error);
     }
   }
 
@@ -229,7 +229,11 @@ class _ScanScreenState extends State<ScanScreen> {
     );
   }
 
-  Future<void> _showPredictionError() async {
+  Future<void> _showPredictionError(Object error) async {
+    final message =
+        error is UnsupportedError
+            ? 'Real banana identification is available in the BananaID Android app.'
+            : 'Try a clear photo with the banana visible, well lit, and filling most of the frame.';
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -254,7 +258,7 @@ class _ScanScreenState extends State<ScanScreen> {
             ],
           ),
           content: Text(
-            'Try a clear photo with the banana visible, well lit, and filling most of the frame.',
+            message,
             style: TextStyle(color: AppColors.muted, height: 1.4),
           ),
           actions: [
