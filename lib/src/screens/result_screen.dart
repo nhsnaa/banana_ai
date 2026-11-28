@@ -47,6 +47,14 @@ class ResultScreen extends StatelessWidget {
     final subtitle = isHistoryView ? result.dateLabel : 'AI analysis complete';
     final needsReview = result.confidence < 70;
     final confidenceColor = needsReview ? AppColors.gold : AppColors.freshGreen;
+    final geminiSuggestion = result.geminiInsight?.suggestedVariety;
+    final hasModelGeminiDisagreement =
+        geminiSuggestion != null &&
+        result.modelPredictionLabel != null &&
+        _normalizeSpeciesLabel(geminiSuggestion) !=
+            _normalizeSpeciesLabel(result.modelPredictionLabel!);
+    final shouldSuggestAnotherPhoto =
+        !isHistoryView && (needsReview || hasModelGeminiDisagreement);
 
     return Scaffold(
       body: _ResultPageSurface(
@@ -90,6 +98,13 @@ class ResultScreen extends StatelessWidget {
                 alternatives: result.alternatives,
                 showAlternatives: !isHistoryView,
               ),
+              if (shouldSuggestAnotherPhoto && onScanAgain != null) ...[
+                SizedBox(height: 12),
+                _PhotoRecoveryCard(
+                  hasModelGeminiDisagreement: hasModelGeminiDisagreement,
+                  onTryAgain: onScanAgain!,
+                ),
+              ],
               SizedBox(height: 12),
               _GeminiInsightPanel(result: result),
               if (isHistoryView) ...[
@@ -130,7 +145,7 @@ class ResultScreen extends StatelessWidget {
                 ],
               ),
               SectionTitle(title: 'Actions'),
-              if (!isHistoryView) ...[
+              if (!isHistoryView && !shouldSuggestAnotherPhoto) ...[
                 OutlinedButton.icon(
                   onPressed: onScanAgain,
                   icon: Icon(Icons.camera_alt),
@@ -846,62 +861,103 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
   }
 
   Future<String?> _chooseCorrectLabel() async {
-    return showDialog<String>(
+    return showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder:
-          (dialogContext) => AlertDialog(
-            backgroundColor: AppColors.card,
-            title: Text(
-              'What should the result be?',
-              style: TextStyle(color: AppColors.text),
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ListView(
-                shrinkWrap: true,
+          (sheetContext) => SafeArea(
+            top: false,
+            child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.76,
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Choose the label you believe is correct. It will be saved on this device for review.',
-                    style: TextStyle(color: AppColors.muted, height: 1.35),
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.muted.withValues(alpha: 0.48),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
                   ),
-                  SizedBox(height: 8),
-                  ...bananaVarieties
-                      .where(
-                        (variety) => variety.name != widget.result.variety.name,
-                      )
-                      .map(
-                        (variety) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            variety.name,
-                            style: TextStyle(color: AppColors.text),
-                          ),
-                          onTap:
-                              () =>
-                                  Navigator.of(dialogContext).pop(variety.name),
+                  SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppColors.gold.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          Icons.edit_note_rounded,
+                          color: AppColors.gold,
                         ),
                       ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.block_outlined,
-                      color: AppColors.danger,
-                    ),
-                    title: Text(
-                      'Non-banana',
-                      style: TextStyle(color: AppColors.text),
-                    ),
-                    onTap: () => Navigator.of(dialogContext).pop('Non-banana'),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Suggest the correct variety',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'Your suggestion is stored with this scan for review. It does not change the active model immediately.',
+                    style: TextStyle(color: AppColors.muted, height: 1.4),
+                  ),
+                  SizedBox(height: 16),
+                  ListView(
+                    shrinkWrap: true,
+                    children: [
+                      ...bananaVarieties
+                          .where(
+                            (variety) =>
+                                variety.name != widget.result.variety.name,
+                          )
+                          .map(
+                            (variety) => _CorrectionOption(
+                              icon: Icons.spa_outlined,
+                              label: variety.name,
+                              onTap:
+                                  () => Navigator.of(
+                                    sheetContext,
+                                  ).pop(variety.name),
+                            ),
+                          ),
+                      _CorrectionOption(
+                        icon: Icons.block_outlined,
+                        iconColor: AppColors.danger,
+                        label: 'Non-banana',
+                        onTap:
+                            () => Navigator.of(sheetContext).pop('Non-banana'),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text('Cancel'),
-              ),
-            ],
           ),
     );
   }
@@ -929,8 +985,8 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
         SnackBar(
           content: Text(
             status == ScanFeedbackStatus.incorrect
-                ? 'Correction saved on this device for later review.'
-                : 'Your response for this scan was saved on this device.',
+                ? 'Your suggested correction was saved with this scan.'
+                : 'Your response was saved with this scan.',
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.cardAlt,
@@ -966,11 +1022,25 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
         children: [
           Row(
             children: [
-              Icon(_scanStatusIcon(_status), color: statusColor),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOutBack,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder:
+                    (child, animation) => ScaleTransition(
+                      scale: animation,
+                      child: FadeTransition(opacity: animation, child: child),
+                    ),
+                child: Icon(
+                  _scanStatusIcon(_status),
+                  key: ValueKey(_status),
+                  color: statusColor,
+                ),
+              ),
               SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'Is ${widget.result.variety.name} correct?',
+                  'Help improve future model versions',
                   style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
@@ -982,9 +1052,50 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
           SizedBox(height: 7),
           Text(
             _status == ScanFeedbackStatus.unanswered
-                ? 'Rate the variety shown above. The ResNet50 prediction and Gemini suggestion are shown separately when available.'
-                : 'Saved: ${_scanStatusLabel(_status)} for the final result. This feedback does not automatically retrain either model.',
+                ? 'Was ${widget.result.variety.name} identified correctly?'
+                : 'Response recorded: ${_scanStatusLabel(_status)}. Reviewed feedback may guide a future model update; it does not change the active model.',
             style: TextStyle(color: AppColors.muted, height: 1.35),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            child:
+                _status == ScanFeedbackStatus.unanswered
+                    ? SizedBox.shrink()
+                    : Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.cloud_done_outlined,
+                                size: 18,
+                                color: statusColor,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Response saved for review',
+                                  style: TextStyle(
+                                    color: AppColors.text,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
           ),
           if (_status == ScanFeedbackStatus.incorrect &&
               _correctedLabel != null) ...[
@@ -998,27 +1109,32 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
             ),
           ],
           if (canRespond) ...[
-            SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            SizedBox(height: 16),
+            Row(
               children: [
-                _statusChoice(
+                _responseAction(
                   ScanFeedbackStatus.correct,
-                  Icons.check,
-                  'Correct',
+                  Icons.thumb_up_alt_outlined,
+                  'Yes, correct',
                 ),
-                _statusChoice(
+                SizedBox(width: 10),
+                _responseAction(
                   ScanFeedbackStatus.incorrect,
-                  Icons.close,
-                  'Incorrect',
-                ),
-                _statusChoice(
-                  ScanFeedbackStatus.unsure,
-                  Icons.help_outline,
-                  'Not sure',
+                  Icons.thumb_down_alt_outlined,
+                  'Not correct',
                 ),
               ],
+            ),
+            Center(
+              child: TextButton.icon(
+                onPressed:
+                    _isSaving
+                        ? null
+                        : () => _requestStatus(ScanFeedbackStatus.unsure),
+                icon: Icon(Icons.help_outline, size: 17),
+                label: Text('I am not sure'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+              ),
             ),
           ],
         ],
@@ -1026,18 +1142,96 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
     );
   }
 
-  Widget _statusChoice(ScanFeedbackStatus status, IconData icon, String label) {
-    return ChoiceChip(
-      selected: _status == status,
-      onSelected: _isSaving ? null : (_) => _requestStatus(status),
-      avatar: Icon(icon, size: 16),
-      label: Text(label),
-      selectedColor: _scanStatusColor(status).withValues(alpha: 0.22),
-      labelStyle: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
-      side: BorderSide(
-        color: _status == status ? _scanStatusColor(status) : AppColors.border,
+  Widget _responseAction(
+    ScanFeedbackStatus status,
+    IconData icon,
+    String label,
+  ) {
+    final color = _scanStatusColor(status);
+    final isSelected = _status == status;
+    return Expanded(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color:
+              isSelected
+                  ? color.withValues(alpha: 0.2)
+                  : AppColors.cardAlt.withValues(alpha: 0.38),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected ? color : AppColors.border.withValues(alpha: 0.8),
+          ),
+        ),
+        child: OutlinedButton.icon(
+          onPressed: _isSaving ? null : () => _requestStatus(status),
+          icon: Icon(icon, size: 18),
+          label: Text(label, textAlign: TextAlign.center),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            foregroundColor: isSelected ? color : AppColors.text,
+            side: BorderSide.none,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(13),
+            ),
+            textStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          ),
+        ),
       ),
-      showCheckmark: false,
+    );
+  }
+}
+
+class _CorrectionOption extends StatelessWidget {
+  const _CorrectionOption({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            decoration: BoxDecoration(
+              color: AppColors.cardAlt.withValues(alpha: 0.52),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.76),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, color: iconColor ?? AppColors.freshGreen),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: AppColors.muted),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1318,6 +1512,134 @@ class _ConfidencePanel extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoRecoveryCard extends StatelessWidget {
+  const _PhotoRecoveryCard({
+    required this.hasModelGeminiDisagreement,
+    required this.onTryAgain,
+  });
+
+  final bool hasModelGeminiDisagreement;
+  final VoidCallback onTryAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final headline =
+        hasModelGeminiDisagreement
+            ? 'A clearer photo can help compare the suggestions'
+            : 'A clearer photo may improve this match';
+    final detail =
+        hasModelGeminiDisagreement
+            ? 'The on-device model and Gemini suggest different varieties. Try one well-lit image to compare again.'
+            : 'This score is tentative. Try a close, well-lit photo with the banana filling most of the frame.';
+
+    return AppCard(
+      color: AppColors.cardAlt,
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.gold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(Icons.photo_camera_outlined, color: AppColors.gold),
+              ),
+              SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      headline,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    SizedBox(height: 5),
+                    Text(
+                      detail,
+                      style: TextStyle(color: AppColors.muted, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: const [
+              _PhotoTipPill(icon: Icons.wb_sunny_outlined, label: 'Good light'),
+              _PhotoTipPill(
+                icon: Icons.center_focus_strong,
+                label: 'Fill frame',
+              ),
+              _PhotoTipPill(
+                icon: Icons.filter_none_outlined,
+                label: 'Plain background',
+              ),
+            ],
+          ),
+          SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: onTryAgain,
+            icon: Icon(Icons.refresh_rounded),
+            label: Text('Try another photo'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.background,
+              textStyle: TextStyle(fontWeight: FontWeight.w900),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoTipPill extends StatelessWidget {
+  const _PhotoTipPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.background.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: AppColors.mint),
+          SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );

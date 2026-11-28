@@ -39,31 +39,32 @@ class BananaClassifier {
   ];
 
   Interpreter? _interpreter;
+  IsolateInterpreter? _isolateInterpreter;
 
   Future<void> load() async {
     // Cache the interpreter so later scans do not reload model weights.
-    _interpreter ??= await Interpreter.fromAsset(_modelPath);
+    if (_interpreter != null && _isolateInterpreter != null) return;
+
+    final interpreter = _interpreter ?? await Interpreter.fromAsset(_modelPath);
+    final isolateInterpreter = await IsolateInterpreter.create(
+      address: interpreter.address,
+      debugName: 'BananaClassifierIsolate',
+    );
+    _interpreter = interpreter;
+    _isolateInterpreter = isolateInterpreter;
   }
 
   Future<BananaPrediction> classify(Uint8List imageBytes) async {
     // Prepare the input tensor, run the model, and interpret its output scores.
     await load();
 
-    final sourceImage = img.decodeImage(imageBytes);
-    if (sourceImage == null) {
-      throw const FormatException('Unable to decode selected image.');
-    }
-
-    final resized = img.copyResize(
-      sourceImage,
-      width: _imageSize,
-      height: _imageSize,
-      interpolation: img.Interpolation.nearest,
+    final input = await compute(
+      _prepareModelInput,
+      imageBytes,
+      debugLabel: 'banana-image-preprocess',
     );
-
-    final input = _buildInput(resized);
     final output = [List<double>.filled(_modelLabels.length, 0)];
-    _interpreter!.run(input, output);
+    await _isolateInterpreter!.run(input, output);
 
     final scores = output.first;
     debugPrint(
@@ -105,19 +106,6 @@ class BananaClassifier {
     return candidates.take(2).toList(growable: false);
   }
 
-  List<List<List<List<double>>>> _buildInput(img.Image image) {
-    // Tensor dimensions are [batch, height, width, RGB channels].
-    return [
-      List.generate(
-        _imageSize,
-        (y) => List.generate(_imageSize, (x) {
-          final pixel = image.getPixel(x, y);
-          return [pixel.r.toDouble(), pixel.g.toDouble(), pixel.b.toDouble()];
-        }),
-      ),
-    ];
-  }
-
   int _bestScoreIndex(List<double> scores) {
     var bestIndex = 0;
     var bestScore = scores.first;
@@ -147,8 +135,36 @@ class BananaClassifier {
         .trim();
   }
 
-  void close() {
+  Future<void> close() async {
+    await _isolateInterpreter?.close();
+    _isolateInterpreter = null;
     _interpreter?.close();
     _interpreter = null;
   }
+}
+
+List<List<List<List<double>>>> _prepareModelInput(Uint8List imageBytes) {
+  const imageSize = BananaClassifier._imageSize;
+  final sourceImage = img.decodeImage(imageBytes);
+  if (sourceImage == null) {
+    throw const FormatException('Unable to decode selected image.');
+  }
+
+  final resized = img.copyResize(
+    sourceImage,
+    width: imageSize,
+    height: imageSize,
+    interpolation: img.Interpolation.nearest,
+  );
+
+  // Tensor dimensions are [batch, height, width, RGB channels].
+  return [
+    List.generate(
+      imageSize,
+      (y) => List.generate(imageSize, (x) {
+        final pixel = resized.getPixel(x, y);
+        return [pixel.r.toDouble(), pixel.g.toDouble(), pixel.b.toDouble()];
+      }),
+    ),
+  ];
 }

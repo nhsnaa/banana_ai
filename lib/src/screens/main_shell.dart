@@ -395,6 +395,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         scans: _scanHistory,
         onClearHistory: _clearHistory,
         onDeleteScan: _deleteHistoryScan,
+        onStartScan: () => _selectDestination(1),
         onFeedbackChanged:
             (scan, status, correctedLabel) =>
                 _updateScanFeedback(scan.scanResultId, status, correctedLabel),
@@ -428,13 +429,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   }
                 },
                 children:
-                    screens.asMap().entries.map((entry) {
-                      return _AnimatedTabPage(
-                        pageController: _pageController,
-                        pageIndex: entry.key,
-                        child: entry.value,
-                      );
-                    }).toList(),
+                    screens
+                        .map((screen) => _KeepAlivePage(child: screen))
+                        .toList(),
               ),
             ),
           ),
@@ -517,35 +514,45 @@ class _BottomNavigationItem extends StatelessWidget {
         label: label,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           child: SizedBox.expand(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 40,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  width: selected ? 48 : 40,
                   height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.gold.withValues(alpha: 0.18)
-                        : Colors.transparent,
+                    color:
+                        selected
+                            ? AppColors.gold.withValues(alpha: 0.18)
+                            : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 24,
-                    color: selected ? AppColors.gold : AppColors.muted,
+                  child: AnimatedScale(
+                    scale: selected ? 1.06 : 1,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: Icon(
+                      icon,
+                      size: 24,
+                      color: selected ? AppColors.gold : AppColors.muted,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  label,
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
                   style: TextStyle(
                     color: selected ? AppColors.text : AppColors.muted,
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
+                  child: Text(label),
                 ),
               ],
             ),
@@ -615,41 +622,6 @@ class _KeepAlivePage extends StatefulWidget {
 
   @override
   State<_KeepAlivePage> createState() => _KeepAlivePageState();
-}
-
-class _AnimatedTabPage extends StatelessWidget {
-  const _AnimatedTabPage({
-    required this.pageController,
-    required this.pageIndex,
-    required this.child,
-  });
-
-  final PageController pageController;
-  final int pageIndex;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: pageController,
-      child: _KeepAlivePage(child: child),
-      builder: (context, child) {
-        final page =
-            pageController.hasClients
-                ? (pageController.page ?? pageController.initialPage.toDouble())
-                : pageController.initialPage.toDouble();
-        final distance = (page - pageIndex).abs().clamp(0.0, 1.0);
-
-        return Opacity(
-          opacity: 1 - (distance * 0.18),
-          child: Transform.translate(
-            offset: Offset(0, distance * 8),
-            child: child,
-          ),
-        );
-      },
-    );
-  }
 }
 
 class _KeepAlivePageState extends State<_KeepAlivePage>

@@ -18,6 +18,7 @@ class HistoryScreen extends StatefulWidget {
     required this.onClearHistory,
     required this.onDeleteScan,
     required this.onFeedbackChanged,
+    required this.onStartScan,
   });
 
   final List<ScanResult> scans;
@@ -29,6 +30,7 @@ class HistoryScreen extends StatefulWidget {
     String? correctedLabel,
   )
   onFeedbackChanged;
+  final VoidCallback onStartScan;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -238,7 +240,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           SizedBox(height: 16),
           if (widget.scans.isEmpty)
-            _EmptyHistory()
+            _EmptyHistory(onStartScan: widget.onStartScan)
           else ...[
             TextField(
               controller: _searchController,
@@ -353,15 +355,31 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _EmptyHistory extends StatelessWidget {
-  _EmptyHistory();
+  const _EmptyHistory({required this.onStartScan});
+
+  final VoidCallback onStartScan;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      color: AppColors.cardAlt,
       padding: const EdgeInsets.all(22),
       child: Column(
         children: [
-          Icon(Icons.history_toggle_off, color: AppColors.gold, size: 38),
+          Container(
+            width: 66,
+            height: 66,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.gold.withValues(alpha: 0.13),
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.36)),
+            ),
+            child: Icon(
+              Icons.history_toggle_off,
+              color: AppColors.gold,
+              size: 33,
+            ),
+          ),
           SizedBox(height: 12),
           Text(
             'No saved scans yet',
@@ -375,7 +393,22 @@ class _EmptyHistory extends StatelessWidget {
           Text(
             'Completed banana identifications appear here automatically.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted),
+            style: TextStyle(color: AppColors.muted, height: 1.4),
+          ),
+          SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onStartScan,
+              icon: Icon(Icons.camera_alt_rounded),
+              label: Text('Start identifying'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                backgroundColor: AppColors.gold,
+                foregroundColor: AppColors.background,
+                textStyle: TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
           ),
         ],
       ),
@@ -384,7 +417,7 @@ class _EmptyHistory extends StatelessWidget {
 }
 
 class _FilteredEmptyHistory extends StatelessWidget {
-  _FilteredEmptyHistory();
+  const _FilteredEmptyHistory();
 
   @override
   Widget build(BuildContext context) {

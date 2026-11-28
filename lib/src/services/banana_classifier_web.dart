@@ -31,5 +31,5 @@ class BananaClassifier {
     );
   }
 
-  void close() {}
+  Future<void> close() async {}
 }

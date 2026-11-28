@@ -110,3 +110,4 @@ const bananaVarieties = <BananaVariety>[
 ];
 
 // flutter run -d A6UOEYIZ8PH6INON
+// flutter run -d A6UOEYIZ8PH6INON --dart-define-from-file=.env.local.json

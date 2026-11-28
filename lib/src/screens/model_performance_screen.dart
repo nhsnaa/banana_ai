@@ -2,11 +2,30 @@
 // documented experiments; values here are report data, not live model metrics.
 import 'package:flutter/material.dart';
 
+import '../models/app_user.dart';
+import '../models/banana_variety.dart';
+import '../services/scan_history_store.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 
-class ModelPerformanceScreen extends StatelessWidget {
-  const ModelPerformanceScreen({super.key});
+class ModelPerformanceScreen extends StatefulWidget {
+  const ModelPerformanceScreen({super.key, required this.user});
+
+  final AppUser user;
+
+  @override
+  State<ModelPerformanceScreen> createState() => _ModelPerformanceScreenState();
+}
+
+class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
+  final ScanHistoryStore _historyStore = ScanHistoryStore();
+  late final Future<List<ScanResult>> _scans;
+
+  @override
+  void initState() {
+    super.initState();
+    _scans = _historyStore.load(userId: widget.user.id);
+  }
 
   static const _datasetCounts = [
     _ClassCount('Cavendish', 203, 58, 29),
@@ -175,17 +194,55 @@ class ModelPerformanceScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SectionTitle(
-              title: 'MobileNetV2 augmentation comparison - validation',
+            const SectionTitle(title: 'Augmentation comparison'),
+            Text(
+              'MobileNetV2 evaluation metrics from the documented A/B/C experiments.',
+              style: TextStyle(color: AppColors.muted, height: 1.35),
             ),
+            const SizedBox(height: 10),
+            _MeasuredComparisonChart(
+              title: 'Test macro F1 by experiment',
+              results: _experiments,
+              metric: _ComparisonMetric.macroF1,
+            ),
+            const SizedBox(height: 10),
             ..._experiments.map(
               (experiment) => _ExperimentTile(result: experiment),
             ),
-            const SectionTitle(
-              title: 'Architecture comparison - validation, Experiment B',
+            const SectionTitle(title: 'Architecture comparison'),
+            Text(
+              'All architectures were evaluated using Experiment B data (horizontal flip).',
+              style: TextStyle(color: AppColors.muted, height: 1.35),
             ),
+            const SizedBox(height: 10),
+            _MeasuredComparisonChart(
+              title: 'Test accuracy by architecture',
+              results: _architectures,
+              metric: _ComparisonMetric.accuracy,
+            ),
+            const SizedBox(height: 10),
             ..._architectures.map(
               (experiment) => _ExperimentTile(result: experiment),
+            ),
+            const SectionTitle(title: 'Your scan-review data'),
+            FutureBuilder<List<ScanResult>>(
+              future: _scans,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const AppCard(
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return AppCard(
+                    child: Text(
+                      'Your saved scan feedback could not be loaded.',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                  );
+                }
+                return _ScanReviewEvidence(scans: snapshot.data ?? const []);
+              },
             ),
             const SectionTitle(title: 'Dataset summary'),
             AppCard(
@@ -465,6 +522,303 @@ class _ExperimentTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+enum _ComparisonMetric { accuracy, macroF1 }
+
+class _MeasuredComparisonChart extends StatelessWidget {
+  const _MeasuredComparisonChart({
+    required this.title,
+    required this.results,
+    required this.metric,
+  });
+
+  final String title;
+  final List<_ExperimentResult> results;
+  final _ComparisonMetric metric;
+
+  double _valueFor(_ExperimentResult result) {
+    final raw =
+        metric == _ComparisonMetric.accuracy ? result.accuracy : result.macroF1;
+    return double.parse(raw.replaceAll('%', ''));
+  }
+
+  Color _colorFor(int index) => switch (index) {
+    0 => AppColors.blue,
+    1 => AppColors.freshGreen,
+    _ => AppColors.gold,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      color: AppColors.cardAlt,
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bar_chart_rounded, color: AppColors.blue, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                'Recorded',
+                style: TextStyle(
+                  color: AppColors.mint,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...List.generate(results.length, (index) {
+            final result = results[index];
+            final value = _valueFor(result);
+            final color = _colorFor(index);
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: index == results.length - 1 ? 0 : 13,
+              ),
+              child: _MetricBar(label: result.name, value: value, color: color),
+            );
+          }),
+          const SizedBox(height: 12),
+          Text(
+            'Each bar reflects the recorded offline evaluation result, not a live scan outcome.',
+            style: TextStyle(
+              color: AppColors.muted,
+              fontSize: 11,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricBar extends StatelessWidget {
+  const _MetricBar({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (value / 100).clamp(0.0, 1.0);
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Text(
+              '${value.toStringAsFixed(2)}%',
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: progress),
+            duration: const Duration(milliseconds: 650),
+            curve: Curves.easeOutCubic,
+            builder:
+                (context, value, _) => LinearProgressIndicator(
+                  value: value,
+                  minHeight: 8,
+                  backgroundColor: AppColors.background.withValues(alpha: 0.7),
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ScanReviewEvidence extends StatelessWidget {
+  const _ScanReviewEvidence({required this.scans});
+
+  final List<ScanResult> scans;
+
+  @override
+  Widget build(BuildContext context) {
+    final reviewed =
+        scans
+            .where(
+              (scan) => scan.feedbackStatus != ScanFeedbackStatus.unanswered,
+            )
+            .toList();
+    final correct =
+        reviewed
+            .where((scan) => scan.feedbackStatus == ScanFeedbackStatus.correct)
+            .length;
+    final incorrect =
+        reviewed
+            .where(
+              (scan) => scan.feedbackStatus == ScanFeedbackStatus.incorrect,
+            )
+            .length;
+    final unsure =
+        reviewed
+            .where((scan) => scan.feedbackStatus == ScanFeedbackStatus.unsure)
+            .length;
+    final maxCount = [
+      correct,
+      incorrect,
+      unsure,
+      1,
+    ].reduce((a, b) => a > b ? a : b);
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.freshGreen.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.fact_check_outlined,
+                  color: AppColors.freshGreen,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Your reviewed scans',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                '${reviewed.length} responses',
+                style: TextStyle(
+                  color: AppColors.mint,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            reviewed.isEmpty
+                ? 'No scan responses yet. Review a saved scan to record whether its result looks correct.'
+                : 'These are your responses on this device. They are evidence for later review, not measured model accuracy.',
+            style: TextStyle(color: AppColors.muted, height: 1.4),
+          ),
+          if (reviewed.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _FeedbackEvidenceBar(
+              label: 'Marked correct',
+              count: correct,
+              maxCount: maxCount,
+              color: AppColors.freshGreen,
+            ),
+            const SizedBox(height: 11),
+            _FeedbackEvidenceBar(
+              label: 'Marked incorrect',
+              count: incorrect,
+              maxCount: maxCount,
+              color: AppColors.danger,
+            ),
+            const SizedBox(height: 11),
+            _FeedbackEvidenceBar(
+              label: 'Not sure',
+              count: unsure,
+              maxCount: maxCount,
+              color: AppColors.gold,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedbackEvidenceBar extends StatelessWidget {
+  const _FeedbackEvidenceBar({
+    required this.label,
+    required this.count,
+    required this.maxCount,
+    required this.color,
+  });
+
+  final String label;
+  final int count;
+  final int maxCount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = count / maxCount;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(color: AppColors.text, fontSize: 12),
+              ),
+            ),
+            Text(
+              '$count',
+              style: TextStyle(color: color, fontWeight: FontWeight.w900),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 7,
+            backgroundColor: AppColors.cardAlt,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+      ],
     );
   }
 }

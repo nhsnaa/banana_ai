@@ -50,13 +50,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => MainShell(currentUser: user, onThemeChanged: widget.onThemeChanged),
+          builder:
+              (_) => MainShell(
+                currentUser: user,
+                onThemeChanged: widget.onThemeChanged,
+              ),
         ),
       );
     } on AuthException catch (error) {
       _showMessage(error.message, isError: true);
     } catch (_) {
-      _showMessage('Unable to create an account right now. Please try again.', isError: true);
+      _showMessage(
+        'Unable to create an account right now. Please try again.',
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -91,9 +98,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.isLightMode ? Color(0x99F5F8F2) : Color(0x9907140C),
-                    AppColors.isLightMode ? Color(0xCCF5F8F2) : Color(0xB307140C),
-                    AppColors.isLightMode ? Color(0xFFF5F8F2) : Color(0xF207140C),
+                    AppColors.isLightMode
+                        ? Color(0x99F5F8F2)
+                        : Color(0x9907140C),
+                    AppColors.isLightMode
+                        ? Color(0xCCF5F8F2)
+                        : Color(0xB307140C),
+                    AppColors.isLightMode
+                        ? Color(0xFFF5F8F2)
+                        : Color(0xF207140C),
                   ],
                   stops: [0, 0.48, 1],
                 ),
@@ -114,94 +127,107 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ],
                 ),
                 SizedBox(height: 4),
-                AuthLogoHeader(),
+                const AuthEntrance(child: AuthLogoHeader()),
                 SizedBox(height: 18),
-                AuthGlassPanel(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Create account',
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
+                AuthEntrance(
+                  delay: const Duration(milliseconds: 90),
+                  child: AuthGlassPanel(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Create account',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Start saving scan history and banana variety notes.',
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                      SizedBox(height: 26),
-                      AuthInputField(
-                        label: 'Full name',
-                        icon: Icons.person_outline,
-                        hint: 'Enter your name',
-                        controller: _nameController,
-                      ),
-                      SizedBox(height: 16),
-                      AuthInputField(
-                        label: 'Email address',
-                        icon: Icons.mail_outline,
-                        hint: 'you@example.com',
-                        controller: _emailController,
-                      ),
-                      SizedBox(height: 16),
-                      AuthInputField(
-                        label: 'Password',
-                        icon: Icons.lock_outline,
-                        hint: 'Create a password',
-                        obscure: true,
-                        controller: _passwordController,
-                      ),
-                      SizedBox(height: 16),
-                      AuthInputField(
-                        label: 'Confirm password',
-                        icon: Icons.verified_user_outlined,
-                        hint: 'Re-enter password',
-                        obscure: true,
-                        controller: _confirmPasswordController,
-                      ),
-                      SizedBox(height: 22),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: FilledButton.icon(
-                          onPressed: _isSubmitting ? null : _createAccount,
-                          icon: _isSubmitting
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: AppColors.background,
-                                  ),
-                                )
-                              : Icon(Icons.person_add_alt_1),
-                          label: Text(_isSubmitting ? 'Creating Account' : 'Create Account'),
-                          style: FilledButton.styleFrom(
-                            foregroundColor: AppColors.background,
-                            backgroundColor: AppColors.gold.withValues(alpha: 0.95),
-                            textStyle: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
+                        SizedBox(height: 8),
+                        Text(
+                          'Start saving scan history and banana variety notes.',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                        SizedBox(height: 26),
+                        AuthInputField(
+                          label: 'Full name',
+                          icon: Icons.person_outline,
+                          hint: 'Enter your name',
+                          controller: _nameController,
+                        ),
+                        SizedBox(height: 16),
+                        AuthInputField(
+                          label: 'Email address',
+                          icon: Icons.mail_outline,
+                          hint: 'you@example.com',
+                          controller: _emailController,
+                        ),
+                        SizedBox(height: 16),
+                        AuthInputField(
+                          label: 'Password',
+                          icon: Icons.lock_outline,
+                          hint: 'Create a password',
+                          obscure: true,
+                          controller: _passwordController,
+                        ),
+                        SizedBox(height: 16),
+                        AuthInputField(
+                          label: 'Confirm password',
+                          icon: Icons.verified_user_outlined,
+                          hint: 'Re-enter password',
+                          obscure: true,
+                          controller: _confirmPasswordController,
+                        ),
+                        SizedBox(height: 22),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: FilledButton.icon(
+                            onPressed: _isSubmitting ? null : _createAccount,
+                            icon:
+                                _isSubmitting
+                                    ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.2,
+                                        color: AppColors.background,
+                                      ),
+                                    )
+                                    : Icon(Icons.person_add_alt_1),
+                            label: Text(
+                              _isSubmitting
+                                  ? 'Creating Account'
+                                  : 'Create Account',
+                            ),
+                            style: FilledButton.styleFrom(
+                              foregroundColor: AppColors.background,
+                              backgroundColor: AppColors.gold.withValues(
+                                alpha: 0.95,
+                              ),
+                              textStyle: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 SizedBox(height: 22),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.gold,
-                    textStyle: TextStyle(fontWeight: FontWeight.w700),
+                AuthEntrance(
+                  delay: const Duration(milliseconds: 170),
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.gold,
+                      textStyle: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    child: Text('Already have an account? Sign In'),
                   ),
-                  child: Text('Already have an account? Sign In'),
                 ),
               ],
             ),

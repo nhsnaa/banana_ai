@@ -1,4 +1,7 @@
 // Sign-in interface, Google sign-in entry, and password-reset flow.
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../models/app_user.dart';
@@ -159,148 +162,219 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
               children: [
                 SizedBox(height: 10),
-                const _LogoHeader(),
+                const AuthEntrance(child: _LogoHeader()),
                 SizedBox(height: 22),
-                AuthGlassPanel(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Welcome back',
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Sign in to continue identifying Malaysian banana varieties.',
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                      SizedBox(height: 26),
-                      _InputField(
-                        label: 'Email address',
-                        icon: Icons.mail_outline,
-                        hint: 'you@example.com',
-                        controller: _emailController,
-                      ),
-                      SizedBox(height: 16),
-                      _InputField(
-                        label: 'Password',
-                        icon: Icons.lock_outline,
-                        hint: 'Enter your password',
-                        obscure: true,
-                        controller: _passwordController,
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _isSubmitting ? null : _forgotPassword,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.mint,
-                            textStyle: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          child: Text('Forgot password?'),
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 56,
-                        child: FilledButton.icon(
-                          onPressed: _isSubmitting ? null : _signIn,
-                          icon:
-                              _isSubmitting
-                                  ? SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.2,
-                                      color: AppColors.background,
-                                    ),
-                                  )
-                                  : Icon(Icons.login),
-                          label: Text(_isSubmitting ? 'Signing In' : 'Sign In'),
-                          style: FilledButton.styleFrom(
-                            foregroundColor: AppColors.background,
-                            backgroundColor: AppColors.gold.withValues(
-                              alpha: 0.95,
-                            ),
-                            textStyle: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 18),
-                      OutlinedButton.icon(
-                        onPressed: _isSubmitting ? null : _signInWithGoogle,
-                        icon: Text(
-                          'G',
+                AuthEntrance(
+                  delay: const Duration(milliseconds: 90),
+                  child: AuthGlassPanel(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Welcome back',
                           style: TextStyle(
-                            color: Color(0xFF4285F4),
-                            fontSize: 20,
+                            color: AppColors.text,
+                            fontSize: 24,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        label: Text('Continue with Google'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                          foregroundColor: AppColors.text,
-                          backgroundColor: AppColors.card.withValues(
-                            alpha: 0.12,
-                          ),
-                          side: BorderSide(color: AppColors.glassBorder),
+                        SizedBox(height: 8),
+                        Text(
+                          'Sign in to continue identifying Malaysian banana varieties.',
+                          style: TextStyle(color: AppColors.muted),
                         ),
-                      ),
-                      SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed:
-                            _isSubmitting
-                                ? null
-                                : () => _showMessage(
-                                  'Biometric login will be available in a future update.',
-                                ),
-                        icon: Icon(Icons.fingerprint),
-                        label: Text('Use Biometric Login'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                          foregroundColor: AppColors.mint,
-                          backgroundColor: AppColors.card.withValues(
-                            alpha: 0.12,
-                          ),
-                          side: BorderSide(color: AppColors.glassBorder),
+                        SizedBox(height: 26),
+                        _InputField(
+                          label: 'Email address',
+                          icon: Icons.mail_outline,
+                          hint: 'you@example.com',
+                          controller: _emailController,
                         ),
-                      ),
-                    ],
+                        SizedBox(height: 16),
+                        _InputField(
+                          label: 'Password',
+                          icon: Icons.lock_outline,
+                          hint: 'Enter your password',
+                          obscure: true,
+                          controller: _passwordController,
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _isSubmitting ? null : _forgotPassword,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.mint,
+                              textStyle: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            child: Text('Forgot password?'),
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: FilledButton.icon(
+                            onPressed: _isSubmitting ? null : _signIn,
+                            icon:
+                                _isSubmitting
+                                    ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.2,
+                                        color: AppColors.background,
+                                      ),
+                                    )
+                                    : Icon(Icons.login),
+                            label: Text(
+                              _isSubmitting ? 'Signing In' : 'Sign In',
+                            ),
+                            style: FilledButton.styleFrom(
+                              foregroundColor: AppColors.background,
+                              backgroundColor: AppColors.gold.withValues(
+                                alpha: 0.95,
+                              ),
+                              textStyle: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 18),
+                        OutlinedButton.icon(
+                          onPressed: _isSubmitting ? null : _signInWithGoogle,
+                          icon: Text(
+                            'G',
+                            style: TextStyle(
+                              color: Color(0xFF4285F4),
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          label: Text('Continue with Google'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            foregroundColor: AppColors.text,
+                            backgroundColor: AppColors.card.withValues(
+                              alpha: 0.12,
+                            ),
+                            side: BorderSide(color: AppColors.glassBorder),
+                          ),
+                        ),
+                        SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed:
+                              _isSubmitting
+                                  ? null
+                                  : () => _showMessage(
+                                    'Biometric login will be available in a future update.',
+                                  ),
+                          icon: Icon(Icons.fingerprint),
+                          label: Text('Use Biometric Login'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                            foregroundColor: AppColors.mint,
+                            backgroundColor: AppColors.card.withValues(
+                              alpha: 0.12,
+                            ),
+                            side: BorderSide(color: AppColors.glassBorder),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 SizedBox(height: 26),
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder:
-                            (_) => RegisterScreen(
-                              onThemeChanged: widget.onThemeChanged,
-                            ),
-                      ),
-                    );
-                  },
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.gold,
-                    textStyle: TextStyle(fontWeight: FontWeight.w700),
+                AuthEntrance(
+                  delay: const Duration(milliseconds: 170),
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder:
+                              (_) => RegisterScreen(
+                                onThemeChanged: widget.onThemeChanged,
+                              ),
+                        ),
+                      );
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.gold,
+                      textStyle: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    child: Text("Don't have an account? Sign Up"),
                   ),
-                  child: Text("Don't have an account? Sign Up"),
                 ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class AuthEntrance extends StatefulWidget {
+  const AuthEntrance({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+  });
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<AuthEntrance> createState() => _AuthEntranceState();
+}
+
+class _AuthEntranceState extends State<AuthEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _position;
+  Timer? _delayTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 460),
+    );
+    final curve = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    _opacity = curve;
+    _position = Tween<Offset>(
+      begin: const Offset(0, 0.035),
+      end: Offset.zero,
+    ).animate(curve);
+
+    if (widget.delay == Duration.zero) {
+      _controller.forward();
+    } else {
+      _delayTimer = Timer(widget.delay, () {
+        if (mounted) _controller.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _delayTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(position: _position, child: widget.child),
     );
   }
 }
@@ -676,22 +750,34 @@ class AuthGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(24);
     return Container(
       width: double.infinity,
-      padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.card.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.glassBorder, width: 1),
+        borderRadius: radius,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.22),
-            blurRadius: 20,
-            offset: Offset(0, 10),
+            blurRadius: 24,
+            offset: Offset(0, 12),
           ),
         ],
       ),
-      child: child,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              color: AppColors.card.withValues(alpha: 0.78),
+              borderRadius: radius,
+              border: Border.all(color: AppColors.glassBorder),
+            ),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 }

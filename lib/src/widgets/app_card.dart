@@ -22,10 +22,11 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surfaceColor = color ?? AppColors.card;
+    final radius = BorderRadius.circular(20);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: radius,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
         child: Container(
           width: double.infinity,
           margin: margin,
@@ -39,16 +40,16 @@ class AppCard extends StatelessWidget {
                 surfaceColor.withValues(alpha: 0.76),
               ],
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: radius,
             border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.9),
+              color: AppColors.border.withValues(alpha: 0.72),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.22),
-                blurRadius: 16,
-                offset: Offset(0, 8),
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 14,
+                offset: Offset(0, 6),
               ),
             ],
           ),

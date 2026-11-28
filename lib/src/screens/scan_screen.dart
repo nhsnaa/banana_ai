@@ -1,5 +1,7 @@
 // Photo input and prediction UI: picks a still image, calls the platform
 // classifier, handles unsupported/error cases, then reports a result upward.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -36,11 +38,12 @@ class _ScanScreenState extends State<ScanScreen> {
   Uint8List? _selectedImageBytes;
   String? _selectedSource;
   bool _isAnalyzing = false;
+  String _analysisStage = 'Preparing image';
   bool _showModelScopeNotice = true;
 
   @override
   void dispose() {
-    _classifier.close();
+    unawaited(_classifier.close());
     _gemini.close();
     super.dispose();
   }
@@ -87,9 +90,13 @@ class _ScanScreenState extends State<ScanScreen> {
       return;
     }
 
-    setState(() => _isAnalyzing = true);
+    setState(() {
+      _isAnalyzing = true;
+      _analysisStage = 'Running ResNet50 on this device';
+    });
     try {
       final prediction = await _classifier.classify(imageBytes);
+      if (!mounted) return;
       final modelLabel =
           prediction.isNonBanana
               ? 'non-banana'
@@ -98,12 +105,21 @@ class _ScanScreenState extends State<ScanScreen> {
           prediction.isNonBanana || prediction.confidence < 85;
       GeminiScanInsight? geminiInsight;
       var geminiStatus = _gemini.isConfigured ? 'failed' : 'not_configured';
+      setState(() {
+        _analysisStage =
+            shouldAskGeminiToIdentify
+                ? 'Checking with Gemini'
+                : 'Getting ripeness guidance';
+      });
       try {
         geminiInsight = await _gemini.analyzeImage(
           imageBytes,
           identifySpecies: shouldAskGeminiToIdentify,
         );
-        if (geminiInsight != null) geminiStatus = 'received';
+        if (geminiInsight != null) {
+          geminiStatus = 'received';
+          debugPrint('Gemini banana insight received.');
+        }
       } catch (error) {
         debugPrint('Gemini banana insight unavailable: $error');
       }
@@ -298,24 +314,42 @@ class _ScanScreenState extends State<ScanScreen> {
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
           _Header(),
-          SizedBox(height: 16),
-          _ScanStats(),
-          SizedBox(height: 12),
+          SizedBox(height: 20),
           AppCard(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             child: Stack(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child:
-                      _selectedImageBytes != null
-                          ? Image.memory(
-                            _selectedImageBytes!,
-                            height: 230,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          )
-                          : _EmptyScanPreview(),
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    height: 252,
+                    width: double.infinity,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeIn,
+                      layoutBuilder: (currentChild, previousChildren) {
+                        return Stack(
+                          alignment: Alignment.center,
+                          fit: StackFit.expand,
+                          children: [
+                            ...previousChildren,
+                            if (currentChild != null) currentChild,
+                          ],
+                        );
+                      },
+                      child:
+                          _selectedImageBytes != null
+                              ? Image.memory(
+                                _selectedImageBytes!,
+                                key: ValueKey(_selectedImageBytes!.length),
+                                width: double.infinity,
+                                height: 252,
+                                fit: BoxFit.cover,
+                              )
+                              : const _EmptyScanPreview(),
+                    ),
+                  ),
                 ),
                 if (_selectedImageBytes != null)
                   Positioned(
@@ -334,7 +368,9 @@ class _ScanScreenState extends State<ScanScreen> {
                     ),
                   ),
                 if (_isAnalyzing)
-                  Positioned.fill(child: const _AnalysisOverlay()),
+                  Positioned.fill(
+                    child: _AnalysisOverlay(status: _analysisStage),
+                  ),
               ],
             ),
           ),
@@ -450,32 +486,134 @@ class _EmptyScanPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 230,
-      width: double.infinity,
-      color: AppColors.cardAlt,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.add_photo_alternate_outlined,
-            size: 38,
-            color: AppColors.gold,
+    return SizedBox.expand(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.cardAlt, AppColors.background],
           ),
-          SizedBox(height: 10),
-          Text(
-            'Choose or capture a banana image',
-            style: TextStyle(
-              color: AppColors.text,
-              fontWeight: FontWeight.w700,
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: AppColors.gold.withValues(alpha: 0.34),
+                      width: 1.2,
+                    ),
+                  ),
+                ),
+              ),
             ),
+            const _ScanFrameCorner(
+              top: 18,
+              left: 18,
+              topSide: true,
+              leftSide: true,
+            ),
+            const _ScanFrameCorner(
+              top: 18,
+              right: 18,
+              topSide: true,
+              leftSide: false,
+            ),
+            const _ScanFrameCorner(
+              bottom: 18,
+              left: 18,
+              topSide: false,
+              leftSide: true,
+            ),
+            const _ScanFrameCorner(
+              bottom: 18,
+              right: 18,
+              topSide: false,
+              leftSide: false,
+            ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.gold.withValues(alpha: 0.66),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.camera_alt_rounded,
+                    color: AppColors.gold,
+                    size: 28,
+                  ),
+                ),
+                SizedBox(height: 13),
+                Text(
+                  'Frame one banana clearly',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 5),
+                Text(
+                  'Choose a photo or capture one',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanFrameCorner extends StatelessWidget {
+  const _ScanFrameCorner({
+    this.top,
+    this.bottom,
+    this.left,
+    this.right,
+    required this.topSide,
+    required this.leftSide,
+  });
+
+  final double? top;
+  final double? bottom;
+  final double? left;
+  final double? right;
+  final bool topSide;
+  final bool leftSide;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = BorderSide(color: AppColors.gold, width: 2.5);
+    return Positioned(
+      top: top,
+      bottom: bottom,
+      left: left,
+      right: right,
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          border: Border(
+            top: topSide ? side : BorderSide.none,
+            bottom: topSide ? BorderSide.none : side,
+            left: leftSide ? side : BorderSide.none,
+            right: leftSide ? BorderSide.none : side,
           ),
-          SizedBox(height: 4),
-          Text(
-            'Your image preview will appear here',
-            style: TextStyle(color: AppColors.muted, fontSize: 12),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -520,7 +658,7 @@ class _PhotoTip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -552,7 +690,7 @@ class _Header extends StatelessWidget {
           height: 42,
           decoration: BoxDecoration(
             color: AppColors.gold,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Icon(Icons.energy_savings_leaf, color: AppColors.background),
         ),
@@ -584,7 +722,7 @@ class _Header extends StatelessWidget {
           height: 48,
           decoration: BoxDecoration(
             color: AppColors.cardAlt.withValues(alpha: 0.26),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder, width: 1.3),
           ),
           child: IconButton(
@@ -725,7 +863,9 @@ class _MiniStat extends StatelessWidget {
 }
 
 class _AnalysisOverlay extends StatelessWidget {
-  const _AnalysisOverlay();
+  const _AnalysisOverlay({required this.status});
+
+  final String status;
 
   @override
   Widget build(BuildContext context) {
@@ -769,7 +909,7 @@ class _AnalysisOverlay extends StatelessWidget {
               ),
               SizedBox(height: 14),
               Text(
-                'Analyzing image',
+                'Identifying banana',
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: 16,
@@ -778,34 +918,30 @@ class _AnalysisOverlay extends StatelessWidget {
               ),
               SizedBox(height: 5),
               Text(
-                'Checking colour, shape, and texture',
+                'Please keep the app open',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               SizedBox(height: 16),
-              TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.12, end: 0.88),
-                duration: Duration(milliseconds: 850),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, _) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: value,
-                      minHeight: 6,
-                      backgroundColor: AppColors.background,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.freshGreen,
-                      ),
-                    ),
-                  );
-                },
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  minHeight: 5,
+                  backgroundColor: AppColors.background,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColors.freshGreen,
+                  ),
+                ),
               ),
-              SizedBox(height: 9),
-              Text(
-                'Running ResNet50 on this device',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.mint, fontSize: 11),
+              SizedBox(height: 12),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: Text(
+                  status,
+                  key: ValueKey(status),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.mint, fontSize: 11),
+                ),
               ),
             ],
           ),

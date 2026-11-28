@@ -95,17 +95,36 @@ class DashboardScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.document_scanner_outlined,
-                      color: AppColors.mint,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _ScanReadyPill(),
+                          SizedBox(height: 12),
+                          Text(
+                            'Identify a banana',
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Identify a banana',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: AppColors.gold.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: AppColors.gold.withValues(alpha: 0.34),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.center_focus_strong_rounded,
+                        color: AppColors.gold,
                       ),
                     ),
                   ],
@@ -116,14 +135,17 @@ class DashboardScreen extends StatelessWidget {
                   style: TextStyle(color: AppColors.muted, height: 1.35),
                 ),
                 SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: onStartScan,
-                  icon: Icon(Icons.camera_alt),
-                  label: Text('Start Scan'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
-                    backgroundColor: AppColors.gold,
-                    foregroundColor: AppColors.background,
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: onStartScan,
+                    icon: Icon(Icons.camera_alt_rounded),
+                    label: Text('Start Scan'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      backgroundColor: AppColors.gold,
+                      foregroundColor: AppColors.background,
+                    ),
                   ),
                 ),
               ],
@@ -181,25 +203,27 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
           SizedBox(height: 18),
-          _FeedbackActivityChart(scans: scans),
-          Padding(
-            padding: const EdgeInsets.only(top: 20, bottom: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      'Recent Scans',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
+          if (scans.isEmpty)
+            _FirstScanGuide(onStartScan: onStartScan)
+          else ...[
+            _FeedbackActivityChart(scans: scans),
+            Padding(
+              padding: const EdgeInsets.only(top: 20, bottom: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Text(
+                        'Recent Scans',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (scans.isNotEmpty)
                   TextButton(
                     onPressed: onOpenHistory,
                     style: TextButton.styleFrom(
@@ -209,13 +233,48 @@ class DashboardScreen extends StatelessWidget {
                     ),
                     child: Text('View all'),
                   ),
-              ],
+                ],
+              ),
+            ),
+            ...latestScans.map((scan) => _RecentScanTile(scan: scan)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ScanReadyPill extends StatelessWidget {
+  const _ScanReadyPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.freshGreen.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: AppColors.freshGreen,
+              shape: BoxShape.circle,
             ),
           ),
-          if (latestScans.isEmpty)
-            _EmptyActivity(onStartScan: onStartScan)
-          else
-            ...latestScans.map((scan) => _RecentScanTile(scan: scan)),
+          SizedBox(width: 6),
+          Text(
+            'Ready to scan',
+            style: TextStyle(
+              color: AppColors.freshGreen,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
@@ -350,7 +409,7 @@ class _FeedbackActivityChart extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            'Responses on this device. This is not model accuracy and does not retrain the model.',
+            'Responses saved with your scans. These are user reports, not model accuracy; reviewed corrections may guide future model updates.',
             style: TextStyle(
               color: AppColors.muted,
               fontSize: 12,
@@ -433,40 +492,128 @@ class _FeedbackBar extends StatelessWidget {
   }
 }
 
-class _EmptyActivity extends StatelessWidget {
-  const _EmptyActivity({required this.onStartScan});
+class _FirstScanGuide extends StatelessWidget {
+  const _FirstScanGuide({required this.onStartScan});
 
   final VoidCallback onStartScan;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      color: AppColors.cardAlt,
       padding: const EdgeInsets.all(20),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.history_toggle_off, color: AppColors.gold, size: 36),
-          SizedBox(height: 10),
-          Text(
-            'No scans yet',
-            style: TextStyle(
-              color: AppColors.text,
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.gold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.auto_awesome, color: AppColors.gold),
+              ),
+              SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  'Your first identification starts here',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 14),
+          Row(
+            children: const [
+              _GuideStep(number: '1', label: 'Choose a photo'),
+              _GuideDivider(),
+              _GuideStep(number: '2', label: 'Review result'),
+              _GuideDivider(),
+              _GuideStep(number: '3', label: 'Save to history'),
+            ],
+          ),
+          SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onStartScan,
+              icon: Icon(Icons.camera_alt_rounded),
+              label: Text('Scan your first banana'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                backgroundColor: AppColors.gold,
+                foregroundColor: AppColors.background,
+                textStyle: TextStyle(fontWeight: FontWeight.w900),
+              ),
             ),
-          ),
-          SizedBox(height: 5),
-          Text(
-            'Your latest identifications will appear here.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted),
-          ),
-          SizedBox(height: 12),
-          TextButton(
-            onPressed: onStartScan,
-            child: Text('Scan your first banana'),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _GuideStep extends StatelessWidget {
+  const _GuideStep({required this.number, required this.label});
+
+  final String number;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.freshGreen.withValues(alpha: 0.16),
+              border: Border.all(
+                color: AppColors.freshGreen.withValues(alpha: 0.48),
+              ),
+            ),
+            child: Text(
+              number,
+              style: TextStyle(
+                color: AppColors.freshGreen,
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted, fontSize: 10, height: 1.2),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GuideDivider extends StatelessWidget {
+  const _GuideDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 14,
+      height: 1,
+      margin: const EdgeInsets.only(bottom: 22),
+      color: AppColors.border,
     );
   }
 }

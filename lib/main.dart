@@ -63,12 +63,16 @@ class _BananaIdAppState extends State<BananaIdApp> {
   Widget build(BuildContext context) {
     final brightness =
         AppColors.isLightMode ? Brightness.light : Brightness.dark;
+    final systemTextTheme = Typography.material2021(
+      platform: defaultTargetPlatform,
+    ).black.apply(bodyColor: AppColors.text, displayColor: AppColors.text);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'BananaID',
       theme: ThemeData(
         useMaterial3: true,
         brightness: brightness,
+        textTheme: systemTextTheme,
         pageTransitionsTheme: PageTransitionsTheme(
           builders: {
             for (final platform in TargetPlatform.values)
@@ -151,7 +155,6 @@ class _BananaIdAppState extends State<BananaIdApp> {
           secondary: AppColors.freshGreen,
           surface: AppColors.card,
         ),
-        fontFamily: 'Roboto',
       ),
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
@@ -165,6 +168,7 @@ class _BananaIdAppState extends State<BananaIdApp> {
     );
   }
 }
+
 class _SoftPageTransitionsBuilder extends PageTransitionsBuilder {
   const _SoftPageTransitionsBuilder();
 
@@ -176,16 +180,22 @@ class _SoftPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final easedAnimation = animation.drive(
-      CurveTween(curve: Curves.easeInOutCubic),
+    final easedAnimation = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
     );
     final slideAnimation = Tween<Offset>(
-      begin: const Offset(0.035, 0.012),
+      begin: const Offset(0.045, 0),
       end: Offset.zero,
+    ).animate(easedAnimation);
+    final fadeAnimation = Tween<double>(
+      begin: 0.86,
+      end: 1,
     ).animate(easedAnimation);
 
     return FadeTransition(
-      opacity: easedAnimation,
+      opacity: fadeAnimation,
       child: SlideTransition(position: slideAnimation, child: child),
     );
   }

@@ -9,11 +9,12 @@ import 'package:http/http.dart' as http;
 import '../models/banana_variety.dart';
 
 class GeminiBananaService {
-  GeminiBananaService({http.Client? client})
-    : _client = client ?? http.Client();
+  GeminiBananaService({http.Client? client, String? apiKey})
+    : _client = client ?? http.Client(),
+      _apiKey = apiKey ?? const String.fromEnvironment('GEMINI_API_KEY');
 
-  static const _apiKey = String.fromEnvironment('GEMINI_API_KEY');
   static const _model = 'gemini-3.5-flash-lite';
+  final String _apiKey;
   final http.Client _client;
 
   bool get isConfigured => _apiKey.isNotEmpty;
@@ -67,12 +68,11 @@ Return only JSON with keys: variety (string or null), reason (short string), rip
     if (response.statusCode < 200 || response.statusCode >= 300) {
       var detail = '';
       try {
-        final errorBody = jsonDecode(response.body) as Map<String, dynamic>;
-        final apiError = errorBody['error'] as Map<String, dynamic>?;
-        detail = (apiError?['message'] as String? ?? '').trim();
+        final errorBody = _stringMap(jsonDecode(response.body));
+        final apiError = _stringMap(errorBody?['error']);
+        final message = apiError?['message'];
+        detail = message is String ? message.trim() : '';
       } on FormatException {
-        detail = '';
-      } on TypeError {
         detail = '';
       }
       throw GeminiRequestException(
@@ -81,31 +81,80 @@ Return only JSON with keys: variety (string or null), reason (short string), rip
       );
     }
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    final candidates = decoded['candidates'] as List<dynamic>?;
-    final parts =
-        candidates?.isNotEmpty == true
-            ? (candidates!.first as Map<String, dynamic>)['content']
-                as Map<String, dynamic>?
-            : null;
-    final text =
-        (parts?['parts'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map((part) => part['text'])
-            .whereType<String>()
-            .join();
+    final decoded = _stringMap(jsonDecode(response.body));
+    if (decoded == null) {
+      throw const GeminiRequestException(
+        'Gemini returned an invalid response.',
+      );
+    }
+
+    final text = _responseText(decoded);
     if (text == null || text.isEmpty) {
       throw const GeminiRequestException('Gemini returned an empty response.');
     }
 
-    final result = jsonDecode(text) as Map<String, dynamic>;
+    final result = _parseInsightJson(text);
     final rawVariety = result['variety'];
     return GeminiScanInsight(
       suggestedVariety: rawVariety is String ? rawVariety.trim() : null,
-      reason: (result['reason'] as String? ?? '').trim(),
-      ripeness: (result['ripeness'] as String? ?? 'Uncertain').trim(),
-      storageTip: (result['storageTip'] as String? ?? '').trim(),
+      reason: _stringValue(result['reason']),
+      ripeness: _stringValue(result['ripeness'], fallback: 'Uncertain'),
+      storageTip: _stringValue(result['storageTip']),
     );
+  }
+
+  String? _responseText(Map<String, dynamic> response) {
+    final candidates = response['candidates'];
+    if (candidates is! List) return null;
+
+    for (final candidate in candidates) {
+      final candidateMap = _stringMap(candidate);
+      final content = candidateMap?['content'];
+      final contentMap = _stringMap(content);
+      final parts = contentMap?['parts'] ?? content;
+      if (parts is! List) continue;
+
+      final text =
+          parts
+              .map((part) => _stringMap(part)?['text'])
+              .whereType<String>()
+              .join()
+              .trim();
+      if (text.isNotEmpty) return text;
+    }
+    return null;
+  }
+
+  Map<String, dynamic> _parseInsightJson(String text) {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(text);
+    } on FormatException {
+      throw const GeminiRequestException('Gemini returned unreadable JSON.');
+    }
+
+    final object = _stringMap(decoded);
+    if (object != null) return object;
+
+    if (decoded is List) {
+      for (final item in decoded) {
+        final object = _stringMap(item);
+        if (object != null) return object;
+      }
+    }
+
+    throw const GeminiRequestException(
+      'Gemini returned data in an unexpected format.',
+    );
+  }
+
+  Map<String, dynamic>? _stringMap(Object? value) {
+    if (value is! Map) return null;
+    return value.map((key, value) => MapEntry(key.toString(), value));
+  }
+
+  String _stringValue(Object? value, {String fallback = ''}) {
+    return value is String ? value.trim() : fallback;
   }
 
   String _mimeType(Uint8List bytes) {
