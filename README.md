@@ -93,9 +93,11 @@ Measured on the **shipped** `.tflite` file — not the Keras checkpoint — over
 | ECE (15 bins) | 0.0568 (mild over-confidence) |
 | Latency, desktop CPU, 4 threads | 76.9 ms mean |
 
-For reference, the Keras test-split results that informed the architecture choice
-were MobileNetV3Small 84.99%, MobileNetV2 89.80%, ResNet50 92.07% — the shipped
-export lands 0.59 pp below the ResNet50 checkpoint.
+For reference, the Keras **validation** results that selected the architecture were
+MobileNetV3Small 84.99%, MobileNetV2 89.80%, ResNet50 92.07%. Those are validation
+numbers and are not comparable to the test figures above; the one Keras test run
+(ResNet50) recorded 91.48% / 91.40% macro F1, which the exported `.tflite` matches
+exactly.
 
 Artifacts, per-class tables and the confusion matrix live in `reports/`;
 `docs/model_card.md` is the polished summary. Reproduce with:

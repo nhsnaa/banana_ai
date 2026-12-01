@@ -77,10 +77,16 @@ Full artifacts: `reports/eval_test_nearest.{json,md}`, `reports/per_class_test_n
 
 | Condition | Accuracy | Note |
 |---|---|---|
-| Keras checkpoint (reported in-app) | 92.07% | before export |
-| Shipped `.tflite`, 224-native test set | 91.48% | −0.59 pp from export/rounding |
+| Keras *validation* split, ResNet50 (shown in-app) | 92.07% | validation, **not** test |
+| Keras *test* split, ResNet50 (notebook stage 10) | 91.48% | one pass, after model selection |
+| Shipped `.tflite`, same test split, app preprocessing | 91.48% | export reproduces the Keras test result exactly |
 | Shipped `.tflite`, 224 test images upscaled to 1280 then downscaled by the app sampler | 90.91% | −0.57 pp, the resize path the app actually performs |
 | 14 real phone photos (960–1280 px), 2 classes only | 100% (14/14) | 95% CI 78.5–100%, indicative only |
+
+The notebook's own parity check reported a 0.000000 maximum difference between
+the Keras and TFLite outputs, and this independent evaluation agrees: 91.48% from
+the `.tflite` equals the 91.48% the Keras test pass recorded. Treat 92.07% as a
+validation figure — it is not comparable to the test numbers.
 
 The test export is 224×224 already, so nearest and bilinear resizing produce
 identical numbers there — the sampler only shows up once images arrive large, as

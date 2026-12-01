@@ -188,7 +188,7 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'These are ResNet50 Keras test-split results before TFLite export. The exported model passed a smoke test, but has not been evaluated across the full test split. The test images were also inspected in earlier experiments, so treat this score as informative rather than fully independent. It is not a live scan statistic.',
+                    'These are ResNet50 Keras test-split results. The exported TFLite model was then evaluated independently on the same 176 images and matched exactly: 91.48% accuracy, 91.40% macro F1. The test images were inspected during earlier experiments, so treat this score as informative rather than fully independent. It is not a live scan statistic.',
                     style: TextStyle(color: AppColors.muted, height: 1.4),
                   ),
                 ],
@@ -201,7 +201,7 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
             ),
             const SizedBox(height: 10),
             _MeasuredComparisonChart(
-              title: 'Test macro F1 by experiment',
+              title: 'Validation macro F1 by experiment',
               results: _experiments,
               metric: _ComparisonMetric.macroF1,
             ),
@@ -211,12 +211,12 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
             ),
             const SectionTitle(title: 'Architecture comparison'),
             Text(
-              'All architectures were evaluated using Experiment B data (horizontal flip).',
+              'All architectures were evaluated on the validation split using Experiment B augmentation (horizontal flip). The single test-split pass was made by the selected model only.',
               style: TextStyle(color: AppColors.muted, height: 1.35),
             ),
             const SizedBox(height: 10),
             _MeasuredComparisonChart(
-              title: 'Test accuracy by architecture',
+              title: 'Validation accuracy by architecture',
               results: _architectures,
               metric: _ComparisonMetric.accuracy,
             ),
@@ -323,7 +323,7 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
                     icon: Icons.fact_check_outlined,
                     color: AppColors.freshGreen,
                     text:
-                        'Test accuracy and macro F1 summarize performance across the held-out evaluation images.',
+                        'Test accuracy and macro F1 come from the single test-split pass of the selected model. The augmentation and architecture comparisons above are validation results, used to make those choices.',
                   ),
                   const SizedBox(height: 12),
                   _ExplanationRow(
@@ -506,7 +506,7 @@ class _ExperimentTile extends StatelessWidget {
             children: [
               Expanded(
                 child: _CompactMetric(
-                  label: 'Test accuracy',
+                  label: 'Validation accuracy',
                   value: result.accuracy,
                   color: AppColors.blue,
                 ),
