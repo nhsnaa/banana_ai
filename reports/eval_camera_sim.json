@@ -1,0 +1,273 @@
+{
+  "generated_at": "2026-12-01T07:26:57+00:00",
+  "model": {
+    "path": "assets/bananaid_resnet50.tflite",
+    "sha256": "5132bec7c0e925bb2a2d48a0c8aac7e122915ad7cc7bddcc10e0dc8c2f19447b",
+    "bytes": 95045748,
+    "input": {
+      "name": "serving_default_rgb_0_to_255:0",
+      "shape": [
+        1,
+        224,
+        224,
+        3
+      ],
+      "dtype": "float32"
+    },
+    "output": {
+      "name": "StatefulPartitionedCall_1:0",
+      "shape": [
+        1,
+        6
+      ]
+    },
+    "labels": [
+      "Cavendish",
+      "Pisang Mas",
+      "Pisang Raja Udang",
+      "Pisang Shaba",
+      "Pisang Tanduk",
+      "non-banana"
+    ],
+    "runtime": "ai-edge-litert",
+    "threads": 4
+  },
+  "data": {
+    "source": "C:/Users/user/AppData/Local/Temp/camera_sim",
+    "source_sha256": null,
+    "split": null,
+    "images_used": 176,
+    "images_skipped": 0,
+    "resize": "nearest",
+    "preprocess": "RGB, 224x224, raw 0-255 (graph rescales internally)"
+  },
+  "metrics": {
+    "accuracy": 0.9090909090909091,
+    "macro_f1": 0.9091803698316511,
+    "macro_f1_present_classes": 0.9091803698316511,
+    "weighted_f1": 0.9093062590459465,
+    "top3_accuracy": 1.0,
+    "ece_15bin": 0.06378995881161904,
+    "latency_ms": {
+      "mean": 60.310861934836296,
+      "p50": 52.47025002609007,
+      "p95": 86.75065002171323
+    }
+  },
+  "per_class": [
+    {
+      "label": "Cavendish",
+      "precision": 0.9259259259259259,
+      "recall": 0.8620689655172413,
+      "f1": 0.8928571428571429,
+      "support": 29,
+      "tp": 25,
+      "fp": 2,
+      "fn": 4
+    },
+    {
+      "label": "Pisang Mas",
+      "precision": 0.8571428571428571,
+      "recall": 0.8275862068965517,
+      "f1": 0.8421052631578947,
+      "support": 29,
+      "tp": 24,
+      "fp": 4,
+      "fn": 5
+    },
+    {
+      "label": "Pisang Raja Udang",
+      "precision": 0.896551724137931,
+      "recall": 0.896551724137931,
+      "f1": 0.896551724137931,
+      "support": 29,
+      "tp": 26,
+      "fp": 3,
+      "fn": 3
+    },
+    {
+      "label": "Pisang Shaba",
+      "precision": 1.0,
+      "recall": 0.9333333333333333,
+      "f1": 0.9655172413793104,
+      "support": 30,
+      "tp": 28,
+      "fp": 0,
+      "fn": 2
+    },
+    {
+      "label": "Pisang Tanduk",
+      "precision": 0.8235294117647058,
+      "recall": 0.9333333333333333,
+      "f1": 0.8749999999999999,
+      "support": 30,
+      "tp": 28,
+      "fp": 6,
+      "fn": 2
+    },
+    {
+      "label": "non-banana",
+      "precision": 0.9666666666666667,
+      "recall": 1.0,
+      "f1": 0.983050847457627,
+      "support": 29,
+      "tp": 29,
+      "fp": 1,
+      "fn": 0
+    }
+  ],
+  "confusion_matrix": [
+    [
+      25,
+      1,
+      1,
+      0,
+      2,
+      0
+    ],
+    [
+      1,
+      24,
+      2,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      1,
+      26,
+      0,
+      1,
+      1
+    ],
+    [
+      0,
+      1,
+      0,
+      28,
+      1,
+      0
+    ],
+    [
+      1,
+      1,
+      0,
+      0,
+      28,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      29
+    ]
+  ],
+  "calibration": [
+    {
+      "bin": "0.00-0.07",
+      "n": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "bin": "0.07-0.13",
+      "n": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "bin": "0.13-0.20",
+      "n": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "bin": "0.20-0.27",
+      "n": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "bin": "0.27-0.33",
+      "n": 1,
+      "accuracy": 1.0,
+      "confidence": 0.3323969841003418
+    },
+    {
+      "bin": "0.33-0.40",
+      "n": 2,
+      "accuracy": 0.0,
+      "confidence": 0.393410325050354
+    },
+    {
+      "bin": "0.40-0.47",
+      "n": 2,
+      "accuracy": 0.5,
+      "confidence": 0.4112057387828827
+    },
+    {
+      "bin": "0.47-0.53",
+      "n": 3,
+      "accuracy": 0.6666666666666666,
+      "confidence": 0.4836345414320628
+    },
+    {
+      "bin": "0.53-0.60",
+      "n": 5,
+      "accuracy": 0.0,
+      "confidence": 0.5788407444953918
+    },
+    {
+      "bin": "0.60-0.67",
+      "n": 5,
+      "accuracy": 0.8,
+      "confidence": 0.6296913623809814
+    },
+    {
+      "bin": "0.67-0.73",
+      "n": 4,
+      "accuracy": 0.75,
+      "confidence": 0.7098527699708939
+    },
+    {
+      "bin": "0.73-0.80",
+      "n": 9,
+      "accuracy": 0.7777777777777778,
+      "confidence": 0.7771906786494784
+    },
+    {
+      "bin": "0.80-0.87",
+      "n": 12,
+      "accuracy": 1.0,
+      "confidence": 0.8378468652566274
+    },
+    {
+      "bin": "0.87-0.93",
+      "n": 18,
+      "accuracy": 0.8333333333333334,
+      "confidence": 0.9076672461297777
+    },
+    {
+      "bin": "0.93-1.00",
+      "n": 115,
+      "accuracy": 1.0,
+      "confidence": 0.9839090746382009
+    }
+  ],
+  "predicted_distribution": {
+    "Cavendish": 27,
+    "Pisang Mas": 28,
+    "Pisang Raja Udang": 29,
+    "Pisang Shaba": 28,
+    "Pisang Tanduk": 34,
+    "non-banana": 30
+  },
+  "environment": {
+    "python": "3.14.9",
+    "platform": "Windows-11-10.0.26200-SP0"
+  }
+}

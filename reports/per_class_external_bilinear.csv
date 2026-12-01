@@ -1,0 +1,7 @@
+label,precision,recall,f1,support,tp,fp,fn
+Cavendish,1.0000,1.0000,1.0000,1,1,0,0
+Pisang Mas,0.0000,0.0000,0.0000,0,0,0,0
+Pisang Raja Udang,0.0000,0.0000,0.0000,0,0,0,0
+Pisang Shaba,0.0000,0.0000,0.0000,0,0,0,0
+Pisang Tanduk,1.0000,1.0000,1.0000,13,13,0,0
+non-banana,0.0000,0.0000,0.0000,0,0,0,0

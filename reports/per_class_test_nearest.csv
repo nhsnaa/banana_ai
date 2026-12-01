@@ -1,0 +1,7 @@
+label,precision,recall,f1,support,tp,fp,fn
+Cavendish,0.8966,0.8966,0.8966,29,26,3,3
+Pisang Mas,0.8519,0.7931,0.8214,29,23,4,6
+Pisang Raja Udang,0.8966,0.8966,0.8966,29,26,3,3
+Pisang Shaba,1.0000,0.9667,0.9831,30,29,0,1
+Pisang Tanduk,0.8750,0.9333,0.9032,30,28,4,2
+non-banana,0.9667,1.0000,0.9831,29,29,1,0

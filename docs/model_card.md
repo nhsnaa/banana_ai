@@ -1,0 +1,107 @@
+# Model card — BananaID variety classifier
+
+## Model details
+
+| Field | Value |
+|---|---|
+| Purpose | Identify six Malaysian banana categories from one still photo |
+| Architecture | ResNet50 (ImageNet weights) with a frozen-then-fine-tuned classification head, built with Keras in Google Colab |
+| Artifact | `assets/bananaid_resnet50.tflite`, float32, ~90.6 MB |
+| Runtime | TensorFlow Lite via `tflite_flutter` (Android), isolate interpreter |
+| Labels (fixed order) | `Cavendish`, `Pisang Mas`, `Pisang Raja Udang`, `Pisang Shaba`, `Pisang Tanduk`, `non-banana` |
+| Input contract | `serving_default_rgb_0_to_255:0`, float32 `[1, 224, 224, 3]`, RGB, raw 0–255 |
+| Output | float32 `[1, 6]`, softmax probabilities (sums to 1.0) |
+| Training pipeline | `training/BananaID_Clean_Training_Pipeline.ipynb` |
+| Split record | `dataset/split_manifest.csv` (+ `dataset/README.md`) |
+
+The input tensor name is the important detail: the graph performs its own rescale
+and backbone preprocessing, so the app must hand it **RGB 0–255**. Normalising to
+0–1 or −1–1 before the model would silently degrade accuracy.
+
+## Intended use
+
+- Classroom, demo and FYP evaluation; a consumer helper app for curious users.
+- Assisting a person who already knows bananas; the score is presented as a model
+  score with an explicit "Review suggested" state below 70%.
+
+**Out of scope:** commercial grading, pricing, or export decisions; varieties not
+in the six labels; ripeness as a measurement (the app only shows Gemini's visual
+guess); photos with heavy occlusion, extreme lighting, or more than one variety in
+frame.
+
+## Training data
+
+- 1,237 training images (203–208 per class), 353 validation, 176 test — Roboflow
+  export `Banana-Species-Detection.v1-experiment-a.folder`.
+- Classes are near-balanced by construction, which is **not** how a phone camera
+  sees the world (most photos contain one banana on a plain surface).
+- Augmentation for the shipped model: horizontal flip (Experiment B).
+- Seed 42; 224×224 input; batch 32; 20 epochs; Colab GPU.
+- Test images were inspected during earlier experiments while choosing
+  augmentations and architectures, so the test split is book-keeping, not a blind
+  hold-out.
+
+## Measured performance (the shipped `.tflite`, not the checkpoint)
+
+Evaluated with `tools/eval_tflite.py` on the 176-image test split, using the app's
+exact preprocessing path:
+
+| Metric | Value |
+|---|---|
+| Accuracy | **91.48%** (161/176), 95% CI 86.4–94.8% |
+| Macro F1 | 91.40% |
+| Weighted F1 | 91.43% |
+| Top-3 accuracy | 100% |
+| ECE (15 bins) | 0.0568 — mild over-confidence |
+| Latency, desktop CPU, 4 threads | 76.9 ms mean (measured here, **not** on a phone) |
+
+Per class (precision / recall / F1, support):
+
+| Class | P | R | F1 | n |
+|---|---|---|---|---|
+| Cavendish | 89.7% | 89.7% | 89.7% | 29 |
+| Pisang Mas | 85.2% | 79.3% | 82.1% | 29 |
+| Pisang Raja Udang | 89.7% | 89.7% | 89.7% | 29 |
+| Pisang Shaba | 100% | 96.7% | 98.3% | 30 |
+| Pisang Tanduk | 87.5% | 93.3% | 90.3% | 30 |
+| non-banana | 96.7% | 100% | 98.3% | 29 |
+
+15 of 176 errors. Pisang Mas is the weak class (6 misses, mostly absorbed by
+Cavendish, Raja Udang and Tanduk); `non-banana` is never confused, so unrelated
+photos are rejected rather than forced into a variety.
+
+Full artifacts: `reports/eval_test_nearest.{json,md}`, `reports/per_class_test_nearest.csv`,
+`reports/confusion_test_nearest.png`.
+
+### Two honest comparisons
+
+| Condition | Accuracy | Note |
+|---|---|---|
+| Keras checkpoint (reported in-app) | 92.07% | before export |
+| Shipped `.tflite`, 224-native test set | 91.48% | −0.59 pp from export/rounding |
+| Shipped `.tflite`, 224 test images upscaled to 1280 then downscaled by the app sampler | 90.91% | −0.57 pp, the resize path the app actually performs |
+| 14 real phone photos (960–1280 px), 2 classes only | 100% (14/14) | 95% CI 78.5–100%, indicative only |
+
+The test export is 224×224 already, so nearest and bilinear resizing produce
+identical numbers there — the sampler only shows up once images arrive large, as
+they do from a phone camera.
+
+## Caveats
+
+1. Single dataset, likely sourced from web images rather than field photos.
+2. Test split inspected during development; treat 91.48% as an optimistic bound.
+3. No field evaluation with real users yet — the in-app feedback is stored but not
+   analysed into an accuracy figure.
+4. Raw softmax is shipped uncalibrated; ECE 0.0568 means scores above 90% are
+   usually right but not to the stated probability.
+5. Latency figures come from a desktop CPU, not the target phone.
+
+## How to reproduce
+
+```bash
+python tools/prepare_dataset.py --zip "<Roboflow v1-experiment-a zip>" --strict
+python tools/eval_tflite.py --data "<same zip>" --split test --tag test_nearest
+```
+
+See `tools/README.md` for the environment. The evaluation is deterministic: no
+augmentation, no sampling, fixed label order, manifest pinned by sha256.
