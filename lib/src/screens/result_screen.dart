@@ -880,10 +880,11 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
                 ),
                 border: Border.all(color: AppColors.border),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   Center(
                     child: Container(
                       width: 38,
@@ -928,8 +929,8 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
                     style: TextStyle(color: AppColors.muted, height: 1.4),
                   ),
                   SizedBox(height: 16),
-                  ListView(
-                    shrinkWrap: true,
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       ...bananaVarieties
                           .where(
@@ -956,6 +957,7 @@ class _ScanFeedbackCardState extends State<_ScanFeedbackCard> {
                     ],
                   ),
                 ],
+                ),
               ),
             ),
           ),
@@ -1768,7 +1770,6 @@ class _ResultPageSurface extends StatelessWidget {
       child: DefaultTextStyle(
         style: TextStyle(
           color: AppColors.text,
-          fontFamily: 'Roboto',
           fontSize: 14,
           decoration: TextDecoration.none,
         ),

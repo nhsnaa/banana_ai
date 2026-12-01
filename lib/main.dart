@@ -63,9 +63,15 @@ class _BananaIdAppState extends State<BananaIdApp> {
   Widget build(BuildContext context) {
     final brightness =
         AppColors.isLightMode ? Brightness.light : Brightness.dark;
+    // Android's native rounded family keeps labels friendly and legible without
+    // downloading a network font at runtime.
     final systemTextTheme = Typography.material2021(
       platform: defaultTargetPlatform,
-    ).black.apply(bodyColor: AppColors.text, displayColor: AppColors.text);
+    ).black.apply(
+      fontFamily: 'sans-serif-rounded',
+      bodyColor: AppColors.text,
+      displayColor: AppColors.text,
+    );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'BananaID',
