@@ -127,6 +127,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ).imageAsset,
                         fit: BoxFit.cover,
                         alignment: Alignment.center,
+                        // Decode at display size: the source PNG is 940x1674 and
+                        // costs ~6 MB in RAM if decoded at full resolution.
+                        cacheWidth: 760,
                       ),
                       DecoratedBox(
                         decoration: BoxDecoration(
@@ -222,7 +225,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 class _EmptyLibrary extends StatelessWidget {
-  _EmptyLibrary();
+  const _EmptyLibrary();
 
   @override
   Widget build(BuildContext context) {
@@ -310,6 +313,7 @@ class _VarietyTile extends StatelessWidget {
               child: Image.asset(
                 variety.imageAsset,
                 fit: BoxFit.cover,
+                cacheWidth: 200,
                 errorBuilder: (context, error, stackTrace) => Icon(
                   Icons.eco,
                   color: variety.color,
@@ -357,7 +361,7 @@ class _VarietyTile extends StatelessWidget {
 }
 
 class _TinyTag extends StatelessWidget {
-  _TinyTag(this.label);
+  const _TinyTag(this.label);
 
   final String label;
 

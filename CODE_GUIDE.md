@@ -54,7 +54,7 @@ This file is a conditional export. Dart chooses the native TensorFlow Lite imple
 
 ### 3. Native inference: `services/banana_classifier_tflite.dart`
 
-- `load()` opens `assets/banana_classifier_model.tflite` the first time the classifier is needed.
+- `load()` opens `assets/bananaid_resnet50.tflite` (the ResNet50 export, 90.6 MB) the first time the classifier is needed.
 - `classify()` decodes and resizes the photo to 224 by 224 pixels, builds the model input tensor, and invokes the TFLite interpreter.
 - `_modelLabels` gives output index meanings. Its order must exactly match the model's training class order.
 - `_bestScoreIndex` selects the largest output score; `_alternativesFor` returns the next likely labels; `_varietyForLabel` connects a model label to library data.
@@ -64,7 +64,7 @@ The app code applies RGB normalization to `[-1, 1]`. The training pipeline and b
 
 ### 4. Web behavior: `services/banana_classifier_web.dart`
 
-This is explicitly a preview fallback. It chooses a repeatable placeholder label from the image bytes and returns a fixed score. It is not a trained AI inference path and must not be used for accuracy claims.
+This platform variant never fabricates a result: `classify()` throws `UnsupportedError` and the screen tells the user that real classification is available in the BananaID mobile app. It is not an inference path and must not be used for accuracy claims.
 
 ### 5. Result display: `result_screen.dart`
 
@@ -118,7 +118,6 @@ In this design SQLite is the device's local working copy/history, and Firestore 
 - `settings_screen.dart`: profile, preferences, theme, and sign-out UI.
 - `feedback_screen.dart`: overall app feedback form.
 - `model_performance_screen.dart`: fixed, documented Experiment A/B/C metrics and dataset counts. These are evaluation results entered in code, not metrics collected live from every scan.
-- `about_screen.dart`: project and app information.
 
 ## Theme and Reusable UI
 

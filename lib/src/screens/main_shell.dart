@@ -3,7 +3,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -45,8 +44,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _scanSession = 0;
   late final PageController _pageController;
   late AppUser _currentUser;
-  Uint8List? _selectedImageBytes;
-  String? _selectedSource;
   ScanResult? _currentResult;
   final ScanHistoryStore _historyStore = ScanHistoryStore();
   ScanCloudSyncService? _cloudSync;
@@ -213,8 +210,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final cloudId = _cloudSync?.createScanId();
 
     setState(() {
-      _selectedImageBytes = imageBytes;
-      _selectedSource = source;
       _currentResult = savedResult;
     });
 
@@ -287,11 +282,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (value == _index) return;
 
     setState(() => _index = value);
-    _pageController.animateToPage(
-      value,
-      duration: Duration(milliseconds: 280),
-      curve: Curves.easeInOutCubicEmphasized,
-    );
+    // Jump instead of animating: a 280ms page slide paints two full screens per
+    // frame (both with gradients and images), which dropped frames on mid-range
+    // phones. Tab switches now land instantly, iOS style.
+    _pageController.jumpToPage(value);
   }
 
   Future<void> _updateScanFeedback(
@@ -439,11 +433,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(),
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.background.withValues(alpha: 0.92),
+              color: AppColors.background.withValues(alpha: 0.97),
             ),
             child: SafeArea(
               top: false,
@@ -632,6 +626,8 @@ class _KeepAlivePageState extends State<_KeepAlivePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return widget.child;
+    // Each tab paints into its own layer, so switching tabs does not force the
+    // incoming screen to re-rasterise its neighbours.
+    return RepaintBoundary(child: widget.child);
   }
 }

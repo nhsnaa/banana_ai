@@ -26,16 +26,26 @@ class AuthService {
     FirebaseAuth? firebaseAuth,
     FlutterSecureStorage? secureStorage,
   }) : _database = database ?? AppDatabase.instance,
-       _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _firebaseAuthOverride = firebaseAuth,
        _secureStorage = secureStorage ?? const FlutterSecureStorage();
 
   static const _sessionUserIdKey = 'banana_ai_current_user_id';
-  static final Future<void> _googleSignInInitialization =
-      GoogleSignIn.instance.initialize();
+
+  // Resolved on first use, not in the constructor: a screen that owns an
+  // AuthService (and any widget test that builds it) must not require a live
+  // Firebase app just to render. Google sign-in is initialised lazily for the
+  // same reason.
+  static Future<void>? _googleSignInInitialization;
+
+  static Future<void> _ensureGoogleSignIn() =>
+      _googleSignInInitialization ??= GoogleSignIn.instance.initialize();
 
   final AppDatabase _database;
-  final FirebaseAuth _firebaseAuth;
+  final FirebaseAuth? _firebaseAuthOverride;
   final FlutterSecureStorage _secureStorage;
+
+  FirebaseAuth get _firebaseAuth =>
+      _firebaseAuthOverride ?? FirebaseAuth.instance;
 
   Future<AppUser> register({
     required String name,
@@ -99,7 +109,7 @@ class AuthService {
 
   Future<AppUser?> signInWithGoogle() async {
     try {
-      await _googleSignInInitialization;
+      await _ensureGoogleSignIn();
       if (!GoogleSignIn.instance.supportsAuthenticate()) {
         throw const AuthException(
           'Google sign-in is not supported on this platform.',
@@ -223,7 +233,7 @@ class AuthService {
   Future<void> signOut() async {
     await _firebaseAuth.signOut();
     try {
-      await _googleSignInInitialization;
+      await _ensureGoogleSignIn();
       await GoogleSignIn.instance.signOut();
     } catch (_) {
       // Firebase sign-out remains complete if Google sign-out is unavailable.

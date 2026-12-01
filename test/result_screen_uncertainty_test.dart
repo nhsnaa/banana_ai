@@ -71,28 +71,31 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
-      find.text('Was this identification correct?'),
+      find.text('Help improve future model versions'),
       260,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('Saved response: Correct'), findsOneWidget);
-    await tester.ensureVisible(find.text('Incorrect'));
+    expect(find.textContaining('Response recorded: Correct'), findsOneWidget);
+    await tester.ensureVisible(find.text('Not correct'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Incorrect'));
+    await tester.tap(find.text('Not correct'));
     await tester.pumpAndSettle();
-    expect(find.text('What should the result be?'), findsOneWidget);
-    await tester.tap(find.text('Pisang Mas').last);
+    expect(find.text('Suggest the correct variety'), findsOneWidget);
+    await tester.tap(find.text(bananaVarieties[1].name).last);
     await tester.pumpAndSettle();
     expect(savedStatus, ScanFeedbackStatus.incorrect);
-    expect(savedLabel, 'Pisang Mas');
-    expect(find.textContaining('Saved response: Incorrect'), findsOneWidget);
-    expect(find.text('Suggested label: Pisang Mas'), findsOneWidget);
+    expect(savedLabel, bananaVarieties[1].name);
+    expect(
+      find.text('Your suggested variety: ${bananaVarieties[1].name}'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('scan feedback is a single editable three-way response', (
     tester,
   ) async {
     ScanFeedbackStatus? savedStatus;
+    String? savedLabel;
     final result = ScanResult(
       variety: bananaVarieties[0],
       confidence: 62,
@@ -107,30 +110,40 @@ void main() {
           result: result,
           onFeedbackChanged: (status, correctedLabel) async {
             savedStatus = status;
+            savedLabel = correctedLabel;
           },
         ),
       ),
     );
 
     await tester.scrollUntilVisible(
-      find.text('Was this identification correct?'),
+      find.text('Help improve future model versions'),
       260,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Correct'), findsOneWidget);
-    expect(find.text('Incorrect'), findsOneWidget);
-    expect(find.text('Not sure'), findsOneWidget);
+    expect(
+      find.text('Was ${bananaVarieties[0].name} identified correctly?'),
+      findsOneWidget,
+    );
+    expect(find.text('Yes, correct'), findsOneWidget);
+    expect(find.text('Not correct'), findsOneWidget);
+    expect(find.text('I am not sure'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Incorrect'));
+    await tester.ensureVisible(find.text('Not correct'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Incorrect'));
+    await tester.tap(find.text('Not correct'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Non-banana').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Non-banana').last);
     await tester.pumpAndSettle();
     expect(savedStatus, ScanFeedbackStatus.incorrect);
-    expect(find.textContaining('Saved response: Incorrect'), findsOneWidget);
+    expect(savedLabel, 'Non-banana');
+    expect(find.text('Your suggested variety: Non-banana'), findsOneWidget);
 
-    await tester.tap(find.text('Correct'));
+    await tester.ensureVisible(find.text('Yes, correct'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes, correct'));
     await tester.pumpAndSettle();
     expect(savedStatus, ScanFeedbackStatus.correct);
   });
@@ -159,41 +172,26 @@ void main() {
     expect(find.text('Gallery photo'), findsOneWidget);
     expect(find.text('Saved to History'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Review recommended'),
+      find.text('Review suggested for this match'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Review recommended'), findsOneWidget);
+    expect(find.text('Review suggested for this match'), findsOneWidget);
+    expect(find.textContaining('not Gemini confidence'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Pisang Raja Udang'),
+      find.text('Other ResNet50 matches'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Other possible matches'), findsOneWidget);
-    expect(find.text('Pisang Raja Udang'), findsOneWidget);
+    expect(find.text('Other ResNet50 matches'), findsOneWidget);
+    expect(find.text(bananaVarieties[3].name), findsWidgets);
     expect(find.text('37%'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.textContaining('not a measure of overall accuracy'),
+      find.text('Variety snapshot'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(
-      find.textContaining('not a measure of overall accuracy'),
-      findsOneWidget,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Variety Guide'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Variety Guide'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('15-22 cm'),
-      280,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Typical length'), findsOneWidget);
-    expect(find.text('15-22 cm'), findsOneWidget);
+    expect(find.text('Variety snapshot'), findsOneWidget);
   });
 
   testWidgets('saved scan summarizes facts and ranks non-banana when needed', (

@@ -303,6 +303,7 @@ class _VarietyHeroBackground extends StatelessWidget {
         Image.asset(
           variety.imageAsset,
           fit: BoxFit.cover,
+          cacheWidth: 1080,
           errorBuilder:
               (context, error, stackTrace) => ColoredBox(
                 color: AppColors.cardAlt,
@@ -476,60 +477,9 @@ class _SectionTabBarDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.child != child;
 }
 
-class _SectionNavigation extends StatelessWidget {
-  const _SectionNavigation({
-    required this.selectedIndex,
-    required this.onSelected,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  static const labels = ['Overview', 'Traits', 'Ripeness', 'Uses'];
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: Row(
-        children: List.generate(labels.length, (index) {
-          final selected = selectedIndex == index;
-          return Expanded(
-            child: InkWell(
-              onTap: () => onSelected(index),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        labels[index],
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: selected ? AppColors.gold : AppColors.muted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    height: 2,
-                    color: selected ? AppColors.gold : Colors.transparent,
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-}
-
 class _DetailSection extends StatelessWidget {
   const _DetailSection({
-    super.key,
+
     required this.icon,
     required this.title,
     required this.color,

@@ -89,6 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Image.asset(
               'assets/images/front_wallpaper.png',
               fit: BoxFit.cover,
+              cacheWidth: 1000,
             ),
           ),
           Positioned.fill(
