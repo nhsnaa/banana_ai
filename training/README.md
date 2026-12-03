@@ -59,6 +59,26 @@ whichever archive is passed to it.
    export should land near the Keras test accuracy, a broken one collapses to
    chance.
 
+## Numbers this run printed (verbatim)
+
+Copy from this table, not from memory or an older draft:
+
+| Stage | Printed output |
+|---|---|
+| 8 — augmentation | `Selected augmentation from validation: B_horizontal_flip` |
+| 9 — architectures, validation accuracy | ResNet50 `92.067989` · MobileNetV2 `89.801700` · MobileNetV3Small `84.985836` |
+| 9 — selection | `Selected final architecture from validation: ResNet50` |
+| 10 — test, one pass | `Final test accuracy: 91.48%` · `Final test macro F1: 91.40%` |
+| 12 — benchmark | Model · TFLite size (MB) · CPU median (ms/image): MobileNetV3Small `3.87` / `5.90`; ResNet50 `90.64` / `106.09` |
+
+The three architecture figures are **validation** accuracy; ResNet50 was chosen on them,
+and only then did the selected model make the single test pass. The app's Model performance
+screen shows the same numbers under a "validation" label, and evaluating the shipped
+`.tflite` locally reproduces the test figures exactly (`reports/eval_test_nearest.json`).
+
+Note on size: `90.64` is decimal MB as printed by the notebook. The file itself is
+95,045,748 bytes = 90.6 MiB, which is the figure used in the app and the README.
+
 ## Known gaps
 
 - The notebook writes its export as `bananaid_selected_model.tflite`; the file in

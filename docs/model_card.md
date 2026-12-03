@@ -92,6 +92,18 @@ The test export is 224×224 already, so nearest and bilinear resizing produce
 identical numbers there — the sampler only shows up once images arrive large, as
 they do from a phone camera.
 
+## Cost of the accuracy (notebook stage 12 benchmark)
+
+| Model | TFLite size | CPU median per image |
+|---|---|---|
+| MobileNetV3Small | 3.87 MB | 5.90 ms |
+| ResNet50 (shipped) | 90.64 MB | 106.09 ms |
+
+ResNet50 buys roughly +7 pp validation accuracy over MobileNetV3Small (92.07 vs 84.99)
+for ~23× the download size and ~18× the inference time on the same machine. That
+trade-off is a deliberate choice for a demo app, not a free win: quantising the
+ResNet50 export and re-measuring is the obvious next optimisation.
+
 ## Caveats
 
 1. Single dataset, likely sourced from web images rather than field photos.
