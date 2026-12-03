@@ -55,3 +55,6 @@ tmp_ui_references/
 .env.*.local
 /android/app/google-services.json
 /lib/firebase_options.dart
+
+# evaluation-only virtualenv (tools/README.md)
+.venv-eval/

@@ -61,6 +61,11 @@ whichever archive is passed to it.
 
 ## Known gaps
 
+- The notebook writes its export as `bananaid_selected_model.tflite`; the file in
+  `assets/` is that export **renamed** to `bananaid_resnet50.tflite` so the backbone
+  is visible in the repository. Identity is supported by the evaluation, not by a
+  stored hash: the shipped file scores 91.48% on the same test split the notebook
+  recorded 91.48% on.
 - TensorFlow/Keras versions were not recorded by the run; pin them next time
   (`pip freeze` into `training/requirements-lock.txt`).
 - The notebook has no dataset-hash check for the archive itself; only the counts

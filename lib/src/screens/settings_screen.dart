@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../models/app_user.dart';
 import '../services/app_preferences_store.dart';
 import '../services/auth_service.dart';
+import '../services/feedback_export_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import 'feedback_screen.dart';
@@ -27,6 +28,7 @@ class SettingsScreen extends StatelessWidget {
   final Future<void> Function(AppPreferences value) onPreferencesChanged;
   final ValueChanged<bool> onThemeChanged;
   final AuthService _authService = AuthService();
+  final FeedbackExportService _feedbackExport = FeedbackExportService();
   late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
   Future<void> _savePreferences(
@@ -50,6 +52,34 @@ class SettingsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Could not save this preference. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportFeedback(BuildContext context) async {
+    try {
+      final count = await _feedbackExport.exportAndShare();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            count == 0
+                ? 'No feedback has been submitted on this device yet.'
+                : '$count feedback response(s) exported.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.cardAlt,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Unable to export feedback: $error');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Could not export feedback data. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
         ),
@@ -296,6 +326,12 @@ class SettingsScreen extends StatelessWidget {
                 ),
               );
             },
+          ),
+          _SettingsTile(
+            icon: Icons.ios_share,
+            title: 'Export feedback data',
+            subtitle: 'CSV of the ratings and comments saved on this device',
+            onTap: () => _exportFeedback(context),
           ),
           FutureBuilder<PackageInfo>(
             future: _packageInfo,
