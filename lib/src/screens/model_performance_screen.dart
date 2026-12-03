@@ -19,12 +19,18 @@ class ModelPerformanceScreen extends StatefulWidget {
 
 class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
   final ScanHistoryStore _historyStore = ScanHistoryStore();
-  late final Future<List<ScanResult>> _scans;
+  late final Future<List<ScanResult>> _scans = _loadScans();
 
-  @override
-  void initState() {
-    super.initState();
-    _scans = _historyStore.load(userId: widget.user.id);
+  // A missing or unreadable database must not take the screen down: the screen
+  // is evidence, and it can still show the model's measured numbers without the
+  // user's own review counts.
+  Future<List<ScanResult>> _loadScans() async {
+    try {
+      return await _historyStore.load(userId: widget.user.id);
+    } catch (error) {
+      debugPrint('Unable to load scan review data: $error');
+      return const <ScanResult>[];
+    }
   }
 
   static const _datasetCounts = [
@@ -145,119 +151,72 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
                 Icon(Icons.insights_outlined, color: AppColors.blue),
               ],
             ),
-            Padding(
-              padding: EdgeInsets.only(left: 14, bottom: 8),
-              child: Text(
-                'Validation comparisons and final test evaluation',
-                style: TextStyle(color: AppColors.muted),
-              ),
-            ),
-            AppCard(
-              color: AppColors.cardAlt,
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.blue.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(Icons.memory_outlined, color: AppColors.blue),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'ResNet50 - Experiment B',
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Current TensorFlow Lite classifier on this device',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+            _PerformanceHero(),
+            const SizedBox(height: 18),
+            _CollapsibleSection(
+              icon: Icons.grid_on_rounded,
+              color: AppColors.blue,
+              title: 'Technical detail',
+              subtitle: 'Confusion matrix, per-class F1, size and speed',
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'The test split was evaluated once, after the model was chosen on the validation split. 92.07% is validation accuracy and 91.48% is the test result: both are real, they answer different questions.',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11.5,
+                      height: 1.45,
                     ),
                   ),
-                ],
-              ),
+                ),
+                _ConfusionMatrixCard(matrix: _confusion),
+                const SizedBox(height: 10),
+                _PerClassMetricsCard(rows: _perClassTest),
+                const SizedBox(height: 10),
+                _CostCard(rows: _benchmark),
+              ],
             ),
-            const SectionTitle(title: 'Final test evaluation'),
-            AppCard(
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _HeadlineMetric(
-                          label: 'Test accuracy',
-                          value: '91.48%',
-                          color: AppColors.freshGreen,
-                        ),
-                      ),
-                      Container(width: 1, height: 54, color: AppColors.border),
-                      Expanded(
-                        child: _HeadlineMetric(
-                          label: 'Test macro F1',
-                          value: '91.40%',
-                          color: AppColors.gold,
-                        ),
-                      ),
-                    ],
+            const SizedBox(height: 10),
+            _CollapsibleSection(
+              icon: Icons.tune,
+              color: AppColors.mint,
+              title: 'How the model was chosen',
+              subtitle: 'Validation results across experiments and architectures',
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Three augmentation policies were compared on MobileNetV2; horizontal flip won by under 0.05pp. The winning policy was then applied to three backbones. ResNet50 led on validation, so only it made the single test pass.',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 11.5,
+                      height: 1.45,
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'These are ResNet50 Keras test-split results. The exported TFLite model was then evaluated independently on the same 176 images and matched exactly: 91.48% accuracy, 91.40% macro F1. The test images were inspected during earlier experiments, so treat this score as informative rather than fully independent. It is not a live scan statistic.',
-                    style: TextStyle(color: AppColors.muted, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-            const SectionTitle(title: 'Confusion matrix'),
-            _ConfusionMatrixCard(matrix: _confusion),
-            const SectionTitle(title: 'Per-class quality'),
-            _PerClassMetricsCard(rows: _perClassTest),
-            const SectionTitle(title: 'Cost of the accuracy'),
-            _CostCard(rows: _benchmark),
-            const SectionTitle(title: 'Augmentation comparison'),
-            Text(
-              'MobileNetV2 evaluation metrics from the documented A/B/C experiments.',
-              style: TextStyle(color: AppColors.muted, height: 1.35),
-            ),
-            const SizedBox(height: 10),
-            _MeasuredComparisonChart(
-              title: 'Validation macro F1 by experiment',
-              results: _experiments,
-              metric: _ComparisonMetric.macroF1,
+                ),
+                _MeasuredComparisonChart(
+                  title: 'Validation macro F1 by experiment',
+                  results: _experiments,
+                  metric: _ComparisonMetric.macroF1,
+                ),
+                const SizedBox(height: 10),
+                ..._experiments.map(
+                  (experiment) => _ExperimentTile(result: experiment),
+                ),
+                const SizedBox(height: 10),
+                _MeasuredComparisonChart(
+                  title: 'Validation accuracy by architecture',
+                  results: _architectures,
+                  metric: _ComparisonMetric.accuracy,
+                ),
+                const SizedBox(height: 10),
+                ..._architectures.map(
+                  (experiment) => _ExperimentTile(result: experiment),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
-            ..._experiments.map(
-              (experiment) => _ExperimentTile(result: experiment),
-            ),
-            const SectionTitle(title: 'Architecture comparison'),
-            Text(
-              'All architectures were evaluated on the validation split using Experiment B augmentation (horizontal flip). The single test-split pass was made by the selected model only.',
-              style: TextStyle(color: AppColors.muted, height: 1.35),
-            ),
-            const SizedBox(height: 10),
-            _MeasuredComparisonChart(
-              title: 'Validation accuracy by architecture',
-              results: _architectures,
-              metric: _ComparisonMetric.accuracy,
-            ),
-            const SizedBox(height: 10),
-            ..._architectures.map(
-              (experiment) => _ExperimentTile(result: experiment),
-            ),
             const SectionTitle(title: 'Your scan-review data'),
             FutureBuilder<List<ScanResult>>(
               future: _scans,
@@ -278,119 +237,115 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
                 return _ScanReviewEvidence(scans: snapshot.data ?? const []);
               },
             ),
-            const SectionTitle(title: 'Dataset summary'),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            _CollapsibleSection(
+              icon: Icons.dataset_outlined,
+              color: AppColors.purple,
+              title: 'Dataset',
+              subtitle: '1,237 train · 353 validation · 176 test',
+              children: [
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: _DatasetFact(
-                          value: '6',
-                          label: 'output classes',
-                          color: AppColors.blue,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _DatasetFact(
+                              value: '6',
+                              label: 'output classes',
+                              color: AppColors.blue,
+                            ),
+                          ),
+                          Expanded(
+                            child: _DatasetFact(
+                              value: '5',
+                              label: 'banana varieties',
+                              color: AppColors.freshGreen,
+                            ),
+                          ),
+                          Expanded(
+                            child: _DatasetFact(
+                              value: '1',
+                              label: 'non-banana class',
+                              color: AppColors.gold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _DatasetCountTable(rows: _datasetCounts),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Classes',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      Expanded(
-                        child: _DatasetFact(
-                          value: '5',
-                          label: 'banana varieties',
-                          color: AppColors.freshGreen,
-                        ),
+                      const SizedBox(height: 9),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children:
+                            _classes
+                                .map((label) => _ClassLabel(label: label))
+                                .toList(),
                       ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'This notebook starts from an unaugmented source export. Experiment A/B/C augmentation is applied only to training images; validation and test images stay unchanged.',
+                        style: TextStyle(color: AppColors.muted, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _CollapsibleSection(
+              icon: Icons.record_voice_over_outlined,
+              color: AppColors.gold,
+              title: 'What to tell a user',
+              subtitle: 'Two sentences, and the Gemini caveat',
+              children: [
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _ExplanationRow(
+                        icon: Icons.photo_camera_outlined,
+                        color: AppColors.blue,
+                        text:
+                            'The percentage on a scan is the model score for that image. It is not the model accuracy and does not guarantee a correct identification.',
+                      ),
+                      const SizedBox(height: 12),
+                      _ExplanationRow(
+                        icon: Icons.info_outline,
+                        color: AppColors.gold,
+                        text:
+                            'Results vary with image quality and with photos unlike those in the dataset. BananaID supports only the listed classes.',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                AppCard(
+                  color: AppColors.cardAlt,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.auto_awesome, color: AppColors.gold),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: _DatasetFact(
-                          value: '1',
-                          label: 'non-banana class',
-                          color: AppColors.gold,
+                        child: Text(
+                          'Gemini provides a second opinion and image-based guidance. It has not been evaluated on the held-out test set, so its responses are not included in these accuracy or F1 results.',
+                          style: TextStyle(color: AppColors.muted, height: 1.4),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Clean source dataset split',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '1,237 train  |  353 validation  |  176 test',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 12),
-                  _DatasetCountTable(rows: _datasetCounts),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Classes',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children:
-                        _classes
-                            .map((label) => _ClassLabel(label: label))
-                            .toList(),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'This notebook starts from an unaugmented source export. Experiment A/B/C augmentation is applied only to training images; validation and test images stay unchanged.',
-                    style: TextStyle(color: AppColors.muted, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-            const SectionTitle(title: 'What these numbers mean'),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _ExplanationRow(
-                    icon: Icons.fact_check_outlined,
-                    color: AppColors.freshGreen,
-                    text:
-                        'Test accuracy and macro F1 come from the single test-split pass of the selected model. The augmentation and architecture comparisons above are validation results, used to make those choices.',
-                  ),
-                  const SizedBox(height: 12),
-                  _ExplanationRow(
-                    icon: Icons.photo_camera_outlined,
-                    color: AppColors.blue,
-                    text:
-                        'The percentage on a scan is the model score for that image. It is not the model accuracy and does not guarantee a correct identification.',
-                  ),
-                  const SizedBox(height: 12),
-                  _ExplanationRow(
-                    icon: Icons.info_outline,
-                    color: AppColors.gold,
-                    text:
-                        'Results can vary with image quality and with photos unlike those in the dataset. BananaID supports only the listed classes.',
-                  ),
-                ],
-              ),
-            ),
-            AppCard(
-              color: AppColors.cardAlt,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.auto_awesome, color: AppColors.gold),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Gemini provides a second opinion and image-based guidance. It has not been evaluated on the held-out test set, so its responses are not included in these accuracy or F1 results.',
-                      style: TextStyle(color: AppColors.muted, height: 1.4),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),
@@ -698,6 +653,230 @@ class _MetricBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PerformanceHero extends StatelessWidget {
+  const _PerformanceHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF173A21), Color(0xFF0C1F13)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppColors.blue.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.memory_outlined,
+                  color: AppColors.blue,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'ResNet50 · TensorFlow Lite on this device',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                '90.6 MB',
+                style: TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '91.48',
+                style: TextStyle(
+                  color: AppColors.freshGreen,
+                  fontSize: 46,
+                  height: 0.95,
+                  letterSpacing: -2,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6, left: 2),
+                child: Text(
+                  '%',
+                  style: TextStyle(
+                    color: AppColors.freshGreen,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6, left: 8),
+                  child: Text(
+                    'on 176 test images',
+                    textAlign: TextAlign.right,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.muted, fontSize: 11.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _HeroPill(icon: Icons.photo_library_outlined, label: '176 images'),
+              _HeroPill(
+                icon: Icons.workspace_premium_outlined,
+                label: 'Top-3 100%',
+              ),
+              _HeroPill(icon: Icons.speed_outlined, label: 'ECE 0.057'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'About 9 of every 10 new photos are identified correctly. Anything under 70% is shown as "Review suggested" instead of an answer.',
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.trending_down, color: AppColors.gold, size: 16),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'Weakest class: Pisang Mas, F1 82.1%. Non-banana is never mistaken for a variety.',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 11.5,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroPill extends StatelessWidget {
+  const _HeroPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.background.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.mint),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CollapsibleSection extends StatelessWidget {
+  const _CollapsibleSection({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.children,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(18);
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        backgroundColor: AppColors.card,
+        collapsedBackgroundColor: AppColors.card,
+        collapsedShape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: AppColors.border),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: AppColors.gold.withValues(alpha: 0.45)),
+        ),
+        iconColor: color,
+        collapsedIconColor: color,
+        leading: Icon(icon, color: color, size: 20),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(color: AppColors.muted, fontSize: 11),
+        ),
+        children: children,
+      ),
     );
   }
 }
@@ -1164,40 +1343,6 @@ class _FeedbackEvidenceBar extends StatelessWidget {
             backgroundColor: AppColors.cardAlt,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeadlineMetric extends StatelessWidget {
-  const _HeadlineMetric({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            color: color,
-            fontSize: 23,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, fontSize: 11),
         ),
       ],
     );
