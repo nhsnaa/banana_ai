@@ -79,10 +79,17 @@ class _BananaIdAppState extends State<BananaIdApp> {
         useMaterial3: true,
         brightness: brightness,
         textTheme: systemTextTheme,
-        pageTransitionsTheme: PageTransitionsTheme(
+        pageTransitionsTheme: const PageTransitionsTheme(
           builders: {
-            for (final platform in TargetPlatform.values)
-              platform: const _SoftPageTransitionsBuilder(),
+            // iOS-style push: the new screen slides in from the right while the
+            // previous one parallaxes left. Tab switches stay instant, which is
+            // both faster and what iOS itself does.
+            TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
           },
         ),
         scaffoldBackgroundColor: AppColors.background,
@@ -171,38 +178,6 @@ class _BananaIdAppState extends State<BananaIdApp> {
         );
       },
       home: _AuthenticationGate(onThemeChanged: _setLightMode),
-    );
-  }
-}
-
-class _SoftPageTransitionsBuilder extends PageTransitionsBuilder {
-  const _SoftPageTransitionsBuilder();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    final easedAnimation = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    final slideAnimation = Tween<Offset>(
-      begin: const Offset(0.045, 0),
-      end: Offset.zero,
-    ).animate(easedAnimation);
-    final fadeAnimation = Tween<double>(
-      begin: 0.86,
-      end: 1,
-    ).animate(easedAnimation);
-
-    return FadeTransition(
-      opacity: fadeAnimation,
-      child: SlideTransition(position: slideAnimation, child: child),
     );
   }
 }

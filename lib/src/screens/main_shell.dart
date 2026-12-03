@@ -2,11 +2,11 @@
 // sync, network status, and updates shared between screens.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 
@@ -281,6 +281,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void _selectDestination(int value) {
     if (value == _index) return;
 
+    // A light tap, the way an iOS tab bar answers a touch.
+    HapticFeedback.selectionClick();
     setState(() => _index = value);
     // Jump instead of animating: a 280ms page slide paints two full screens per
     // frame (both with gradients and images), which dropped frames on mid-range
