@@ -89,6 +89,34 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
     ),
   ];
 
+  // Shipped .tflite measured on the 176-image test split.
+  // Source: reports/eval_test_nearest.json — rows are the true class, columns the
+  // prediction, in the same order as _classes.
+  static const _confusion = <List<int>>[
+    [26, 1, 1, 0, 1, 0],
+    [2, 23, 2, 0, 2, 0],
+    [0, 1, 26, 0, 1, 1],
+    [0, 1, 0, 29, 0, 0],
+    [1, 1, 0, 0, 28, 0],
+    [0, 0, 0, 0, 0, 29],
+  ];
+
+  // (class, precision, recall, F1, support) — reports/per_class_test_nearest.csv
+  static const _perClassTest = <(String, double, double, double, int)>[
+    ('Cavendish', 89.7, 89.7, 89.7, 29),
+    ('Pisang Mas', 85.2, 79.3, 82.1, 29),
+    ('Pisang Raja Udang', 89.7, 89.7, 89.7, 29),
+    ('Pisang Shaba', 100, 96.7, 98.3, 30),
+    ('Pisang Tanduk', 87.5, 93.3, 90.3, 30),
+    ('Non-banana', 96.7, 100, 98.3, 29),
+  ];
+
+  // (model, TFLite size MB, CPU median ms/image) — notebook stage 12 benchmark
+  static const _benchmark = <(String, double, double)>[
+    ('MobileNetV3Small', 3.87, 5.90),
+    ('ResNet50 (shipped)', 90.64, 106.09),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -194,6 +222,12 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
                 ],
               ),
             ),
+            const SectionTitle(title: 'Confusion matrix'),
+            _ConfusionMatrixCard(matrix: _confusion),
+            const SectionTitle(title: 'Per-class quality'),
+            _PerClassMetricsCard(rows: _perClassTest),
+            const SectionTitle(title: 'Cost of the accuracy'),
+            _CostCard(rows: _benchmark),
             const SectionTitle(title: 'Augmentation comparison'),
             Text(
               'MobileNetV2 evaluation metrics from the documented A/B/C experiments.',
@@ -664,6 +698,319 @@ class _MetricBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ConfusionMatrixCard extends StatelessWidget {
+  const _ConfusionMatrixCard({required this.matrix});
+
+  final List<List<int>> matrix;
+
+  static const List<String> _short = [
+    'Cav',
+    'Mas',
+    'Udang',
+    'Shaba',
+    'Tanduk',
+    'Non',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final peak = matrix
+        .expand((row) => row)
+        .fold<int>(0, (best, value) => value > best ? value : best);
+
+    return AppCard(
+      color: AppColors.cardAlt,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.grid_on_rounded, color: AppColors.blue, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Where the errors are',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Text(
+                '176 images',
+                style: TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const SizedBox(width: 44),
+              for (final label in _short)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (var row = 0; row < matrix.length; row++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    child: Text(
+                      _short[row],
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  for (var col = 0; col < matrix[row].length; col++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: AspectRatio(
+                          aspectRatio: 1.35,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: _cellColor(
+                                row,
+                                col,
+                                matrix[row][col],
+                                peak,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Center(
+                              child: Text(
+                                '${matrix[row][col]}',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color:
+                                      row == col
+                                          ? AppColors.background
+                                          : AppColors.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 10),
+          Text(
+            'Rows are the true variety, columns the prediction. Green cells are correct, amber cells are mistakes. Pisang Mas is the weakest class; non-banana is never confused.',
+            style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Color _cellColor(int row, int col, int value, int peak) {
+    if (value == 0) return AppColors.background.withValues(alpha: 0.65);
+    if (row == col) return AppColors.freshGreen;
+    final strength = (0.3 + 0.45 * (value / peak)).clamp(0.3, 0.75);
+    return AppColors.gold.withValues(alpha: strength);
+  }
+}
+
+class _PerClassMetricsCard extends StatelessWidget {
+  const _PerClassMetricsCard({required this.rows});
+
+  final List<(String, double, double, double, int)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      color: AppColors.cardAlt,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.pie_chart_outline, color: AppColors.gold, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Precision, recall and F1',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          row.$1,
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'n=${row.$5}',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'P ${row.$2.toStringAsFixed(1)}% · R ${row.$3.toStringAsFixed(1)}%',
+                    style: TextStyle(color: AppColors.muted, fontSize: 10.5),
+                  ),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: (row.$4 / 100).clamp(0.0, 1.0),
+                      minHeight: 7,
+                      backgroundColor: AppColors.background.withValues(
+                        alpha: 0.7,
+                      ),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        row.$4 >= 95
+                            ? AppColors.freshGreen
+                            : row.$4 >= 88
+                            ? AppColors.blue
+                            : AppColors.gold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Text(
+            'F1 bars: green at 95% and above, blue from 88%, amber below. Pisang Mas at 82.1% is where a future dataset should grow.',
+            style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CostCard extends StatelessWidget {
+  const _CostCard({required this.rows});
+
+  final List<(String, double, double)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxSize = rows
+        .map((row) => row.$2)
+        .fold<double>(1, (best, value) => value > best ? value : best);
+
+    return AppCard(
+      color: AppColors.cardAlt,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.straighten, color: AppColors.purple, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Size and speed trade-off',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          row.$1,
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${row.$2.toStringAsFixed(2)} MB · ${row.$3.toStringAsFixed(2)} ms',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: (row.$2 / maxSize).clamp(0.0, 1.0),
+                      minHeight: 7,
+                      backgroundColor: AppColors.background.withValues(
+                        alpha: 0.7,
+                      ),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        row.$1.startsWith('ResNet')
+                            ? AppColors.gold
+                            : AppColors.freshGreen,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Text(
+            'ResNet50 buys roughly +7 points of validation accuracy over MobileNetV3Small for about 23x the download size. Timed by the notebook on Colab CPU, not on the phone.',
+            style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
+          ),
+        ],
+      ),
     );
   }
 }
