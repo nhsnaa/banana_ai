@@ -17,6 +17,13 @@ Per tag: `eval_<tag>.json` (full record), `eval_<tag>.md` (report-ready table),
 
 ## How to read these honestly
 
+- **Reproduced independently.** A second run, in a separate virtualenv on a
+  different machine (Python 3.14.0 instead of 3.14.9), returned identical
+  accuracy, macro F1, top-3 accuracy, ECE and confusion matrix. Only the latency
+  figure moved (54.1 ms vs 76.9 ms mean), which is why latency is reported as a
+  range and never as a model property. The committed artifacts are the first run;
+  re-running overwrites only the timestamp and the timing lines.
+
 - The test split was inspected during development. **91.48% is an optimistic
   bound**, not a blind hold-out. `docs/limitations.md` §1.
 - 224-native test images understate the app's real input condition; the
