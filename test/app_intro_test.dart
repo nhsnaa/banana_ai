@@ -19,7 +19,7 @@ void main() {
     );
 
     expect(find.text('BananaID'), findsOneWidget);
-    expect(find.textContaining('Malaysian varieties'), findsOneWidget);
+    expect(find.text('MALAYSIAN VARIETIES'), findsOneWidget);
     expect(finished, 0);
 
     await tester.pump(const Duration(milliseconds: 700));
@@ -71,7 +71,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byIcon(Icons.energy_savings_leaf), findsOneWidget);
+    // Option A has no icon and no progress bar, by design; the wordmark is the only
+    // content, and it must still fit a 360 dp screen.
+    expect(find.text('BananaID'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
     // Guard against a future palette change making the intro unreadable.
     expect(AppColors.background, isNotNull);

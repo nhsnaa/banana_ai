@@ -1,11 +1,13 @@
 // The first thing a participant sees: a short branded intro while the app resolves
 // the saved session.
 //
-// It exists for two reasons. It replaces the bare spinner that used to sit there
-// while Firebase answered, and it gives the app a face before the login form. It is
-// deliberately short (under two seconds) and never blocks the work behind it — the
-// session check runs underneath, so the intro usually finishes just as the answer
-// arrives.
+// Deliberately quiet — the wordmark on a dark field, one gold dot, a letterspaced
+// subtitle. No icon box and no progress bar: a bar on a screen that lasts a second
+// draws attention to the waiting instead of the brand.
+//
+// It replaces the bare spinner that used to sit here while Firebase answered, and it
+// never blocks that lookup: the session check runs underneath, so the two usually
+// finish together.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -14,13 +16,13 @@ class AppIntro extends StatefulWidget {
   const AppIntro({
     super.key,
     required this.onFinished,
-    this.duration = const Duration(milliseconds: 1700),
+    this.duration = const Duration(milliseconds: 1200),
   });
 
   final VoidCallback onFinished;
 
-  /// Shortened in tests; kept as a parameter so a future build can tune it without
-  /// touching the animation itself.
+  /// Shortened further in tests; kept as a parameter so the timing can be tuned
+  /// without touching the animation itself.
   final Duration duration;
 
   @override
@@ -34,24 +36,24 @@ class _AppIntroState extends State<AppIntro>
     duration: widget.duration,
   );
 
-  late final Animation<double> _logo = CurvedAnimation(
+  late final Animation<double> _haze = CurvedAnimation(
     parent: _controller,
-    curve: const Interval(0.0, 0.35, curve: Curves.easeOutCubic),
+    curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
   );
 
   late final Animation<double> _title = CurvedAnimation(
     parent: _controller,
-    curve: const Interval(0.15, 0.55, curve: Curves.easeOut),
+    curve: const Interval(0.10, 0.60, curve: Curves.easeOut),
+  );
+
+  late final Animation<double> _dot = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.45, 0.80, curve: Curves.easeOut),
   );
 
   late final Animation<double> _subtitle = CurvedAnimation(
     parent: _controller,
-    curve: const Interval(0.30, 0.70, curve: Curves.easeOut),
-  );
-
-  late final Animation<double> _line = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(0.45, 0.95, curve: Curves.easeInOut),
+    curve: const Interval(0.55, 0.92, curve: Curves.easeOut),
   );
 
   bool _reported = false;
@@ -65,8 +67,8 @@ class _AppIntroState extends State<AppIntro>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Respect the system "remove animations" setting: no intro at all rather than
-    // an animation someone asked not to see.
+    // Respect the system "remove animations" setting: show nothing at all rather
+    // than an animation someone asked not to see.
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
       _controller.stop();
       WidgetsBinding.instance.addPostFrameCallback((_) => _report());
@@ -89,101 +91,86 @@ class _AppIntroState extends State<AppIntro>
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
+        // Literal values: AppColors getters are not const, and the outer colour has
+        // to match the Android launch window exactly so there is no visible seam.
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          // Literal values: AppColors getters are not const, and this gradient has
-          // to match the native launch colour exactly so there is no visible seam.
-          colors: [Color(0xFF0B1F13), Color(0xFF07140C), Color(0xFF10281A)],
+          colors: [Color(0xFF0B1F13), Color(0xFF07140C)],
         ),
       ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FadeTransition(
-              opacity: _logo,
-              child: ScaleTransition(
-                scale: Tween<double>(begin: 0.82, end: 1.0).animate(_logo),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // A faint warm haze behind the wordmark: gives the flat background a
+          // centre of gravity without drawing a shape.
+          FadeTransition(
+            opacity: _haze,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.gold.withValues(alpha: 0.09),
+                    AppColors.gold.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FadeTransition(
+                opacity: _title,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.14),
+                    end: Offset.zero,
+                  ).animate(_title),
+                  child: Text(
+                    'BananaID',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 34,
+                      letterSpacing: -1.2,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+              FadeTransition(
+                opacity: _dot,
                 child: Container(
-                  width: 92,
-                  height: 92,
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(top: 10),
                   decoration: BoxDecoration(
                     color: AppColors.gold,
-                    borderRadius: BorderRadius.circular(30),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.gold.withValues(alpha: 0.28),
-                        blurRadius: 34,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.energy_savings_leaf,
-                    color: AppColors.background,
-                    size: 46,
+                    shape: BoxShape.circle,
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 22),
-            FadeTransition(
-              opacity: _title,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.35),
-                  end: Offset.zero,
-                ).animate(_title),
-                child: Text(
-                  'BananaID',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 30,
-                    letterSpacing: -0.6,
-                    fontWeight: FontWeight.w900,
+              FadeTransition(
+                opacity: _subtitle,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    'MALAYSIAN VARIETIES',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 9.5,
+                      letterSpacing: 2.6,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            FadeTransition(
-              opacity: _subtitle,
-              child: Text(
-                'Malaysian varieties, identified on this device',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.mint,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                ),
-              ),
-            ),
-            const SizedBox(height: 34),
-            FadeTransition(
-              opacity: _line,
-              child: SizedBox(
-                width: 96,
-                child: AnimatedBuilder(
-                  animation: _line,
-                  builder:
-                      (context, _) => ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: _line.value,
-                          minHeight: 3,
-                          backgroundColor: AppColors.border,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.freshGreen,
-                          ),
-                        ),
-                      ),
-                ),
-              ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
