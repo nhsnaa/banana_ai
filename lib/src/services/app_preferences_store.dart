@@ -31,6 +31,25 @@ class AppPreferencesStore {
   static const _displayNameKey = 'banana_ai_display_name';
   static const _showScanTipsKey = 'banana_ai_show_scan_tips';
   static const _isLightModeKey = 'banana_ai_light_mode';
+  static const _dataNoticeKey = 'banana_ai_data_notice_accepted';
+
+  /// Whether the participant has read and accepted the data notice. Kept out of
+  /// [AppPreferences] so the existing value object and its callers stay intact.
+  Future<bool> hasAcceptedDataNotice() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(_dataNoticeKey) ?? false;
+  }
+
+  Future<void> acceptDataNotice() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_dataNoticeKey, true);
+  }
+
+  /// Used by withdrawal: the notice must be shown again before the next scan.
+  Future<void> clearDataNotice() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_dataNoticeKey);
+  }
 
   Future<AppPreferences> load() async {
     final preferences = await SharedPreferences.getInstance();

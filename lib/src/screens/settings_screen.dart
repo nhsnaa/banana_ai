@@ -4,11 +4,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/app_user.dart';
 import '../services/app_preferences_store.dart';
+import '../services/data_withdrawal_service.dart';
 import '../services/auth_service.dart';
 import '../services/feedback_export_service.dart';
 import '../services/scan_feedback_export_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import 'data_notice_screen.dart';
 import 'feedback_screen.dart';
 import 'login_screen.dart';
 import 'model_performance_screen.dart';
@@ -32,6 +34,8 @@ class SettingsScreen extends StatelessWidget {
   final FeedbackExportService _feedbackExport = FeedbackExportService();
   final ScanFeedbackExportService _scanFeedbackExport =
       ScanFeedbackExportService();
+  final DataWithdrawalService _withdrawal = DataWithdrawalService();
+  final AppPreferencesStore _preferencesStore = AppPreferencesStore();
   late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
   Future<void> _savePreferences(
@@ -115,6 +119,75 @@ class SettingsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not export scan feedback. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _withdrawData(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            backgroundColor: AppColors.card,
+            title: const Text('Delete everything you contributed?'),
+            content: const Text(
+              'This removes your scans, your correct / incorrect answers and '
+              'your app ratings from this device, and deletes the cloud copy. '
+              'It cannot be undone.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.danger,
+                ),
+                child: const Text('Delete my data'),
+              ),
+            ],
+          ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      final result = await _withdrawal.withdrawAll(userId: user.id);
+      // The notice appears again before the next scan, because the agreement
+      // was tied to data that no longer exists.
+      await _preferencesStore.clearDataNotice();
+      if (!context.mounted) return;
+
+      final message =
+          result.isComplete
+              ? result.cloudDeleted > 0
+                  ? 'Your data was deleted, including ${result.cloudDeleted} '
+                        'cloud record(s).'
+                  : 'Your data was deleted from this device.'
+              : 'Deleted on this device, but the cloud copy could not be '
+                    'removed. Please contact $dataNoticeContact.';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor:
+              result.isComplete ? AppColors.cardAlt : AppColors.danger,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Withdrawal failed: $error');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'The deletion stopped part-way, so some data may already be gone. '
+            'Please try again.',
+          ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
         ),
@@ -374,6 +447,19 @@ class SettingsScreen extends StatelessWidget {
             subtitle: 'CSV of the correct / incorrect answers from each scan',
             onTap: () => _exportScanFeedback(context),
           ),
+          _SettingsTile(
+            icon: Icons.privacy_tip_outlined,
+            title: 'Privacy and data',
+            subtitle: 'What BananaID stores, and who can see it',
+            onTap: () => showDataNotice(context, readOnly: true),
+          ),
+          _SettingsTile(
+            icon: Icons.delete_forever_outlined,
+            title: 'Withdraw and delete my data',
+            subtitle: 'Removes your scans, answers and ratings',
+            danger: true,
+            onTap: () => _withdrawData(context),
+          ),
           FutureBuilder<PackageInfo>(
             future: _packageInfo,
             builder: (context, snapshot) {
@@ -503,6 +589,7 @@ class _SettingsTile extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     this.onTap,
+    this.danger = false,
   });
 
   final IconData icon;
@@ -510,6 +597,9 @@ class _SettingsTile extends StatelessWidget {
   final String subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Destructive actions read in red, so they are not mistaken for a setting.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
@@ -521,7 +611,7 @@ class _SettingsTile extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              Icon(icon, color: AppColors.gold),
+              Icon(icon, color: danger ? AppColors.danger : AppColors.gold),
               SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -530,7 +620,7 @@ class _SettingsTile extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        color: AppColors.text,
+                        color: danger ? AppColors.danger : AppColors.text,
                         fontWeight: FontWeight.w900,
                       ),
                     ),

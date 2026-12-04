@@ -7,10 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/banana_variety.dart';
+import '../services/app_preferences_store.dart';
 import '../services/banana_classifier.dart';
 import '../services/gemini_banana_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import 'data_notice_screen.dart';
 
 class ScanScreen extends StatefulWidget {
   const ScanScreen({
@@ -33,6 +35,7 @@ class ScanScreen extends StatefulWidget {
 
 class _ScanScreenState extends State<ScanScreen> {
   final ImagePicker _picker = ImagePicker();
+  final AppPreferencesStore _preferences = AppPreferencesStore();
   final BananaClassifier _classifier = BananaClassifier();
   final GeminiBananaService _gemini = GeminiBananaService();
   Uint8List? _selectedImageBytes;
@@ -51,6 +54,16 @@ class _ScanScreenState extends State<ScanScreen> {
   Future<void> _selectImage(ImageSource source, String label) async {
     // Pick a still photo and keep its bytes for the next classify action.
     if (_isAnalyzing) return;
+
+    // No photo is captured before the participant has read what is stored and
+    // where it goes. Asked once per install; withdrawal clears the answer.
+    if (!await _preferences.hasAcceptedDataNotice()) {
+      if (!mounted) return;
+      final accepted = await showDataNotice(context);
+      if (!accepted) return;
+      await _preferences.acceptDataNotice();
+      if (!mounted) return;
+    }
 
     final pickedFile = await _picker.pickImage(
       source: source,
