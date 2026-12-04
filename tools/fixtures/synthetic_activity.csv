@@ -1,0 +1,16 @@
+device_id,event,detail,occurred_at
+9f3ac1,notice_shown,,2026-12-05T01:00:00Z
+9f3ac1,notice_accepted,,2026-12-05T01:00:08Z
+9f3ac1,scan_started,source=Camera,2026-12-05T01:00:20Z
+9f3ac1,scan_completed,ms=3120; confidence=94; variety=Pisang Cavendish; gemini=received; source=Camera,2026-12-05T01:00:23Z
+9f3ac1,feedback_answered,status=correct; has_correction=false,2026-12-05T01:00:40Z
+9f3ac1,history_opened,,2026-12-05T01:01:10Z
+9f3ac1,export_used,kind=ratings,2026-12-05T01:02:00Z
+77b2e0,notice_shown,,2026-12-05T02:00:00Z
+77b2e0,notice_declined,,2026-12-05T02:00:05Z
+77b2e0,notice_shown,,2026-12-05T02:00:30Z
+77b2e0,notice_accepted,,2026-12-05T02:00:36Z
+77b2e0,scan_started,source=Gallery,2026-12-05T02:00:50Z
+77b2e0,scan_failed,error=MissingPluginException,2026-12-05T02:00:52Z
+77b2e0,scan_started,source=Camera,2026-12-05T02:01:10Z
+77b2e0,scan_completed,ms=6800; confidence=71; variety=Pisang Mas; gemini=failed; source=Camera,2026-12-05T02:01:17Z

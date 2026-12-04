@@ -13,6 +13,7 @@ import 'package:image/image.dart' as img;
 import '../models/app_user.dart';
 import '../models/banana_variety.dart';
 import '../theme/app_colors.dart';
+import '../services/activity_log_service.dart';
 import '../services/app_preferences_store.dart';
 import '../services/scan_history_store.dart';
 import '../services/scan_cloud_sync_service.dart';
@@ -46,6 +47,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late AppUser _currentUser;
   ScanResult? _currentResult;
   final ScanHistoryStore _historyStore = ScanHistoryStore();
+  final ActivityLogService _activity = ActivityLogService();
   ScanCloudSyncService? _cloudSync;
   final AppPreferencesStore _preferencesStore = AppPreferencesStore();
   List<ScanResult> _scanHistory = [];
@@ -283,6 +285,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
     // A light tap, the way an iOS tab bar answers a touch.
     HapticFeedback.selectionClick();
+    if (value == 3) {
+      unawaited(_activity.record(ActivityEvent.historyOpened));
+    }
     setState(() => _index = value);
     // Jump instead of animating: a 280ms page slide paints two full screens per
     // frame (both with gradients and images), which dropped frames on mid-range
@@ -297,6 +302,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   ) async {
     // Persist the user's answer locally and mirror the updated record to cloud.
     if (scanResultId == null) return;
+    unawaited(
+      _activity.record(
+        ActivityEvent.feedbackAnswered,
+        detail: {
+          'status': status.name,
+          'has_correction': correctedLabel != null,
+        },
+      ),
+    );
     await _historyStore.setFeedbackStatus(
       scanResultId: scanResultId,
       status: status,

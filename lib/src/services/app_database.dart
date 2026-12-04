@@ -10,7 +10,7 @@ class AppDatabase {
 
   static final AppDatabase instance = AppDatabase._();
   static const _databaseName = 'banana_id.db';
-  static const _databaseVersion = 10;
+  static const _databaseVersion = 11;
 
   Database? _database;
 
@@ -101,6 +101,29 @@ class AppDatabase {
         "ALTER TABLE scan_results ADD COLUMN gemini_status TEXT NOT NULL DEFAULT 'not_configured'",
       );
     }
+    if (oldVersion < 11) {
+      await _createActivityLog(database);
+    }
+  }
+
+  /// Anonymous activity log: what happened, when, and on which install.
+  ///
+  /// It deliberately stores no user id and no image, so the record can support a
+  /// usability evaluation without becoming another copy of the participant's
+  /// identity. See docs/activity_log.md.
+  Future<void> _createActivityLog(Database database) async {
+    await database.execute('''
+      CREATE TABLE activity_log (
+        entry_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        device_id TEXT NOT NULL,
+        event TEXT NOT NULL,
+        detail TEXT,
+        occurred_at TEXT NOT NULL
+      )
+    ''');
+    await database.execute(
+      'CREATE INDEX activity_log_device_time ON activity_log(device_id, occurred_at)',
+    );
   }
 
   Future<void> _seedBananaVarieties(Database database) async {
@@ -197,6 +220,8 @@ class AppDatabase {
         FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
       )
     ''');
+
+    await _createActivityLog(database);
 
     await database.execute('''
       CREATE TABLE model_performance (

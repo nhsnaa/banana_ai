@@ -43,7 +43,9 @@ class DataNoticeScreen extends StatelessWidget {
       'Your name and email, used to sign in. The photo you scan and the '
           'identification the app returns. Your answer to "was this correct?", '
           'including a corrected variety if you suggest one. Your ratings of the '
-          'app, if you choose to submit them.',
+          'app, if you choose to submit them. An anonymous record of what the app '
+          'did — which screens were opened and how long a scan took — stored '
+          'against a random install id, never your name or account.',
     ),
     (
       Icons.cloud_outlined,

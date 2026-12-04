@@ -47,7 +47,12 @@ class DataWithdrawalService {
       whereArgs: [userId],
     );
 
-    // 3. The cloud copy, addressed by the Firebase uid recorded at sign-in.
+    // 3. The activity log stores no user id, by design, so its rows cannot be
+    //    attributed to one participant. Withdrawal therefore clears the whole
+    //    local log: keeping it would leave that participant's session behind.
+    await database.delete('activity_log');
+
+    // 4. The cloud copy, addressed by the Firebase uid recorded at sign-in.
     final uidRows = await database.query(
       'users',
       columns: ['firebase_uid'],

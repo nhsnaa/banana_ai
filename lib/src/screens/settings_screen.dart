@@ -1,9 +1,12 @@
 // User profile, local app preferences, theme controls, and sign-out actions.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/app_user.dart';
 import '../services/app_preferences_store.dart';
+import '../services/activity_log_service.dart';
 import '../services/data_withdrawal_service.dart';
 import '../services/auth_service.dart';
 import '../services/feedback_export_service.dart';
@@ -35,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
   final ScanFeedbackExportService _scanFeedbackExport =
       ScanFeedbackExportService();
   final DataWithdrawalService _withdrawal = DataWithdrawalService();
+  final ActivityLogService _activity = ActivityLogService();
   final AppPreferencesStore _preferencesStore = AppPreferencesStore();
   late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
@@ -69,6 +73,7 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _exportFeedback(BuildContext context) async {
     try {
       final count = await _feedbackExport.exportAndShare(userId: user.id);
+      if (count > 0) unawaited(_activity.record(ActivityEvent.exportUsed, detail: {'kind': 'ratings'}));
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -99,6 +104,14 @@ class SettingsScreen extends StatelessWidget {
       final summary = await _scanFeedbackExport.exportAndShare(
         userId: user.id,
       );
+      if (summary != null) {
+        unawaited(
+          _activity.record(
+            ActivityEvent.exportUsed,
+            detail: {'kind': 'scan_feedback'},
+          ),
+        );
+      }
       if (!context.mounted) return;
 
       final rate = summary?.confirmedRate;
@@ -121,6 +134,34 @@ class SettingsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not export scan feedback. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportActivity(BuildContext context) async {
+    try {
+      final count = await _activity.exportAndShare();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            count == 0
+                ? 'No activity has been recorded on this device yet.'
+                : '$count event(s) exported.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.cardAlt,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Unable to export the activity log: $error');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not export the activity log. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
         ),
@@ -159,6 +200,7 @@ class SettingsScreen extends StatelessWidget {
 
     try {
       final result = await _withdrawal.withdrawAll(userId: user.id);
+      unawaited(_activity.record(ActivityEvent.withdrawalUsed));
       // The notice appears again before the next scan, because the agreement
       // was tied to data that no longer exists.
       await _preferencesStore.clearDataNotice();
@@ -448,6 +490,12 @@ class SettingsScreen extends StatelessWidget {
             title: 'Export scan feedback',
             subtitle: 'CSV of your correct / incorrect answers from each scan',
             onTap: () => _exportScanFeedback(context),
+          ),
+          _SettingsTile(
+            icon: Icons.timeline_outlined,
+            title: 'Export activity log',
+            subtitle: 'Anonymous record of screens opened and scan timings',
+            onTap: () => _exportActivity(context),
           ),
           _SettingsTile(
             icon: Icons.privacy_tip_outlined,

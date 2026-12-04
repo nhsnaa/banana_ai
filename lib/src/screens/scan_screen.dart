@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/banana_variety.dart';
+import '../services/activity_log_service.dart';
 import '../services/app_preferences_store.dart';
 import '../services/banana_classifier.dart';
 import '../services/inbox_service.dart';
@@ -47,6 +48,7 @@ class _ScanScreenState extends State<ScanScreen> {
   final ImagePicker _picker = ImagePicker();
   final AppPreferencesStore _preferences = AppPreferencesStore();
   final InboxService _inbox = InboxService();
+  final ActivityLogService _activity = ActivityLogService();
   int _pendingReviews = 0;
   final BananaClassifier _classifier = BananaClassifier();
   final GeminiBananaService _gemini = GeminiBananaService();
@@ -115,7 +117,13 @@ class _ScanScreenState extends State<ScanScreen> {
     // where it goes. Asked once per install; withdrawal clears the answer.
     if (!await _preferences.hasAcceptedDataNotice()) {
       if (!mounted) return;
+      unawaited(_activity.record(ActivityEvent.noticeShown));
       final accepted = await showDataNotice(context);
+      unawaited(
+        _activity.record(
+          accepted ? ActivityEvent.noticeAccepted : ActivityEvent.noticeDeclined,
+        ),
+      );
       if (!accepted) return;
       await _preferences.acceptDataNotice();
       if (!mounted) return;
@@ -163,6 +171,13 @@ class _ScanScreenState extends State<ScanScreen> {
       _isAnalyzing = true;
       _analysisStage = 'Running ResNet50 on this device';
     });
+    final stopwatch = Stopwatch()..start();
+    unawaited(
+      _activity.record(
+        ActivityEvent.scanStarted,
+        detail: {'source': _selectedSource ?? 'Camera'},
+      ),
+    );
     try {
       final prediction = await _classifier.classify(imageBytes);
       if (!mounted) return;
@@ -217,6 +232,19 @@ class _ScanScreenState extends State<ScanScreen> {
       );
 
       setState(() => _isAnalyzing = false);
+      stopwatch.stop();
+      unawaited(
+        _activity.record(
+          ActivityEvent.scanCompleted,
+          detail: {
+            'ms': stopwatch.elapsedMilliseconds,
+            'confidence': result.confidence,
+            'variety': result.variety.name,
+            'gemini': geminiStatus,
+            'source': _selectedSource ?? 'Camera',
+          },
+        ),
+      );
       await widget.onScanComplete(
         imageBytes,
         _selectedSource ?? 'Camera',
@@ -226,6 +254,12 @@ class _ScanScreenState extends State<ScanScreen> {
       await _refreshInbox();
     } catch (error) {
       debugPrint('Banana classifier error: $error');
+      unawaited(
+        _activity.record(
+          ActivityEvent.scanFailed,
+          detail: {'error': error.runtimeType.toString()},
+        ),
+      );
       if (!mounted) return;
       setState(() => _isAnalyzing = false);
       await _showPredictionError(error);
