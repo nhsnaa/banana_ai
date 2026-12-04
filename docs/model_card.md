@@ -92,17 +92,29 @@ The test export is 224×224 already, so nearest and bilinear resizing produce
 identical numbers there — the sampler only shows up once images arrive large, as
 they do from a phone camera.
 
-## Cost of the accuracy (notebook stage 12 benchmark)
+## Cost of the accuracy
 
-| Model | TFLite size | CPU median per image |
-|---|---|---|
-| MobileNetV3Small | 3.87 MB | 5.90 ms |
-| ResNet50 (shipped) | 90.64 MB | 106.09 ms |
+| Model | TFLite size | CPU median per image | Test accuracy (176 images) | Macro F1 |
+|---|---|---|---|---|
+| MobileNetV3Small | 3.87 MB | 5.90 ms | 85.80% | 85.65% |
+| ResNet50 (shipped) | 90.64 MB | 106.09 ms | 91.48% | 91.40% |
 
-ResNet50 buys roughly +7 pp validation accuracy over MobileNetV3Small (92.07 vs 84.99)
-for ~23× the download size and ~18× the inference time on the same machine. That
-trade-off is a deliberate choice for a demo app, not a free win: quantising the
-ResNet50 export and re-measuring is the obvious next optimisation.
+Sizes and timings are the notebook stage 12 benchmark. The accuracy columns are
+measured here, by `tools/eval_tflite.py`, on the same 176 test images and the same
+preprocessing as the app (`reports/eval_mobilenetv3small_test.json`).
+
+ResNet50 buys **5.7 pp of test accuracy** over MobileNetV3Small for **23× the
+download size** and ~18× the inference time. Five point seven points on 176 images
+is ten photos, and it holds in both directions: MobileNetV3Small is worse on
+Pisang Mas (F1 77.8 vs 82.1) and Pisang Shaba (recall 76.7 vs 96.7), while both
+models keep non-banana recall at 29/29. That trade-off is a deliberate choice for
+a demo app, not a free win: quantising the ResNet50 export and re-measuring is the
+obvious next optimisation.
+
+Both exports were checked for their input contract before the comparison was
+trusted: each expects raw 0-255 values and collapses to chance (16.7%) under 0-1
+or -1..1 scaling, so both graphs bake in their own rescaling and share one label
+order.
 
 ## Caveats
 

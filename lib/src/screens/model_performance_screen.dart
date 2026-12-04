@@ -117,10 +117,12 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
     ('Non-banana', 96.7, 100, 98.3, 29),
   ];
 
-  // (model, TFLite size MB, CPU median ms/image) — notebook stage 12 benchmark
-  static const _benchmark = <(String, double, double)>[
-    ('MobileNetV3Small', 3.87, 5.90),
-    ('ResNet50 (shipped)', 90.64, 106.09),
+  // (model, TFLite size MB, CPU median ms/image, test accuracy %)
+  // Size and timing: notebook stage 12 benchmark. Accuracy: reports/
+  // eval_test_nearest.json and eval_mobilenetv3small_test.json, same 176 images.
+  static const _benchmark = <(String, double, double, double)>[
+    ('ResNet50 (shipped)', 90.64, 106.09, 91.48),
+    ('MobileNetV3Small', 3.87, 5.90, 85.80),
   ];
 
   @override
@@ -1110,13 +1112,25 @@ class _PerClassMetricsCard extends StatelessWidget {
 class _CostCard extends StatelessWidget {
   const _CostCard({required this.rows});
 
-  final List<(String, double, double)> rows;
+  // (name, size MB, CPU ms, test accuracy %)
+  final List<(String, double, double, double)> rows;
 
   @override
   Widget build(BuildContext context) {
     final maxSize = rows
         .map((row) => row.$2)
         .fold<double>(1, (best, value) => value > best ? value : best);
+
+    final shipped = rows.firstWhere(
+      (row) => row.$1.startsWith('ResNet'),
+      orElse: () => rows.first,
+    );
+    final small = rows.firstWhere(
+      (row) => row.$1.contains('MobileNet'),
+      orElse: () => rows.last,
+    );
+    final sizeRatio = (shipped.$2 / small.$2).round();
+    final accuracyGap = (shipped.$4 - small.$4).abs();
 
     return AppCard(
       color: AppColors.cardAlt,
@@ -1129,7 +1143,7 @@ class _CostCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Size and speed trade-off',
+                  'Measured trade-off',
                   style: TextStyle(
                     color: AppColors.text,
                     fontWeight: FontWeight.w900,
@@ -1138,14 +1152,45 @@ class _CostCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'About $sizeRatio× smaller',
+                  style: TextStyle(
+                    color: AppColors.freshGreen,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                TextSpan(
+                  text: ' costs ',
+                  style: TextStyle(color: AppColors.muted),
+                ),
+                TextSpan(
+                  text: '${accuracyGap.toStringAsFixed(1)} points',
+                  style: TextStyle(
+                    color: AppColors.gold,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                TextSpan(
+                  text: ' of accuracy.',
+                  style: TextStyle(color: AppColors.muted),
+                ),
+              ],
+            ),
+            style: const TextStyle(fontSize: 12.5, height: 1.4),
+          ),
           const SizedBox(height: 14),
           for (final row in rows)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
                         child: Text(
@@ -1158,20 +1203,31 @@ class _CostCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${row.$2.toStringAsFixed(2)} MB · ${row.$3.toStringAsFixed(2)} ms',
+                        '${row.$4.toStringAsFixed(2)}%',
                         style: TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 10.5,
+                          color: row.$1.startsWith('ResNet')
+                              ? AppColors.freshGreen
+                              : AppColors.gold,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${row.$2.toStringAsFixed(2)} MB · ${row.$3.toStringAsFixed(1)} ms per image',
+                    style: TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: LinearProgressIndicator(
                       value: (row.$2 / maxSize).clamp(0.0, 1.0),
-                      minHeight: 7,
+                      minHeight: 6,
                       backgroundColor: AppColors.background.withValues(
                         alpha: 0.7,
                       ),
@@ -1186,7 +1242,7 @@ class _CostCard extends StatelessWidget {
               ),
             ),
           Text(
-            'ResNet50 buys roughly +7 points of validation accuracy over MobileNetV3Small for about 23x the download size. Timed by the notebook on Colab CPU, not on the phone.',
+            'Both models scored on the same 176 test images. Times come from the notebook CPU benchmark, not the phone.',
             style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
           ),
         ],

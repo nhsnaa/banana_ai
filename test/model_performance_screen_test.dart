@@ -47,6 +47,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Precision, recall and F1'), findsOneWidget);
-    expect(find.textContaining('Size and speed'), findsOneWidget);
+
+    // The trade-off card now carries the measured accuracy of both models.
+    await tester.scrollUntilVisible(
+      find.text('Measured trade-off'),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    expect(find.text('Measured trade-off'), findsOneWidget);
+    expect(find.text('85.80%'), findsOneWidget);
+    expect(find.text('91.48%'), findsOneWidget);
   });
 }
