@@ -214,3 +214,4 @@ class _AuthenticationGateState extends State<_AuthenticationGate> {
     );
   }
 }
+// flutter run --release --dart-define-from-file=.env.local.json

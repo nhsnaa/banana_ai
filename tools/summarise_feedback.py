@@ -275,23 +275,34 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--scans", type=Path, help="CSV exported by Settings → Export scan feedback")
-    ap.add_argument("--ratings", type=Path, help="CSV exported by Settings → Export feedback data")
+    ap.add_argument(
+        "--scans",
+        type=Path,
+        nargs="+",
+        help="one or more CSVs from Settings → Export scan feedback",
+    )
+    ap.add_argument(
+        "--ratings",
+        type=Path,
+        nargs="+",
+        help="one or more CSVs from Settings → Export feedback data",
+    )
     ap.add_argument("--out", type=Path, default=None, help="markdown file to write")
     args = ap.parse_args()
 
     if not args.scans and not args.ratings:
         ap.error("pass --scans and/or --ratings")
 
-    for supplied in (args.scans, args.ratings):
-        if supplied is not None and not supplied.exists():
-            print(f"error: file not found: {supplied}", file=sys.stderr)
-            print(
-                "hint: export from the app (Settings -> Export ...) and pass the "
-                "file name in quotes.",
-                file=sys.stderr,
-            )
-            return 2
+    for group in (args.scans, args.ratings):
+        for supplied in group or []:
+            if not supplied.exists():
+                print(f"error: file not found: {supplied}", file=sys.stderr)
+                print(
+                    "hint: export from the app (Settings -> Export ...) and pass "
+                    "the file name in quotes.",
+                    file=sys.stderr,
+                )
+                return 2
 
     lines: list[str] = ["# BananaID field summary\n"]
     lines.append(
@@ -300,17 +311,24 @@ def main() -> int:
     )
 
     if args.scans:
-        scan_rows = read_rows(args.scans)
+        scan_rows = []
+        for path in args.scans:
+            print(f"reading {path}", file=sys.stderr)
+            scan_rows.extend(read_rows(path))
         missing = [c for c in SCAN_COLUMNS if scan_rows and c not in scan_rows[0]]
         if missing:
             print(f"warning: {args.scans} is missing columns: {', '.join(missing)}", file=sys.stderr)
         if scan_rows:
             lines.extend(scan_section(scan_rows))
         else:
-            lines.append(f"\n> {args.scans} contained no rows yet.\n")
+            names = ", ".join(str(p) for p in args.scans)
+            lines.append(f"\n> {names} contained no rows yet.\n")
 
     if args.ratings:
-        rating_rows = read_rows(args.ratings)
+        rating_rows = []
+        for path in args.ratings:
+            print(f"reading {path}", file=sys.stderr)
+            rating_rows.extend(read_rows(path))
         missing = [c for c in RATING_COLUMNS if rating_rows and c not in rating_rows[0]]
         if missing:
             print(f"warning: {args.ratings} is missing columns: {', '.join(missing)}", file=sys.stderr)

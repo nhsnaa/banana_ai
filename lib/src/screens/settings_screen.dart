@@ -68,7 +68,7 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _exportFeedback(BuildContext context) async {
     try {
-      final count = await _feedbackExport.exportAndShare();
+      final count = await _feedbackExport.exportAndShare(userId: user.id);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -96,7 +96,9 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _exportScanFeedback(BuildContext context) async {
     try {
-      final summary = await _scanFeedbackExport.exportAndShare();
+      final summary = await _scanFeedbackExport.exportAndShare(
+        userId: user.id,
+      );
       if (!context.mounted) return;
 
       final rate = summary?.confirmedRate;
@@ -438,13 +440,13 @@ class SettingsScreen extends StatelessWidget {
           _SettingsTile(
             icon: Icons.ios_share,
             title: 'Export feedback data',
-            subtitle: 'CSV of the ratings and comments saved on this device',
+            subtitle: 'CSV of your ratings and comments on this device',
             onTap: () => _exportFeedback(context),
           ),
           _SettingsTile(
             icon: Icons.fact_check_outlined,
             title: 'Export scan feedback',
-            subtitle: 'CSV of the correct / incorrect answers from each scan',
+            subtitle: 'CSV of your correct / incorrect answers from each scan',
             onTap: () => _exportScanFeedback(context),
           ),
           _SettingsTile(

@@ -62,7 +62,9 @@ class ScanFeedbackExportService {
     'scanned_at',
   ];
 
-  Future<List<Map<String, Object?>>> loadRows() async {
+  /// Only this account's scans, for the same reason as the ratings export: a
+  /// shared phone must not hand one participant another's answers.
+  Future<List<Map<String, Object?>>> loadRows({required int userId}) async {
     final database = await _database.database;
     return database.rawQuery('''
       SELECT s.scan_id AS scan_id,
@@ -79,8 +81,9 @@ class ScanFeedbackExportService {
       JOIN scans s ON s.scan_id = r.scan_id
       JOIN users u ON u.user_id = s.user_id
       LEFT JOIN banana_varieties v ON v.variety_id = r.variety_id
+      WHERE s.user_id = ?
       ORDER BY s.scanned_date ASC
-    ''');
+    ''', [userId]);
   }
 
   /// Builds the CSV body from rows returned by [loadRows]. Kept static and
@@ -138,8 +141,8 @@ class ScanFeedbackExportService {
 
   /// Writes the CSV next to the app database and returns the file, or null when
   /// there is nothing to export.
-  Future<File?> writeCsvFile() async {
-    final rows = await loadRows();
+  Future<File?> writeCsvFile({required int userId}) async {
+    final rows = await loadRows(userId: userId);
     if (rows.isEmpty) return null;
     return _writeFile(rows);
   }
@@ -154,8 +157,8 @@ class ScanFeedbackExportService {
   }
 
   /// Returns the exported summary, or null when there was nothing to export.
-  Future<ScanFeedbackSummary?> exportAndShare() async {
-    final rows = await loadRows();
+  Future<ScanFeedbackSummary?> exportAndShare({required int userId}) async {
+    final rows = await loadRows(userId: userId);
     if (rows.isEmpty) return null;
 
     final file = await _writeFile(rows);

@@ -31,7 +31,10 @@ class FeedbackExportService {
     'submitted_at',
   ];
 
-  Future<List<Map<String, Object?>>> loadRows() async {
+  /// Only this account's rows: the consent notice promises that other
+  /// participants cannot see your answers, and a shared demo phone would
+  /// otherwise put everyone's ratings in one file.
+  Future<List<Map<String, Object?>>> loadRows({required int userId}) async {
     final database = await _database.database;
     return database.rawQuery('''
       SELECT f.user_id AS user_id,
@@ -44,8 +47,9 @@ class FeedbackExportService {
              f.submitted_at AS submitted_at
       FROM feedback f
       JOIN users u ON u.user_id = f.user_id
+      WHERE f.user_id = ?
       ORDER BY f.submitted_at ASC
-    ''');
+    ''', [userId]);
   }
 
   /// Builds the CSV body from rows returned by [loadRows]. Kept static and
@@ -87,8 +91,8 @@ class FeedbackExportService {
 
   /// Writes the CSV next to the app database and returns the file, or null when
   /// there is nothing to export.
-  Future<File?> writeCsvFile() async {
-    final rows = await loadRows();
+  Future<File?> writeCsvFile({required int userId}) async {
+    final rows = await loadRows(userId: userId);
     if (rows.isEmpty) return null;
 
     final directory = await getDatabasesPath();
@@ -104,11 +108,11 @@ class FeedbackExportService {
   }
 
   /// Returns the number of exported responses (0 when there was nothing to do).
-  Future<int> exportAndShare() async {
-    final file = await writeCsvFile();
+  Future<int> exportAndShare({required int userId}) async {
+    final file = await writeCsvFile(userId: userId);
     if (file == null) return 0;
 
-    final rows = await loadRows();
+    final rows = await loadRows(userId: userId);
     await Share.shareXFiles(
       [XFile(file.path, mimeType: 'text/csv')],
       subject: 'BananaID feedback export',

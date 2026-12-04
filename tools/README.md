@@ -86,13 +86,15 @@ without hand-counting, and it never edits the CSVs.
 ```bash
 # no venv needed: standard library only
 python tools/summarise_feedback.py \
-  --scans   "bananaid_scan_feedback_<stamp>.csv" \
-  --ratings "bananaid_feedback_<stamp>.csv" \
+  --scans   "P01_scan_feedback.csv" "P02_scan_feedback.csv" \
+  --ratings "P01_ratings.csv" "P02_ratings.csv" \
   --out reports/field_summary.md
 ```
 
-Pass only `--scans` while participation is still small; the ratings section is then
-skipped instead of reporting a fake zero.
+Both flags accept several files and merge them, because the app exports only the
+signed-in account's rows: one participant per device means one file per
+participant. Pass only `--scans` while participation is still small; the ratings
+section is then skipped instead of reporting a fake zero.
 
 It writes: user-judged accuracy (with `not sure` excluded from both sides of the
 fraction), the confusions users reported, accuracy per predicted variety, accuracy
