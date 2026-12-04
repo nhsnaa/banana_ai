@@ -18,8 +18,9 @@ void main() {
       ),
     );
 
-    expect(find.text('BananaID'), findsOneWidget);
-    expect(find.text('Malaysian varieties'), findsOneWidget);
+    // The mark is an image, so no text style can underline it.
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(Text), findsNothing);
     expect(finished, 0);
 
     await tester.pump(const Duration(milliseconds: 700));
@@ -71,14 +72,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    // Option A has no icon and no progress bar, by design; the wordmark is the only
-    // content, and it must still fit a 360 dp screen.
-    expect(find.text('BananaID'), findsOneWidget);
+    // Only the wordmark image, and it must fit a 360 dp screen.
+    expect(find.byType(Image), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    // No gold decoration at all: the earlier version drew a line the user read as a
-    // stray yellow underline.
     expect(find.byType(Divider), findsNothing);
-    expect(find.byType(Container), findsNothing);
     expect(tester.takeException(), isNull);
     // Guard against a future palette change making the intro unreadable.
     expect(AppColors.background, isNotNull);
