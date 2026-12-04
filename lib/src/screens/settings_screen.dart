@@ -6,6 +6,7 @@ import '../models/app_user.dart';
 import '../services/app_preferences_store.dart';
 import '../services/auth_service.dart';
 import '../services/feedback_export_service.dart';
+import '../services/scan_feedback_export_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 import 'feedback_screen.dart';
@@ -29,6 +30,8 @@ class SettingsScreen extends StatelessWidget {
   final ValueChanged<bool> onThemeChanged;
   final AuthService _authService = AuthService();
   final FeedbackExportService _feedbackExport = FeedbackExportService();
+  final ScanFeedbackExportService _scanFeedbackExport =
+      ScanFeedbackExportService();
   late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
   Future<void> _savePreferences(
@@ -80,6 +83,38 @@ class SettingsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Could not export feedback data. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportScanFeedback(BuildContext context) async {
+    try {
+      final summary = await _scanFeedbackExport.exportAndShare();
+      if (!context.mounted) return;
+
+      final rate = summary?.confirmedRate;
+      final detail = summary == null
+          ? 'No scan feedback has been recorded yet.'
+          : '${summary.total} scan(s): ${summary.correct} correct, '
+                '${summary.incorrect} incorrect, ${summary.unsure} not sure'
+                '${rate == null ? '' : ' (${(rate * 100).round()}% confirmed)'}';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(detail),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.cardAlt,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Unable to export scan feedback: $error');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not export scan feedback. Please try again.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.danger,
         ),
@@ -332,6 +367,12 @@ class SettingsScreen extends StatelessWidget {
             title: 'Export feedback data',
             subtitle: 'CSV of the ratings and comments saved on this device',
             onTap: () => _exportFeedback(context),
+          ),
+          _SettingsTile(
+            icon: Icons.fact_check_outlined,
+            title: 'Export scan feedback',
+            subtitle: 'CSV of the correct / incorrect answers from each scan',
+            onTap: () => _exportScanFeedback(context),
           ),
           FutureBuilder<PackageInfo>(
             future: _packageInfo,
