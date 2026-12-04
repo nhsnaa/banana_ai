@@ -237,6 +237,7 @@ class _ModelPerformanceScreenState extends State<ModelPerformanceScreen> {
                 return _ScanReviewEvidence(scans: snapshot.data ?? const []);
               },
             ),
+            const SizedBox(height: 10),
             _CollapsibleSection(
               icon: Icons.dataset_outlined,
               color: AppColors.purple,
