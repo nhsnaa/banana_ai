@@ -385,6 +385,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         key: ValueKey(_scanSession),
         onScanComplete: _handleScanComplete,
         showImageTips: _preferences.showScanTips,
+        userId: _currentUser.id,
+        onOpenHistory: () => _selectDestination(3),
       ),
       LibraryScreen(),
       HistoryScreen(

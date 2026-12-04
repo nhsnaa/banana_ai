@@ -9,9 +9,11 @@ import 'package:image_picker/image_picker.dart';
 import '../models/banana_variety.dart';
 import '../services/app_preferences_store.dart';
 import '../services/banana_classifier.dart';
+import '../services/inbox_service.dart';
 import '../services/gemini_banana_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import '../widgets/inbox_sheet.dart';
 import 'data_notice_screen.dart';
 
 class ScanScreen extends StatefulWidget {
@@ -19,6 +21,8 @@ class ScanScreen extends StatefulWidget {
     super.key,
     required this.onScanComplete,
     required this.showImageTips,
+    required this.userId,
+    this.onOpenHistory,
   });
 
   final Future<void> Function(
@@ -29,6 +33,12 @@ class ScanScreen extends StatefulWidget {
   onScanComplete;
   final bool showImageTips;
 
+  /// Needed for the inbox: only this user's saved scans are counted.
+  final int userId;
+
+  /// Lets the pending-answer item take the reader to History.
+  final VoidCallback? onOpenHistory;
+
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
@@ -36,6 +46,8 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen> {
   final ImagePicker _picker = ImagePicker();
   final AppPreferencesStore _preferences = AppPreferencesStore();
+  final InboxService _inbox = InboxService();
+  int _pendingReviews = 0;
   final BananaClassifier _classifier = BananaClassifier();
   final GeminiBananaService _gemini = GeminiBananaService();
   Uint8List? _selectedImageBytes;
@@ -43,6 +55,50 @@ class _ScanScreenState extends State<ScanScreen> {
   bool _isAnalyzing = false;
   String _analysisStage = 'Preparing image';
   bool _showModelScopeNotice = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshInbox());
+  }
+
+  /// Keeps the badge honest: a count that is only refreshed on open would lie the
+  /// moment a scan is answered somewhere else.
+  Future<void> _refreshInbox() async {
+    try {
+      final items = await _inbox.load(userId: widget.userId);
+      if (!mounted) return;
+      setState(() {
+        _pendingReviews =
+            items.where((item) => item.kind == InboxKind.pendingReview).length;
+      });
+    } catch (error) {
+      debugPrint('Unable to build the inbox: $error');
+    }
+  }
+
+  Future<void> _openInbox() async {
+    List<InboxItem> items;
+    try {
+      items = await _inbox.load(userId: widget.userId);
+    } catch (error) {
+      debugPrint('Unable to build the inbox: $error');
+      items = const [];
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.card,
+      showDragHandle: true,
+      builder:
+          (_) => InboxSheet(
+            items: items,
+            onOpenHistory: widget.onOpenHistory,
+          ),
+    );
+    // The sheet may have been left after answering a card in History.
+    await _refreshInbox();
+  }
 
   @override
   void dispose() {
@@ -166,6 +222,8 @@ class _ScanScreenState extends State<ScanScreen> {
         _selectedSource ?? 'Camera',
         result,
       );
+      // A new saved scan changes both the pending count and the "last scan" line.
+      await _refreshInbox();
     } catch (error) {
       debugPrint('Banana classifier error: $error');
       if (!mounted) return;
@@ -326,7 +384,7 @@ class _ScanScreenState extends State<ScanScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         children: [
-          _Header(),
+          _Header(pendingCount: _pendingReviews, onOpenInbox: _openInbox),
           SizedBox(height: 20),
           AppCard(
             padding: const EdgeInsets.all(6),
@@ -692,7 +750,10 @@ class _PhotoTip extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.pendingCount, required this.onOpenInbox});
+
+  final int pendingCount;
+  final VoidCallback onOpenInbox;
 
   @override
   Widget build(BuildContext context) {
@@ -738,57 +799,45 @@ class _Header extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.glassBorder, width: 1.3),
           ),
-          child: IconButton(
-            tooltip: 'Notifications',
-            onPressed: () {
-              showModalBottomSheet<void>(
-                context: context,
-                backgroundColor: AppColors.card,
-                showDragHandle: true,
-                builder:
-                    (sheetContext) => SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.notifications_none,
-                              color: AppColors.gold,
-                              size: 38,
-                            ),
-                            SizedBox(height: 12),
-                            Text(
-                              'No notifications yet',
-                              style: TextStyle(
-                                color: AppColors.text,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'Your saved scans and identification results are available in History.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppColors.muted,
-                                height: 1.4,
-                              ),
-                            ),
-                            SizedBox(height: 16),
-                            TextButton(
-                              onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: Text('Close'),
-                            ),
-                          ],
-                        ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                tooltip:
+                    pendingCount > 0 ? 'Inbox, $pendingCount waiting' : 'Inbox',
+                onPressed: onOpenInbox,
+                icon: Icon(Icons.notifications_none),
+                color: AppColors.text,
+                splashRadius: 22,
+              ),
+              if (pendingCount > 0)
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$pendingCount',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.background,
+                        fontSize: 10,
+                        height: 1.3,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
-              );
-            },
-            icon: Icon(Icons.notifications_none),
-            color: AppColors.text,
-            splashRadius: 22,
+                  ),
+                ),
+            ],
           ),
         ),
       ],
