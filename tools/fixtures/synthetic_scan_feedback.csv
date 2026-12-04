@@ -1,0 +1,25 @@
+scan_id,user_id,user_name,predicted_variety,model_score,source,feedback_status,corrected_label,gemini_status,scanned_at
+1,2,Faris,Pisang Mas,88,Camera,incorrect,Cavendish,ok,2026-12-05T01:07:00Z
+2,3,Mei Ling,Pisang Mas,91,Camera,incorrect,Cavendish,ok,2026-12-05T02:14:00Z
+3,1,Aina,Cavendish,76,Camera,incorrect,Pisang Mas,ok,2026-12-05T03:21:00Z
+4,2,Faris,Pisang Shaba,82,Gallery,incorrect,Pisang Tanduk,ok,2026-12-05T04:28:00Z
+5,3,Mei Ling,Pisang Tanduk,68,Camera,unsure,,unavailable,2026-12-05T05:35:00Z
+6,1,Aina,Pisang Shaba,95,Camera,unanswered,,ok,2026-12-05T06:42:00Z
+7,2,Faris,Pisang Raja Udang,75,Camera,correct,,ok,2026-12-05T07:49:00Z
+8,3,Mei Ling,Pisang Shaba,91,Gallery,correct,,ok,2026-12-05T08:56:00Z
+9,1,Aina,Cavendish,73,Camera,correct,,ok,2026-12-05T00:03:00Z
+10,2,Faris,Pisang Tanduk,74,Camera,correct,,unavailable,2026-12-05T01:10:00Z
+11,3,Mei Ling,Pisang Raja Udang,89,Camera,correct,,ok,2026-12-05T02:17:00Z
+12,1,Aina,Cavendish,87,Gallery,correct,,ok,2026-12-05T03:24:00Z
+13,2,Faris,Pisang Mas,72,Camera,correct,,ok,2026-12-05T04:31:00Z
+14,3,Mei Ling,Cavendish,84,Camera,correct,,ok,2026-12-05T05:38:00Z
+15,1,Aina,Pisang Shaba,73,Camera,correct,,unavailable,2026-12-05T06:45:00Z
+16,2,Faris,Pisang Mas,73,Gallery,correct,,ok,2026-12-05T07:52:00Z
+17,3,Mei Ling,Pisang Tanduk,84,Camera,correct,,ok,2026-12-05T08:59:00Z
+18,1,Aina,Cavendish,97,Camera,correct,,ok,2026-12-05T00:06:00Z
+19,2,Faris,Pisang Tanduk,74,Camera,correct,,ok,2026-12-05T01:13:00Z
+20,3,Mei Ling,Pisang Mas,91,Gallery,correct,,unavailable,2026-12-05T02:20:00Z
+21,1,Aina,non-banana,89,Camera,correct,,ok,2026-12-05T03:27:00Z
+22,2,Faris,Cavendish,89,Camera,correct,,ok,2026-12-05T04:34:00Z
+23,3,Mei Ling,Pisang Tanduk,83,Camera,correct,,ok,2026-12-05T05:41:00Z
+24,1,Aina,Cavendish,78,Gallery,correct,,ok,2026-12-05T06:48:00Z

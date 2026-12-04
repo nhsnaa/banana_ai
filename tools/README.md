@@ -76,3 +76,36 @@ Options worth knowing:
   not a phone measurement and should be labelled as such in the report.
 - **Top-3 accuracy** is what the alternatives list in the app can deliver; it was
   100% on the test split, so the correct class is always in the top three.
+
+## 3. Summarise field feedback
+
+The two CSVs exported from the app (Settings → Export …) are raw evidence: one row
+per scan, one row per participant. This script turns them into tables you can quote
+without hand-counting, and it never edits the CSVs.
+
+```bash
+# no venv needed: standard library only
+python tools/summarise_feedback.py \
+  --scans   "bananaid_scan_feedback_<stamp>.csv" \
+  --ratings "bananaid_feedback_<stamp>.csv" \
+  --out reports/field_summary.md
+```
+
+Pass only `--scans` while participation is still small; the ratings section is then
+skipped instead of reporting a fake zero.
+
+It writes: user-judged accuracy (with `not sure` excluded from both sides of the
+fraction), the confusions users reported, accuracy per predicted variety, accuracy
+per score band, capture conditions, and the usability means with standard deviation.
+The closing section states what the numbers are *not* — one person's judgement of
+one photo, not a labelled test set.
+
+Try it without a phone, on clearly-labelled synthetic rows:
+
+```bash
+python tools/summarise_feedback.py \
+  --scans tools/fixtures/synthetic_scan_feedback.csv \
+  --ratings tools/fixtures/synthetic_ratings.csv
+```
+
+Those fixture numbers are invented for testing and must never appear in a report.
