@@ -1,9 +1,10 @@
 // The first thing a participant sees: a short branded intro while the app resolves
 // the saved session.
 //
-// Deliberately quiet: the wordmark on a dark field, nothing else. No icon box and
-// no progress bar — a bar on a screen that lasts a second draws attention to the
-// waiting instead of the brand.
+// Deliberately quiet: a leaf, the wordmark, the subtitle, on one soft pool of light.
+// No photograph, no progress bar, no gold — a bar on a screen that lasts a second
+// draws attention to the waiting instead of the brand, and the photo version cost a
+// decode on the very first frame.
 //
 // It replaces the bare spinner that used to sit here while Firebase answered, and it
 // never blocks that lookup: the session check runs underneath, so the two usually
@@ -88,18 +89,29 @@ class _AppIntroState extends State<AppIntro>
       type: MaterialType.transparency,
       child: DecoratedBox(
         decoration: const BoxDecoration(
-          // Literal values: AppColors getters are not const, and the outer colour
-          // has to match the Android launch window exactly so there is no seam.
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF0B1F13), Color(0xFF07140C)],
+          // A single soft pool of light behind the mark, then the app's own dark.
+          // Literal values: AppColors getters are not const, and the outer colour has
+          // to match the Android launch window so there is no seam on launch.
+          gradient: RadialGradient(
+            center: Alignment(0, -0.15),
+            radius: 0.85,
+            colors: [Color(0xFF12291A), Color(0xFF0B1F13), Color(0xFF07140C)],
+            stops: [0.0, 0.55, 1.0],
           ),
         ),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              FadeTransition(
+                opacity: _title,
+                child: Icon(
+                  Icons.energy_savings_leaf,
+                  color: AppColors.mint.withValues(alpha: 0.85),
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: 16),
               FadeTransition(
                 opacity: _title,
                 child: SlideTransition(
@@ -121,7 +133,7 @@ class _AppIntroState extends State<AppIntro>
               FadeTransition(
                 opacity: _subtitle,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 14),
+                  padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     'Malaysian varieties',
                     style: TextStyle(

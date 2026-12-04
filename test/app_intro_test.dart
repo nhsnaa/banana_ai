@@ -94,6 +94,8 @@ void main() {
     expect(find.text('BananaID'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(Divider), findsNothing);
+    // Option B is deliberately image-free: nothing to decode on the first frame.
+    expect(find.byType(Image), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
