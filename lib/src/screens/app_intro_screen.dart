@@ -36,24 +36,14 @@ class _AppIntroState extends State<AppIntro>
     duration: widget.duration,
   );
 
-  late final Animation<double> _haze = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
-  );
-
   late final Animation<double> _title = CurvedAnimation(
     parent: _controller,
-    curve: const Interval(0.10, 0.60, curve: Curves.easeOut),
-  );
-
-  late final Animation<double> _dot = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(0.45, 0.80, curve: Curves.easeOut),
+    curve: const Interval(0.05, 0.65, curve: Curves.easeOut),
   );
 
   late final Animation<double> _subtitle = CurvedAnimation(
     parent: _controller,
-    curve: const Interval(0.55, 0.92, curve: Curves.easeOut),
+    curve: const Interval(0.35, 0.90, curve: Curves.easeOut),
   );
 
   bool _reported = false;
@@ -99,78 +89,45 @@ class _AppIntroState extends State<AppIntro>
           colors: [Color(0xFF0B1F13), Color(0xFF07140C)],
         ),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // A faint warm haze behind the wordmark: gives the flat background a
-          // centre of gravity without drawing a shape.
-          FadeTransition(
-            opacity: _haze,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.gold.withValues(alpha: 0.09),
-                    AppColors.gold.withValues(alpha: 0.0),
-                  ],
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FadeTransition(
+              opacity: _title,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.10),
+                  end: Offset.zero,
+                ).animate(_title),
+                child: Text(
+                  'BananaID',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 34,
+                    letterSpacing: -0.4,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
             ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FadeTransition(
-                opacity: _title,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.14),
-                    end: Offset.zero,
-                  ).animate(_title),
-                  child: Text(
-                    'BananaID',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 34,
-                      letterSpacing: -1.2,
-                      fontWeight: FontWeight.w900,
-                    ),
+            FadeTransition(
+              opacity: _subtitle,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(
+                  'Malaysian varieties',
+                  style: TextStyle(
+                    color: AppColors.mint,
+                    fontSize: 13,
+                    letterSpacing: 0.4,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              FadeTransition(
-                opacity: _dot,
-                child: Container(
-                  width: 6,
-                  height: 6,
-                  margin: const EdgeInsets.only(top: 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.gold,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              FadeTransition(
-                opacity: _subtitle,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    'MALAYSIAN VARIETIES',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 9.5,
-                      letterSpacing: 2.6,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

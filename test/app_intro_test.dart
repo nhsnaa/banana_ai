@@ -19,7 +19,7 @@ void main() {
     );
 
     expect(find.text('BananaID'), findsOneWidget);
-    expect(find.text('MALAYSIAN VARIETIES'), findsOneWidget);
+    expect(find.text('Malaysian varieties'), findsOneWidget);
     expect(finished, 0);
 
     await tester.pump(const Duration(milliseconds: 700));
@@ -75,6 +75,10 @@ void main() {
     // content, and it must still fit a 360 dp screen.
     expect(find.text('BananaID'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    // No gold decoration at all: the earlier version drew a line the user read as a
+    // stray yellow underline.
+    expect(find.byType(Divider), findsNothing);
+    expect(find.byType(Container), findsNothing);
     expect(tester.takeException(), isNull);
     // Guard against a future palette change making the intro unreadable.
     expect(AppColors.background, isNotNull);
