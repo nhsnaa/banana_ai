@@ -1,14 +1,16 @@
 // The first thing a participant sees: a short branded intro while the app resolves
 // the saved session.
 //
-// Deliberately quiet: the wordmark on a dark field, nothing else. No icon box, no
-// progress bar, no text widget — the mark is a PNG because this device draws a
-// double underline under every string it renders here.
+// Deliberately quiet: the wordmark on a dark field, nothing else. No icon box and
+// no progress bar — a bar on a screen that lasts a second draws attention to the
+// waiting instead of the brand.
 //
 // It replaces the bare spinner that used to sit here while Firebase answered, and it
 // never blocks that lookup: the session check runs underneath, so the two usually
 // finish together.
 import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
 
 
 class AppIntro extends StatefulWidget {
@@ -38,6 +40,11 @@ class _AppIntroState extends State<AppIntro>
   late final Animation<double> _title = CurvedAnimation(
     parent: _controller,
     curve: const Interval(0.05, 0.75, curve: Curves.easeOut),
+  );
+
+  late final Animation<double> _subtitle = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.35, 0.90, curve: Curves.easeOut),
   );
 
   bool _reported = false;
@@ -73,33 +80,59 @@ class _AppIntroState extends State<AppIntro>
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        // Literal values: AppColors getters are not const, and the outer colour has
-        // to match the Android launch window exactly so there is no visible seam.
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0B1F13), Color(0xFF07140C)],
+    // The Material wrapper is not decoration. Text rendered without a Material
+    // ancestor gets Flutter's fallback text theme, which underlines every glyph in
+    // yellow (material/app.dart, _kFallbackTextTheme). This screen is mounted in a
+    // Stack at the root, so there is no Scaffold above it to supply one.
+    return Material(
+      type: MaterialType.transparency,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          // Literal values: AppColors getters are not const, and the outer colour
+          // has to match the Android launch window exactly so there is no seam.
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0B1F13), Color(0xFF07140C)],
+          ),
         ),
-      ),
-      child: Center(
-        child: FadeTransition(
-          opacity: _title,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.10),
-              end: Offset.zero,
-            ).animate(_title),
-            // An image, not text: this device renders double underlines beneath
-            // every glyph on this screen, and no style in the app asks for one.
-            // Baking the wordmark keeps the intro identical on every phone.
-            child: Image.asset(
-              'assets/brand/wordmark.png',
-              width: 246,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FadeTransition(
+                opacity: _title,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.10),
+                    end: Offset.zero,
+                  ).animate(_title),
+                  child: Text(
+                    'BananaID',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 34,
+                      letterSpacing: -0.4,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+              FadeTransition(
+                opacity: _subtitle,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text(
+                    'Malaysian varieties',
+                    style: TextStyle(
+                      color: AppColors.mint,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
