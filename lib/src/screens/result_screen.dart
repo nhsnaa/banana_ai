@@ -146,15 +146,20 @@ class ResultScreen extends StatelessWidget {
               ),
               SectionTitle(title: 'Actions'),
               if (!isHistoryView && !shouldSuggestAnotherPhoto) ...[
-                OutlinedButton.icon(
+                FilledButton.icon(
                   onPressed: onScanAgain,
-                  icon: Icon(Icons.camera_alt),
-                  label: Text('Scan Another Image'),
-                  style: OutlinedButton.styleFrom(
+                  icon: Icon(Icons.camera_alt, size: 20),
+                  label: Text(
+                    'Scan Another Image',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5),
+                  ),
+                  style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(54),
-                    foregroundColor: AppColors.gold,
-                    backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
-                    side: BorderSide(color: AppColors.glassBorder),
+                    backgroundColor: AppColors.gold,
+                    foregroundColor: AppColors.background,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                   ),
                 ),
                 SizedBox(height: 10),
@@ -168,13 +173,21 @@ class ResultScreen extends StatelessWidget {
                     ),
                   );
                 },
-                icon: Icon(Icons.menu_book_outlined),
-                label: Text('Explore Variety Details'),
+                icon: Icon(Icons.menu_book_outlined, size: 20),
+                label: Text(
+                  'Explore Variety Details',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                ),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
                   foregroundColor: AppColors.text,
-                  backgroundColor: AppColors.cardAlt.withValues(alpha: 0.20),
-                  side: BorderSide(color: AppColors.glassBorder),
+                  backgroundColor: AppColors.cardAlt.withValues(alpha: 0.35),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  side: BorderSide(
+                    color: AppColors.text.withValues(alpha: 0.18),
+                  ),
                 ),
               ),
             ],
@@ -327,8 +340,20 @@ class _GeminiInsightPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, color: AppColors.gold, size: 20),
-              SizedBox(width: 9),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AppColors.gold.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.auto_awesome,
+                  color: AppColors.gold,
+                  size: 18,
+                ),
+              ),
+              SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Gemini additional insight',
@@ -432,56 +457,91 @@ class _GeminiInsightPanel extends StatelessWidget {
               ),
             ],
           ],
-          SizedBox(height: 20),
-          Divider(height: 1, color: AppColors.border),
-          SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Ripeness from photo',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+          SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+            decoration: BoxDecoration(
+              color: ripenessColor.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: ripenessColor.withValues(alpha: 0.30),
               ),
-              Text(
-                insight.ripeness,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: ripenessColor,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 14),
-          _RipenessTrack(activeIndex: ripenessIndex),
-          if (insight.storageTip.isNotEmpty) ...[
-            SizedBox(height: 18),
-            Row(
+            ),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.tips_and_updates_outlined, color: AppColors.gold),
-                SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    insight.storageTip,
-                    style: TextStyle(color: AppColors.text, height: 1.45),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.wb_sunny_outlined,
+                      color: ripenessColor,
+                      size: 17,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Ripeness from photo',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      insight.ripeness,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ripenessColor,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 13),
+                _RipenessTrack(activeIndex: ripenessIndex),
+                if (insight.storageTip.isNotEmpty) ...[
+                  SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.background.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.tips_and_updates_outlined,
+                          color: AppColors.gold,
+                          size: 17,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            insight.storageTip,
+                            style: TextStyle(
+                              color: AppColors.text,
+                              fontSize: 12.5,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                SizedBox(height: 10),
+                Text(
+                  'Visual estimate only. Ripeness is not measured by the app.',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 11,
+                    height: 1.35,
                   ),
                 ),
               ],
-            ),
-          ],
-          SizedBox(height: 16),
-          Text(
-            'Visual estimate only. Ripeness is not measured by the app.',
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 11,
-              height: 1.35,
             ),
           ),
         ],
@@ -650,8 +710,16 @@ class _SnapshotChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: color),
-          SizedBox(width: 7),
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 15, color: color),
+          ),
+          SizedBox(width: 9),
           Flexible(
             child: Text(
               label,
@@ -1266,16 +1334,16 @@ class _ResultHero extends StatelessWidget {
             ? 'Review suggested'
             : 'Model prediction';
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(22),
       child: SizedBox(
-        height: 220,
+        height: 250,
         child: Stack(
           fit: StackFit.expand,
           children: [
             imageBytes != null
                 ? Image.memory(imageBytes!, fit: BoxFit.cover)
                 : BananaArt(
-                  height: 220,
+                  height: 250,
                   label: result.variety.name,
                   accent: result.variety.color,
                 ),
@@ -1285,9 +1353,11 @@ class _ResultHero extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withValues(alpha: 0.08),
-                    Colors.black.withValues(alpha: 0.66),
+                    Colors.black.withValues(alpha: 0.10),
+                    Colors.black.withValues(alpha: 0.06),
+                    Colors.black.withValues(alpha: 0.80),
                   ],
+                  stops: [0.0, 0.42, 1.0],
                 ),
               ),
             ),
@@ -1333,8 +1403,8 @@ class _ResultHero extends StatelessWidget {
             ),
             Positioned(
               left: 16,
-              right: 16,
-              bottom: 15,
+              right: 112,
+              bottom: 18,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -1374,8 +1444,74 @@ class _ResultHero extends StatelessWidget {
                 ],
               ),
             ),
+            Positioned(
+              right: 14,
+              bottom: 14,
+              child: _HeroScoreRing(
+                score: result.confidence,
+                color: confidenceColor,
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HeroScoreRing extends StatelessWidget {
+  const _HeroScoreRing({required this.score, required this.color});
+
+  final int score;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 84,
+      height: 84,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.black.withValues(alpha: 0.34),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: CircularProgressIndicator(
+              value: score / 100,
+              strokeWidth: 6,
+              strokeCap: StrokeCap.round,
+              backgroundColor: Colors.white.withValues(alpha: 0.20),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$score%',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  height: 1,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'match',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontSize: 9,
+                  letterSpacing: 0.4,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1404,34 +1540,17 @@ class _ConfidencePanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 56,
-                height: 56,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                        value: result.confidence / 100,
-                        strokeWidth: 6,
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: AppColors.background,
-                        valueColor: AlwaysStoppedAnimation<Color>(color),
-                      ),
-                    ),
-                    Text(
-                      '${result.confidence}%',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
+              Container(
+                width: 4,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
-              SizedBox(width: 13),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1441,6 +1560,7 @@ class _ConfidencePanel extends StatelessWidget {
                       style: TextStyle(
                         color: AppColors.text,
                         fontWeight: FontWeight.w900,
+                        fontSize: 14.5,
                       ),
                     ),
                     SizedBox(height: 3),
@@ -1502,10 +1622,10 @@ class _ConfidencePanel extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: alternative.score / 100,
-                        minHeight: 5,
+                        minHeight: 7,
                         backgroundColor: AppColors.background,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.muted,
+                          AppColors.gold.withValues(alpha: 0.75),
                         ),
                       ),
                     ),
