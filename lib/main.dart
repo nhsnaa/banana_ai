@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'firebase_options.dart';
 import 'src/models/app_user.dart';
+import 'src/screens/app_intro_screen.dart';
 import 'src/screens/main_shell.dart';
 import 'src/screens/login_screen.dart';
 import 'src/services/auth_service.dart';
@@ -194,23 +195,39 @@ class _AuthenticationGate extends StatefulWidget {
 class _AuthenticationGateState extends State<_AuthenticationGate> {
   final AuthService _authService = AuthService();
   late final Future<AppUser?> _userFuture = _authService.currentUser();
+  bool _introFinished = false;
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<AppUser?>(
-      future: _userFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-        final user = snapshot.data;
-        return user == null
-            ? LoginScreen(onThemeChanged: widget.onThemeChanged)
-            : MainShell(
-              currentUser: user,
-              onThemeChanged: widget.onThemeChanged,
-            );
-      },
+    return Stack(
+      children: [
+        // The session lookup runs under the intro, so the two seconds are spent
+        // looking at the brand instead of at a bare spinner.
+        FutureBuilder<AppUser?>(
+          future: _userFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+            final user = snapshot.data;
+            return user == null
+                ? LoginScreen(onThemeChanged: widget.onThemeChanged)
+                : MainShell(
+                  currentUser: user,
+                  onThemeChanged: widget.onThemeChanged,
+                );
+          },
+        ),
+        if (!_introFinished)
+          Positioned.fill(
+            child: AppIntro(
+              onFinished: () {
+                if (!mounted) return;
+                setState(() => _introFinished = true);
+              },
+            ),
+          ),
+      ],
     );
   }
 }

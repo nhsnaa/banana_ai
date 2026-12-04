@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the first frame of the Flutter intro, so the app opens dark with no
+         white flash between the Android launch window and the intro animation. -->
+    <color name="launch_background">#07140C</color>
+</resources>
