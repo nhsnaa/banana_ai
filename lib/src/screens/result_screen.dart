@@ -99,7 +99,9 @@ class ResultScreen extends StatelessWidget {
                 alternatives: result.alternatives,
                 showAlternatives: !isHistoryView,
               ),
-              if (result.isUncertain && !isHistoryView) ...[
+              // Shown in History as well: the runner-up list is stored with every scan
+              // (alternatives_json), so an old ambiguous scan can still be compared.
+              if (result.isUncertain) ...[
                 SizedBox(height: 12),
                 _DistinguishingCard(result: result),
               ],
