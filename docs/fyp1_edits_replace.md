@@ -31,6 +31,11 @@ fruit in Malaysia..." and ends "...for automated identification processing.")
 > percentage as a verdict. The system is evaluated on classification accuracy and on application
 > usability with target users.
 
+**Note on offline operation:** keep the sentence as written. An abstract states scope and results;
+the sign-in caveat is a constraint and belongs in 3.2.4 (Step 6). Do not add "once a user is signed
+in" here — it is true, but it turns a summary into a warranty and invites a question the body
+should be answering.
+
 **Why these changes:**
 
 | Old wording | Problem |
@@ -131,6 +136,28 @@ table says.
 
 **Why:** the comparison table's whole purpose is to state what *this* project does; it should
 describe the system that exists.
+
+---
+
+## Step 6 — Section 3.2.4(a), Project Constraints: state the offline limit
+
+**Find:** the constraints paragraph beginning "The proposed mobile application is built with
+specific technical requirements..." and its sentence about internet, which currently reads
+"Although the AI identification process does not rely on the remote cloud server, some features such
+as authentication, cloud synchronization or future Firebase integration may require an internet
+connection."
+
+**Replace that sentence with:**
+
+> The identification itself runs on the device and needs no network, but authentication does: a user
+> must sign in once with a connection before the app can be used, and Firebase then keeps that
+> session on the phone, so later scans work offline. The optional second-opinion feature and cloud
+> backup also require connectivity; both fail quietly, and a scan is never blocked by their absence.
+
+**Why:** this is the honest version of the abstract's offline claim, and it pre-empts the one
+question a panel asks about any offline app — "what happens at the market with no signal?" The
+answer is: nothing, provided you have signed in once. A first-time user at a stall with no signal
+cannot start the app; say so here rather than leave it to be discovered.
 
 ---
 
