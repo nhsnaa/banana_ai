@@ -33,11 +33,10 @@ class _AppIntroState extends State<AppIntro>
     duration: widget.duration,
   );
 
-  // A slow push-in on the photograph: enough that the screen feels alive for its
-  // 1.2 s, small enough that nobody notices it moving.
+  // The pool of light fades up first, so the field settles before the type arrives.
   late final Animation<double> _backdrop = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOut,
+    curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
   );
 
   late final Animation<double> _kicker = CurvedAnimation(
@@ -102,29 +101,27 @@ class _AppIntroState extends State<AppIntro>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          FadeTransition(
-            opacity: _backdrop,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 1.0, end: 1.06).animate(_backdrop),
-              child: Image.asset(
-                'assets/images/front_wallpaper.png',
-                fit: BoxFit.cover,
+          // Editorial type on a dark field: no photograph, so nothing is decoded on
+          // the first frame. A radial pool sits low and left, behind the words, to
+          // give the composition a light source rather than a flat fill.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF0F2618), Color(0xFF07140C)],
               ),
             ),
           ),
-          // Scrim: dark at the top and much darker at the bottom, because the words
-          // now sit low where the photograph is busiest.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF07140C).withValues(alpha: 0.55),
-                  const Color(0xFF07140C).withValues(alpha: 0.20),
-                  const Color(0xFF07140C).withValues(alpha: 0.96),
-                ],
-                stops: const [0.0, 0.38, 1.0],
+          FadeTransition(
+            opacity: _backdrop,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(-0.6, 0.85),
+                  radius: 0.95,
+                  colors: [Color(0x268EF5B0), Color(0x008EF5B0)],
+                ),
               ),
             ),
           ),

@@ -95,9 +95,9 @@ void main() {
     expect(find.text('BananaID'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(Divider), findsNothing);
-    // Editorial uses the canopy photograph; the decode is accepted here because the
-    // photo is the whole point of this direction, unlike the plain-gradient variant.
-    expect(find.byType(Image), findsOneWidget);
+    // Editorial type on a gradient: no photo, so nothing is decoded on the first
+    // frame. Re-adding a background image should be a deliberate decision, not a drift.
+    expect(find.byType(Image), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
