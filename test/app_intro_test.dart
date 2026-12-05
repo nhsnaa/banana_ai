@@ -23,8 +23,7 @@ void main() {
     await pumpIntro(tester, onFinished: () => finished++);
 
     expect(find.text('BananaID'), findsOneWidget);
-    expect(find.text('MALAYSIAN VARIETIES'), findsOneWidget);
-    expect(find.text('Identified on this device'), findsOneWidget);
+    expect(find.text('Malaysian varieties'), findsOneWidget);
     expect(finished, 0);
 
     await tester.pump(const Duration(milliseconds: 700));
@@ -95,9 +94,9 @@ void main() {
     expect(find.text('BananaID'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(Divider), findsNothing);
-    // Editorial uses a blurred 70 KB backdrop, not the 1.7 MB canopy: the photograph
-    // is texture, so it may be present, but it must stay a single small asset.
-    expect(find.byType(Image), findsOneWidget);
+    // Flat colour only: no photograph, no gradient. Re-adding either should be a
+    // deliberate decision rather than a drift back to the busier versions.
+    expect(find.byType(Image), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
