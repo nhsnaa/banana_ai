@@ -90,6 +90,24 @@ class ScanResult {
   final int? modelPredictionConfidence;
   final String geminiStatus;
 
+  /// How close the top two scores must be before the winner stops being a real
+  /// preference. 8 points is roughly a tenth of the scale: at that distance two
+  /// varieties are being guessed, not distinguished.
+  static const narrowLeadThreshold = 8;
+
+  /// The next-best candidate, when the model returned a ranked list.
+  PredictionAlternative? get runnerUp =>
+      alternatives.isEmpty ? null : alternatives.first;
+
+  /// True when the lead over the runner-up is too small to report as a decision.
+  /// A score of 88% against 85% describes an uncertain photo just as much as a
+  /// score of 60% does, and the app used to treat only the second case as uncertain.
+  bool get hasNarrowLead {
+    final next = runnerUp;
+    if (next == null) return false;
+    return confidence - next.score <= narrowLeadThreshold;
+  }
+
   ScanResult copyWith({
     int? scanResultId,
     String? cloudId,

@@ -95,9 +95,14 @@ class ResultScreen extends StatelessWidget {
                 result: result,
                 color: confidenceColor,
                 needsReview: needsReview,
+                hasNarrowLead: result.hasNarrowLead,
                 alternatives: result.alternatives,
                 showAlternatives: !isHistoryView,
               ),
+              if (result.hasNarrowLead && !isHistoryView) ...[
+                SizedBox(height: 12),
+                _DistinguishingCard(result: result),
+              ],
               if (shouldSuggestAnotherPhoto && onScanAgain != null) ...[
                 SizedBox(height: 12),
                 _PhotoRecoveryCard(
@@ -759,12 +764,18 @@ class _ScanMetaRow extends StatelessWidget {
                 size: 16,
               ),
               SizedBox(width: 7),
-              Text(
-                '$source photo',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+              // Flexible so a long source label or a large system text size shrinks
+              // the text instead of overflowing the row.
+              Flexible(
+                child: Text(
+                  '$source photo',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -1522,6 +1533,7 @@ class _ConfidencePanel extends StatelessWidget {
     required this.result,
     required this.color,
     required this.needsReview,
+    required this.hasNarrowLead,
     required this.alternatives,
     required this.showAlternatives,
   });
@@ -1529,6 +1541,10 @@ class _ConfidencePanel extends StatelessWidget {
   final ScanResult result;
   final Color color;
   final bool needsReview;
+
+  /// A small gap between the top two scores makes the winner a coin toss, even
+  /// when the score itself looks confident.
+  final bool hasNarrowLead;
   final List<PredictionAlternative> alternatives;
   final bool showAlternatives;
 
@@ -1580,12 +1596,16 @@ class _ConfidencePanel extends StatelessWidget {
             'Score for ${result.variety.name}; not Gemini confidence or overall model accuracy.',
             style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
-          if (showAlternatives && needsReview && alternatives.isNotEmpty) ...[
+          if (showAlternatives &&
+              (needsReview || hasNarrowLead) &&
+              alternatives.isNotEmpty) ...[
             SizedBox(height: 12),
             Divider(height: 1, color: AppColors.border),
             SizedBox(height: 9),
             Text(
-              'Other ResNet50 matches',
+              hasNarrowLead
+                  ? 'Too close to call — other matches'
+                  : 'Other ResNet50 matches',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             SizedBox(height: 5),
@@ -1636,6 +1656,172 @@ class _ConfidencePanel extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Looks up the guide entry for a model label, so the comparison can quote the
+/// physical features instead of inventing them.
+BananaVariety? _varietyNamed(String label) {
+  for (final variety in bananaVarieties) {
+    if (variety.name == label) return variety;
+  }
+  return null;
+}
+
+/// Shown when the top two scores are within a few points of each other.
+///
+/// The point of the app is not to be believed; it is to narrow the field and say
+/// what to look at. Two candidates 3 points apart is an ambiguous photo, and
+/// pretending otherwise is how an identification app helps a seller, not a buyer.
+class _DistinguishingCard extends StatelessWidget {
+  const _DistinguishingCard({required this.result});
+
+  final ScanResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final runnerUp = result.runnerUp;
+    final other = runnerUp == null ? null : _varietyNamed(runnerUp.name);
+    if (runnerUp == null || other == null) return const SizedBox.shrink();
+
+    final gap = result.confidence - runnerUp.score;
+
+    return AppCard(
+      color: AppColors.cardAlt,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.compare_arrows_rounded,
+                color: AppColors.gold,
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Check the fruit, not the app',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 7),
+          Text(
+            'The top two matches differ by only $gap points, so this photo is '
+            'ambiguous. Compare these features on the fruit in front of you:',
+            style: TextStyle(color: AppColors.muted, height: 1.4),
+          ),
+          SizedBox(height: 14),
+          _CandidateRow(
+            variety: result.variety,
+            score: result.confidence,
+            color: AppColors.freshGreen,
+            label: 'Model first choice',
+          ),
+          SizedBox(height: 12),
+          _CandidateRow(
+            variety: other,
+            score: runnerUp.score,
+            color: AppColors.gold,
+            label: 'Close second',
+          ),
+          SizedBox(height: 14),
+          Text(
+            'BananaID compares photos of six varieties on this device. It cannot '
+            'judge taste, place of origin or price, so treat the result as one '
+            'input rather than proof.',
+            style: TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CandidateRow extends StatelessWidget {
+  const _CandidateRow({
+    required this.variety,
+    required this.score,
+    required this.color,
+    required this.label,
+  });
+
+  final BananaVariety variety;
+  final int score;
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 3,
+          height: 46,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      variety.name,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$score%',
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(color: AppColors.muted, fontSize: 10.5),
+              ),
+              SizedBox(height: 5),
+              Text(
+                variety.visualFeatures,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+              SizedBox(height: 3),
+              Text(
+                variety.length,
+                style: TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
