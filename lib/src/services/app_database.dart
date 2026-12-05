@@ -81,9 +81,7 @@ class AppDatabase {
     }
     if (oldVersion < 8) {
       await database.execute('ALTER TABLE scans ADD COLUMN cloud_id TEXT');
-      await database.execute(
-        'CREATE INDEX scans_cloud_id_index ON scans(cloud_id)',
-      );
+      await _createScanCloudIndex(database);
     }
     if (oldVersion < 9) {
       await database.execute(
@@ -111,6 +109,15 @@ class AppDatabase {
   /// It deliberately stores no user id and no image, so the record can support a
   /// usability evaluation without becoming another copy of the participant's
   /// identity. See docs/activity_log.md.
+  /// The cloud id index is created on a fresh install and when upgrading from a
+  /// version that predates the column. Both paths used to spell the SQL out
+  /// separately, which made the schema look duplicated.
+  Future<void> _createScanCloudIndex(Database database) async {
+    await database.execute(
+      'CREATE INDEX scans_cloud_id_index ON scans(cloud_id)',
+    );
+  }
+
   Future<void> _createActivityLog(Database database) async {
     await database.execute('''
       CREATE TABLE activity_log (
@@ -182,9 +189,7 @@ class AppDatabase {
         FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
       )
     ''');
-    await database.execute(
-      'CREATE INDEX scans_cloud_id_index ON scans(cloud_id)',
-    );
+    await _createScanCloudIndex(database);
 
     await database.execute('''
       CREATE TABLE scan_results (
