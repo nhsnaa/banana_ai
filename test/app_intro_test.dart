@@ -23,7 +23,8 @@ void main() {
     await pumpIntro(tester, onFinished: () => finished++);
 
     expect(find.text('BananaID'), findsOneWidget);
-    expect(find.text('Malaysian varieties'), findsOneWidget);
+    expect(find.text('MALAYSIAN VARIETIES'), findsOneWidget);
+    expect(find.text('Identified on this device'), findsOneWidget);
     expect(finished, 0);
 
     await tester.pump(const Duration(milliseconds: 700));
@@ -94,8 +95,9 @@ void main() {
     expect(find.text('BananaID'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(Divider), findsNothing);
-    // Option B is deliberately image-free: nothing to decode on the first frame.
-    expect(find.byType(Image), findsNothing);
+    // Editorial uses the canopy photograph; the decode is accepted here because the
+    // photo is the whole point of this direction, unlike the plain-gradient variant.
+    expect(find.byType(Image), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

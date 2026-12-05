@@ -1,18 +1,13 @@
-// The first thing a participant sees: a short branded intro while the app resolves
+// The first thing a participant sees: an editorial title card while the app resolves
 // the saved session.
 //
-// Deliberately quiet: a leaf, the wordmark, the subtitle, on one soft pool of light.
-// No photograph, no progress bar, no gold — a bar on a screen that lasts a second
-// draws attention to the waiting instead of the brand, and the photo version cost a
-// decode on the very first frame.
-//
-// It replaces the bare spinner that used to sit here while Firebase answered, and it
-// never blocks that lookup: the session check runs underneath, so the two usually
-// finish together.
+// Photo-led and bottom-left: the leaf canopy already shipped for the login screen,
+// scrimmed top and bottom so the words never land on a bright leaf, with the wordmark
+// sitting like a magazine cover line. No gold, no progress bar — a bar on a screen that
+// lasts a second draws attention to the waiting instead of the brand.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-
 
 class AppIntro extends StatefulWidget {
   const AppIntro({
@@ -38,14 +33,31 @@ class _AppIntroState extends State<AppIntro>
     duration: widget.duration,
   );
 
+  // A slow push-in on the photograph: enough that the screen feels alive for its
+  // 1.2 s, small enough that nobody notices it moving.
+  late final Animation<double> _backdrop = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOut,
+  );
+
+  late final Animation<double> _kicker = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.05, 0.50, curve: Curves.easeOut),
+  );
+
   late final Animation<double> _title = CurvedAnimation(
     parent: _controller,
-    curve: const Interval(0.05, 0.75, curve: Curves.easeOut),
+    curve: const Interval(0.15, 0.65, curve: Curves.easeOut),
   );
 
   late final Animation<double> _subtitle = CurvedAnimation(
     parent: _controller,
-    curve: const Interval(0.35, 0.90, curve: Curves.easeOut),
+    curve: const Interval(0.35, 0.80, curve: Curves.easeOut),
+  );
+
+  late final Animation<double> _rule = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.50, 0.95, curve: Curves.easeInOut),
   );
 
   bool _reported = false;
@@ -87,66 +99,101 @@ class _AppIntroState extends State<AppIntro>
     // Stack at the root, so there is no Scaffold above it to supply one.
     return Material(
       type: MaterialType.transparency,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          // A single soft pool of light behind the mark, then the app's own dark.
-          // Literal values: AppColors getters are not const, and the outer colour has
-          // to match the Android launch window so there is no seam on launch.
-          gradient: RadialGradient(
-            center: Alignment(0, -0.15),
-            radius: 0.85,
-            colors: [Color(0xFF12291A), Color(0xFF0B1F13), Color(0xFF07140C)],
-            stops: [0.0, 0.55, 1.0],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          FadeTransition(
+            opacity: _backdrop,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 1.0, end: 1.06).animate(_backdrop),
+              child: Image.asset(
+                'assets/images/front_wallpaper.png',
+                fit: BoxFit.cover,
+              ),
+            ),
           ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FadeTransition(
-                opacity: _title,
-                child: Icon(
-                  Icons.energy_savings_leaf,
-                  color: AppColors.mint.withValues(alpha: 0.85),
-                  size: 30,
-                ),
+          // Scrim: dark at the top and much darker at the bottom, because the words
+          // now sit low where the photograph is busiest.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF07140C).withValues(alpha: 0.55),
+                  const Color(0xFF07140C).withValues(alpha: 0.20),
+                  const Color(0xFF07140C).withValues(alpha: 0.96),
+                ],
+                stops: const [0.0, 0.38, 1.0],
               ),
-              const SizedBox(height: 16),
-              FadeTransition(
-                opacity: _title,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.10),
-                    end: Offset.zero,
-                  ).animate(_title),
+            ),
+          ),
+          Positioned(
+            left: 22,
+            right: 22,
+            bottom: 34,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FadeTransition(
+                  opacity: _kicker,
                   child: Text(
-                    'BananaID',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 34,
-                      letterSpacing: -0.4,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ),
-              FadeTransition(
-                opacity: _subtitle,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Malaysian varieties',
+                    'MALAYSIAN VARIETIES',
                     style: TextStyle(
                       color: AppColors.mint,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 9.5,
+                      letterSpacing: 2.2,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                FadeTransition(
+                  opacity: _title,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.12),
+                      end: Offset.zero,
+                    ).animate(_title),
+                    child: Text(
+                      'BananaID',
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 34,
+                        letterSpacing: -0.6,
+                        height: 1.05,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FadeTransition(
+                  opacity: _subtitle,
+                  child: Text(
+                    'Identified on this device',
+                    style: TextStyle(
+                      color: AppColors.text.withValues(alpha: 0.86),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Mint, not gold: a short accent rule is part of the editorial look,
+                // but gold reads as the yellow line this design exists to avoid.
+                FadeTransition(
+                  opacity: _rule,
+                  child: SizedBox(
+                    width: 26 * _rule.value,
+                    child: Container(height: 2, color: AppColors.mint),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
