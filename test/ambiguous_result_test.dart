@@ -89,5 +89,12 @@ void main() {
     expect(find.text(cavendish.visualFeatures), findsOneWidget);
     expect(find.textContaining(mas.visualFeatures), findsWidgets);
     expect(find.textContaining('cannot judge taste'), findsOneWidget);
+
+    // Both candidates now carry their reference photo, so the reader can compare the
+    // fruit against a known-good example rather than trusting a percentage.
+    expect(find.text('FIRST CHOICE'), findsOneWidget);
+    expect(find.text('CLOSE SECOND'), findsOneWidget);
+    final images = tester.widgetList<Image>(find.byType(Image)).toList();
+    expect(images.length, greaterThanOrEqualTo(2));
   });
 }

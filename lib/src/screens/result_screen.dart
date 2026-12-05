@@ -1671,9 +1671,13 @@ BananaVariety? _varietyNamed(String label) {
 
 /// Shown when the top two scores are within a few points of each other.
 ///
-/// The point of the app is not to be believed; it is to narrow the field and say
-/// what to look at. Two candidates 3 points apart is an ambiguous photo, and
-/// pretending otherwise is how an identification app helps a seller, not a buyer.
+/// The point of the app is not to be believed; it is to narrow the field and say what to
+/// look at. Two candidates three points apart is an ambiguous photo, and pretending
+/// otherwise is how an identification app helps a seller, not a buyer.
+///
+/// Each candidate carries the guide's own photo and physical description, so the reader
+/// can hold the fruit next to a known-good example — something a search engine cannot do
+/// at a market stall with no signal.
 class _DistinguishingCard extends StatelessWidget {
   const _DistinguishingCard({required this.result});
 
@@ -1716,22 +1720,31 @@ class _DistinguishingCard extends StatelessWidget {
           SizedBox(height: 7),
           Text(
             'The top two matches differ by only $gap points, so this photo is '
-            'ambiguous. Compare these features on the fruit in front of you:',
+            'ambiguous. Hold your banana next to each photo and compare:',
             style: TextStyle(color: AppColors.muted, height: 1.4),
           ),
           SizedBox(height: 14),
-          _CandidateRow(
-            variety: result.variety,
-            score: result.confidence,
-            color: AppColors.freshGreen,
-            label: 'Model first choice',
-          ),
-          SizedBox(height: 12),
-          _CandidateRow(
-            variety: other,
-            score: runnerUp.score,
-            color: AppColors.gold,
-            label: 'Close second',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _CandidateColumn(
+                  variety: result.variety,
+                  score: result.confidence,
+                  color: AppColors.freshGreen,
+                  tag: 'FIRST CHOICE',
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: _CandidateColumn(
+                  variety: other,
+                  score: runnerUp.score,
+                  color: AppColors.gold,
+                  tag: 'CLOSE SECOND',
+                ),
+              ),
+            ],
           ),
           SizedBox(height: 14),
           Text(
@@ -1746,80 +1759,101 @@ class _DistinguishingCard extends StatelessWidget {
   }
 }
 
-class _CandidateRow extends StatelessWidget {
-  const _CandidateRow({
+class _CandidateColumn extends StatelessWidget {
+  const _CandidateColumn({
     required this.variety,
     required this.score,
     required this.color,
-    required this.label,
+    required this.tag,
   });
 
   final BananaVariety variety;
   final int score;
   final Color color;
-  final String label;
+  final String tag;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 3,
-          height: 46,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 4 / 5,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // cacheWidth keeps the decode small: the bundled photos are 3 MB each,
+                // and two full-size decodes would cost more than the inference did.
+                Image.asset(
+                  variety.imageAsset,
+                  fit: BoxFit.cover,
+                  cacheWidth: 420,
+                ),
+                Positioned(
+                  left: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     child: Text(
-                      variety.name,
+                      tag,
                       style: TextStyle(
-                        color: AppColors.text,
+                        color: AppColors.background,
+                        fontSize: 8.5,
+                        letterSpacing: 0.5,
                         fontWeight: FontWeight.w900,
-                        fontSize: 13,
                       ),
                     ),
                   ),
-                  Text(
-                    '$score%',
-                    style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 3),
-              Text(
-                label,
-                style: TextStyle(color: AppColors.muted, fontSize: 10.5),
-              ),
-              SizedBox(height: 5),
-              Text(
-                variety.visualFeatures,
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                variety.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.text,
-                  fontSize: 12,
-                  height: 1.4,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12.5,
                 ),
               ),
-              SizedBox(height: 3),
-              Text(
-                variety.length,
-                style: TextStyle(color: AppColors.muted, fontSize: 11),
+            ),
+            SizedBox(width: 4),
+            Text(
+              '$score%',
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w900,
+                fontSize: 12,
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
+        SizedBox(height: 5),
+        Text(
+          variety.visualFeatures,
+          style: TextStyle(color: AppColors.text, fontSize: 11.5, height: 1.4),
+        ),
+        SizedBox(height: 4),
+        Text(
+          variety.length,
+          style: TextStyle(color: AppColors.muted, fontSize: 10.5),
         ),
       ],
     );
