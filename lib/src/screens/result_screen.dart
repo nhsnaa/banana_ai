@@ -99,7 +99,7 @@ class ResultScreen extends StatelessWidget {
                 alternatives: result.alternatives,
                 showAlternatives: !isHistoryView,
               ),
-              if (result.hasNarrowLead && !isHistoryView) ...[
+              if (result.isUncertain && !isHistoryView) ...[
                 SizedBox(height: 12),
                 _DistinguishingCard(result: result),
               ],
@@ -1662,6 +1662,17 @@ class _ConfidencePanel extends StatelessWidget {
 
 /// Looks up the guide entry for a model label, so the comparison can quote the
 /// physical features instead of inventing them.
+/// Matches a Gemini label ("Shaba") against a model label ("Pisang Shaba") without
+/// pretending to be a fuzzy matcher.
+bool _sameVariety(String a, String b) {
+  String tidy(String value) =>
+      value.toLowerCase().replaceAll('pisang', '').replaceAll(RegExp(r'[^a-z]'), '');
+  final left = tidy(a);
+  final right = tidy(b);
+  if (left.isEmpty || right.isEmpty) return false;
+  return left == right || left.contains(right) || right.contains(left);
+}
+
 BananaVariety? _varietyNamed(String label) {
   for (final variety in bananaVarieties) {
     if (variety.name == label) return variety;
@@ -1690,6 +1701,16 @@ class _DistinguishingCard extends StatelessWidget {
     if (runnerUp == null || other == null) return const SizedBox.shrink();
 
     final gap = result.confidence - runnerUp.score;
+    final closeCall = result.hasNarrowLead;
+
+    // Gemini's suggestion sometimes matches the runner-up. That is worth saying out
+    // loud: two independent sources disagreeing with the top line is the strongest
+    // reason to compare the fruit instead of trusting the percentage.
+    final geminiSaid = result.geminiInsight?.suggestedVariety?.trim();
+    final geminiBacksRunnerUp =
+        geminiSaid != null &&
+        geminiSaid.isNotEmpty &&
+        _sameVariety(geminiSaid, runnerUp.name);
 
     return AppCard(
       color: AppColors.cardAlt,
@@ -1719,10 +1740,33 @@ class _DistinguishingCard extends StatelessWidget {
           ),
           SizedBox(height: 7),
           Text(
-            'The top two matches differ by only $gap points, so this photo is '
-            'ambiguous. Hold your banana next to each photo and compare:',
+            closeCall
+                ? 'The top two matches differ by only $gap points, so this photo '
+                      'is ambiguous. Hold your banana next to each photo and compare:'
+                : 'The best match is only ${result.confidence}%, which is too low to '
+                      'call. Hold your banana next to each photo and compare:',
             style: TextStyle(color: AppColors.muted, height: 1.4),
           ),
+          if (geminiBacksRunnerUp) ...[
+            SizedBox(height: 9),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.auto_awesome, color: AppColors.gold, size: 15),
+                SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'Gemini\'s second opinion also suggested ${runnerUp.name}.',
+                    style: TextStyle(
+                      color: AppColors.gold,
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

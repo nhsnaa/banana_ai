@@ -41,6 +41,13 @@ void main() {
       expect(result.hasNarrowLead, isFalse);
     });
 
+    test('a low score is uncertain even with a wide gap', () {
+      // The Pisang Shaba scan: Tanduk 51%, Shaba 38%, a 13-point gap. Not a close
+      // call, but far too weak to report as an answer.
+      expect(build(confidence: 51, runnerUp: 38).isUncertain, isTrue);
+      expect(build(confidence: 96, runnerUp: 40).isUncertain, isFalse);
+    });
+
     test('the threshold boundary is inclusive', () {
       const limit = ScanResult.narrowLeadThreshold;
       expect(build(confidence: 90, runnerUp: 90 - limit).hasNarrowLead, isTrue);
@@ -49,6 +56,33 @@ void main() {
         isFalse,
       );
     });
+  });
+
+  testWidgets('a weak 51% answer still shows the comparison, with its own wording', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ResultScreen(result: build(confidence: 51, runnerUp: 38))),
+    );
+    await tester.pump();
+
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Check the fruit, not the app'),
+      200,
+      scrollable: scrollable,
+    );
+    await tester.pump();
+
+    // Weak, not close: the wording must not claim the two are neck and neck.
+    expect(find.textContaining('best match is only 51%'), findsOneWidget);
+    expect(find.textContaining('differ by only'), findsNothing);
+    expect(find.text('FIRST CHOICE'), findsOneWidget);
+    expect(find.text('CLOSE SECOND'), findsOneWidget);
   });
 
   testWidgets('a narrow lead shows both candidates and their features', (

@@ -108,6 +108,17 @@ class ScanResult {
     return confidence - next.score <= narrowLeadThreshold;
   }
 
+  /// The score below which a single answer is not worth reporting on its own. Matches
+  /// the threshold the result screen uses for its "review suggested" hint.
+  static const reviewThreshold = 70;
+
+  /// True when this photo should be shown as a comparison rather than an answer.
+  /// Two independent ways to be unsure: the lead is tiny, or the best score is simply
+  /// low. A 51% answer against a 38% runner-up is the second kind, and used to slip
+  /// through as if it were confident.
+  bool get isUncertain =>
+      hasNarrowLead || (runnerUp != null && confidence < reviewThreshold);
+
   ScanResult copyWith({
     int? scanResultId,
     String? cloudId,
