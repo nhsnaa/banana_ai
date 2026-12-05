@@ -161,6 +161,167 @@ cannot start the app; say so here rather than leave it to be discovered.
 
 ---
 
+## Step 7 — Chapter 2: the MobileNetV2 sentences
+
+The literature stays. Only these sentences change, because they speak in the present tense about
+the system rather than about the literature.
+
+**7a. Section 2.1, last two sentences of the "computational efficiency" paragraph**
+
+Find: *"In this project, the trained MobileNetV2 model will be convert into TensorFlow Lite format
+so that it can be use in the mobile application. This allows banana fruit images to be processed
+efficiently within the app while supporting faster prediction and a practical mobile user
+experience."*
+
+Paste:
+
+> In this project, three candidate architectures — ResNet50, MobileNetV3Small and MobileNetV2 —
+> were benchmarked on an identical train/validation/test split under one augmentation policy, and
+> the model selected from that comparison was converted into TensorFlow Lite for on-device
+> inference. ResNet50 was chosen for the shipped build while MobileNetV3Small was retained as the
+> lightweight alternative, so the trade-off between accuracy and model size is measured rather than
+> assumed (Chapter 4).
+
+**7b. Add the three new citations in 2.1**, in the paragraph about deep learning architectures:
+
+> Residual connections allow a network to grow deeper without the degradation that plain stacked
+> layers suffer (He et al., 2016). For banana varieties specifically, ResNet-50 and DenseNet-121
+> have both been applied to variety classification, with ResNet-50 reporting high accuracy across
+> several Indonesian cultivars (Riska et al., 2025), and transfer learning over six banana varieties
+> has shown that closely related cultivars remain the main source of error (Sheikh et al., 2025).
+
+**7c. Table 2.1, the "Proposed System" row — two cells**
+
+Find in *Approach*: *"Algorithm: Fine-tuned Convolutional Neural Network using MobileNetV2."*
+Paste:
+
+> Algorithm: fine-tuned convolutional neural network, with ResNet50 selected by benchmark and
+> MobileNetV3Small measured as a lightweight alternative.
+
+Find in *Relevance to Project*: *"Combines lightweight image classification with a local variety
+knowledge base to provide users with prediction results, confidence scores, and meaningful
+variety-specific information."*
+Paste:
+
+> Combines on-device image classification with a local variety knowledge base, and reports the two
+> best candidates with the physical features that separate them when the evidence is weak, instead
+> of presenting a single percentage as a verdict.
+
+**7d. Section 2.3, closing paragraph**
+
+Find: *"Therefore, this project addresses these gaps by developing an AI-powered system specifically
+for banana variety identification in Malaysia. The proposed system is used a lightweight CNN model
+which is MobileNetV2 for species-level classification of banana fruits."*
+
+Paste:
+
+> Therefore, this project addresses these gaps by developing an AI-powered system specifically for
+> banana variety identification in Malaysia. The proposed system uses a fine-tuned convolutional
+> neural network, selected by benchmark from three candidates, for species-level classification of
+> banana fruits.
+
+---
+
+## Step 8 — Chapter 3: nine small swaps, one deletion, one factual upgrade
+
+**8a. Chapter 3 introduction**
+
+Find: *"a localized dataset featuring 665 images of five common Malaysian banana cultivars"*
+Paste: *"a localized dataset of 1,766 images covering five common Malaysian banana cultivars and one non-banana class"*
+
+**8b. Section 3.1.1(a)** — Find: *"if the MobileNetV2 model fails to meet the accuracy requirements"*
+Paste: *"if the selected model fails to meet the accuracy requirements"*
+
+**8c. Section 3.1.2(b)** — Find: *"Since this project using MobileNetV2 training, TensorFlow Lite deployment and mobile UI development"*
+Paste: *"Since this project involves model training, TensorFlow Lite deployment and mobile UI development"*
+
+**8d. Section 3.2.4(a)** — Find: *"Since the trained MobileNetV2 model is deployed inside the mobile application"*
+Paste: *"Since the trained model is deployed inside the mobile application"*
+
+**8e. Section 3.2.4(a), the internet sentence** (this is Step 6 of this document) — the paragraph currently says only that *some* features *may* require internet. Replace with the concrete limit:
+
+> The identification itself runs on the device and needs no network, but authentication does: a user must sign in once with a connection before the app can be used, and Firebase then keeps that session on the phone, so later scans work offline. The optional second-opinion feature and cloud backup also require connectivity; both fail quietly, and a scan is never blocked by their absence.
+
+**8f. Section 3.2.4(b)** — Find: *"for the MobileNetV2 architecture to extract and analyse critical visual features"*
+Paste: *"for the model to extract and analyse critical visual features"*
+
+**8g. Section 3.3.1, three mentions**
+
+- *"the trained MobileNetV2 model is converted into the TensorFlow Lite format"* → *"the selected model is converted into the TensorFlow Lite format"*
+- *"contains the trained MobileNetV2 model which deployed using TensorFlow Lite inside the application"* → *"contains the trained model, deployed using TensorFlow Lite inside the application"*
+- *"the same format used during the process in MobileNetV2 model training"* → see 8h
+
+**8h. Section 3.3.1, preprocessing — a factual upgrade worth making**
+
+The paragraph currently says the layer "normalizes the images data". The shipped model does not
+normalise on the app side: the graph rescales internally, and the app feeds raw 0–255 RGB. That was
+verified two ways — the input tensor is named `serving_default_rgb_0_to_255:0`, and a scaling probe
+over 48 images scored 87.5% at raw 0–255 against 16.7% (chance) at both 0–1 and −1..1.
+
+Paste:
+
+> The preprocessing layer resizes the image to 224 × 224 pixels and converts it into a float32
+> tensor whose channel values are left in the original 0–255 range, in red-green-blue order. No
+> mean subtraction or rescaling is applied in the application, because the exported graph performs
+> its own rescaling internally; feeding normalised values instead would place the input outside the
+> range the model was trained on. This was confirmed by the input tensor name and by a scaling
+> comparison across three input ranges, where only the raw 0–255 range produced predictions above
+> chance.
+
+**8i. Section 3.3.2** — Find: *"where the MobileNetV2 model identifies the banana variety"*
+Paste: *"where the model identifies the banana variety"*
+
+**8j. Section 3.3.3** — Find: *"the MobileNetV2 model will start to analyze the visual features"*
+Paste: *"the model begins to analyse the visual features"*
+
+**8k. Section 3.5.1, two mentions** — Find: *"To prepare the dataset for MobileNetV2 training"* and *"because MobileNetV2 requires a consistent size"*
+Paste: *"To prepare the dataset for training"* and *"because the selected architecture requires a consistent input size"*
+
+**8l. Section 3.5.1, delete one paragraph**
+
+Delete entirely:
+
+> To provide a complete overview of the baseline data preparation phase, 665 images were collected
+> across the five selected banana cultivars. Each class contains 100 images and more.
+
+It contradicts the 1,766-image paragraph three paragraphs above it, and there is no way to read both
+as true.
+
+**8m. Section 3.5.2** — Find: *"resized into the required input size for MobileNetV2"*
+Paste: *"resized into the required input size for the selected architecture"*
+
+**8n. Table 3.11, TensorFlow Lite row** — Find: *"Pass the image into the TensorFlow Lite MobileNetV2 model to test whether the model can predict the correct banana variety."*
+Paste: *"Pass the image into the TensorFlow Lite model to test whether it predicts the correct banana variety."*
+
+**8o. Section 3.7.2, last paragraph** — Find: *"this project demonstrates that a lightweight deep learning model such as MobileNetV2 can be deployed in a mobile application using TensorFlow Lite."*
+Paste:
+
+> this project demonstrates that a 90.6 MB convolutional neural network can be deployed inside a
+> mobile application through TensorFlow Lite and still return a result in 54–77 ms on a mid-range
+> phone, with a 3.87 MB alternative measured at 85.80% accuracy for contexts where download size
+> matters more than the last five points.
+
+That single sentence is the strongest technical claim in the report, because every number in it was
+measured rather than assumed.
+
+---
+
+## Step 9 — Table 3.12, the SUS benchmark (still outstanding)
+
+Find: *"Objective 3: Usability and Solution Value | Feedback from real users. | Ask target users to
+rate the application using a 1-5 Likert scale after testing it. | Benchmark: An average score of 4.0
+or higher out of 5.0."*
+
+Paste:
+
+> Objective 3: Usability and Solution Value | Responses from target users completing a task sheet,
+> followed by a ten-item System Usability Scale questionnaire | Participants use the app to identify
+> bananas and complete set tasks without assistance, then score the ten SUS statements | Benchmark:
+> a SUS score of 68 or above (the published industry average) and at least 80% of tasks completed
+> without assistance. Likert ratings may be reported as supporting evidence, not as the benchmark.
+
+---
+
 ## Then stop
 
 Those five steps remove every contradiction between FYP1 and the built system that is visible
