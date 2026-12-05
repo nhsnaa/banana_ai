@@ -132,3 +132,34 @@ build. What would be dishonest is a final report whose requirement list omits ha
 7. Everything else in B — wording that follows from the above
 
 Do 1–4 before writing any of Chapter 4: they are the facts Chapter 4 has to agree with.
+
+## G. References for the architecture change
+
+The existing MobileNetV2 citations stay — they justify benchmarking a lightweight CNN, which is
+what happened. Three additions justify ResNet50 itself. All three were confirmed against Crossref
+(DOI resolves, venue and pages checked), so they can be cited directly; read at least each abstract
+before writing the sentence that cites it.
+
+> He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. In
+> *2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 770–778). IEEE.
+> https://doi.org/10.1109/CVPR.2016.90
+
+> Riska, S. Y., Sulistyo, D. A., & Siti Maharani, F. S. (2025). High-accuracy classification of
+> banana varieties using ResNet-50 and DenseNet-121 architectures. *Indonesian Journal of
+> Electrical Engineering and Computer Science, 39*(1), 322–335.
+> https://doi.org/10.11591/ijeecs.v39.i1.pp322-335
+
+> Sheikh, M. R., Islam, M. M., & Himel, G. M. S. (2025). Enhancing precision in banana variety
+> classification using deep learning model. *Data Science and Informetrics, 5*(1), 18–32.
+> https://doi.org/10.1016/j.dsim.2025.05.002
+
+| Citation | Where it goes | What it supports |
+|---|---|---|
+| He et al. (2016) | 2.1, the architecture paragraph | Residual connections allow depth without degradation — the mechanism, not a result |
+| Riska et al. (2025) | 2.1 and 2.2 (a new comparison row) | Banana varieties classified with ResNet-50 against DenseNet-121: direct precedent for the chosen backbone and for comparing two |
+| Sheikh et al. (2025) | 2.1 and 4.6 | Six banana varieties with transfer learning; supports the discussion of why visually similar varieties confuse the model |
+
+**Do not let these three do more work than they can.** None of them shows that ResNet50 is better
+for Malaysian varieties — that claim is yours, and its evidence is the Chapter 4 benchmark table
+(91.48% vs 85.80% on the same 176 images), not a citation. Citing them as if they proved the
+choice is the kind of overreach an examiner enjoys catching.
