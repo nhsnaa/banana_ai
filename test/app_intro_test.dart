@@ -95,9 +95,9 @@ void main() {
     expect(find.text('BananaID'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(Divider), findsNothing);
-    // Editorial type on a gradient: no photo, so nothing is decoded on the first
-    // frame. Re-adding a background image should be a deliberate decision, not a drift.
-    expect(find.byType(Image), findsNothing);
+    // Editorial uses a blurred 70 KB backdrop, not the 1.7 MB canopy: the photograph
+    // is texture, so it may be present, but it must stay a single small asset.
+    expect(find.byType(Image), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

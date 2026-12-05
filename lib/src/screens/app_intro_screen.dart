@@ -1,10 +1,10 @@
 // The first thing a participant sees: an editorial title card while the app resolves
 // the saved session.
 //
-// Photo-led and bottom-left: the leaf canopy already shipped for the login screen,
-// scrimmed top and bottom so the words never land on a bright leaf, with the wordmark
-// sitting like a magazine cover line. No gold, no progress bar — a bar on a screen that
-// lasts a second draws attention to the waiting instead of the brand.
+// Photo-led and bottom-left: a blurred banana fills the frame as texture, scrimmed top
+// and bottom so the words never land on a bright spot, with the wordmark sitting like a
+// magazine cover line. No gold, no progress bar — a bar on a screen that lasts a second
+// draws attention to the waiting instead of the brand.
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -33,7 +33,8 @@ class _AppIntroState extends State<AppIntro>
     duration: widget.duration,
   );
 
-  // The pool of light fades up first, so the field settles before the type arrives.
+  // The photograph fades up and pushes in slowly: enough that the screen feels alive
+  // for its 1.2 s, small enough that nobody notices it moving.
   late final Animation<double> _backdrop = CurvedAnimation(
     parent: _controller,
     curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
@@ -101,27 +102,32 @@ class _AppIntroState extends State<AppIntro>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Editorial type on a dark field: no photograph, so nothing is decoded on
-          // the first frame. A radial pool sits low and left, behind the words, to
-          // give the composition a light source rather than a flat fill.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF0F2618), Color(0xFF07140C)],
+          // A blurred, dimmed photograph of Pisang Mas, generated at 70 KB from the
+          // app's own asset by tools/make_intro_backdrop.py. Blurred on purpose: a
+          // sharp subject competes with the title, a soft one reads as texture.
+          FadeTransition(
+            opacity: _backdrop,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 1.0, end: 1.06).animate(_backdrop),
+              child: Image.asset(
+                'assets/brand/intro_backdrop.jpg',
+                fit: BoxFit.cover,
               ),
             ),
           ),
-          FadeTransition(
-            opacity: _backdrop,
-            child: const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment(-0.6, 0.85),
-                  radius: 0.95,
-                  colors: [Color(0x268EF5B0), Color(0x008EF5B0)],
-                ),
+          // Scrim: light at the top where the fruit shows, heavy at the bottom where
+          // the words sit.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF07140C).withValues(alpha: 0.55),
+                  const Color(0xFF07140C).withValues(alpha: 0.20),
+                  const Color(0xFF07140C).withValues(alpha: 0.96),
+                ],
+                stops: const [0.0, 0.38, 1.0],
               ),
             ),
           ),
