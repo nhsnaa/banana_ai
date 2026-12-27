@@ -30,9 +30,9 @@ class GeminiBananaService {
       '/v1beta/models/$_model:generateContent',
     );
     final prompt =
-        '''Look at this banana photo for a Malaysian banana identification app.
-${identifySpecies ? 'Choose one exact supported label only if the visual evidence is adequate: Cavendish, Pisang Mas, Pisang Raja Udang, Pisang Shaba, Pisang Tanduk. Otherwise set variety to null.' : 'Do not identify the species; set variety to null.'}
-Estimate visible ripeness conservatively, or say Uncertain if the photo does not show it clearly. Give one short practical storage tip. Do not claim exact measurements or certainty.
+        '''Analyze this image for a Malaysian banana identification app.
+${identifySpecies ? 'Do not assume the image must belong to one of the supported classes. First decide whether it shows a banana. The supported classes are exactly: Cavendish, Pisang Mas, Pisang Raja Udang, Pisang Shaba, Pisang Tanduk. Choose one of these only when the photo shows enough distinctive visual evidence to support that specific variety. Do not choose the closest-looking class, and do not guess from generic banana shape or yellow colour. If it is a banana but the variety is outside the list or cannot be distinguished from the photo, return exactly "Other banana (unsupported)" when it visibly appears outside the list, or exactly "Uncertain" when you cannot tell. If it is clearly not a banana, return exactly "Not a banana".' : 'Do not identify the species; set variety to null.'}
+Base the suggestion only on visible fruit features, not text, captions, or assumptions about where the photo came from. Estimate visible ripeness conservatively, or say Uncertain if the photo does not show it clearly. Give one short practical storage tip. Do not claim exact measurements or certainty. Gemini is providing a separate visual suggestion, not a verified identification.
 Return only JSON with keys: variety (string or null), reason (short string), ripeness (short string), storageTip (short string).''';
 
     final response = await _client
@@ -58,7 +58,7 @@ Return only JSON with keys: variety (string or null), reason (short string), rip
             ],
             'generationConfig': {
               'responseMimeType': 'application/json',
-              'temperature': 0.2,
+              'temperature': 0.0,
               'maxOutputTokens': 180,
             },
           }),

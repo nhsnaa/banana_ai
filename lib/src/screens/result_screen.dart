@@ -48,6 +48,9 @@ class ResultScreen extends StatelessWidget {
     final needsReview = result.confidence < 70;
     final confidenceColor = needsReview ? AppColors.gold : AppColors.freshGreen;
     final geminiSuggestion = result.geminiInsight?.suggestedVariety;
+    final geminiFlagsUnsupportedVariety = _isUnsupportedGeminiSuggestion(
+      geminiSuggestion,
+    );
     final hasModelGeminiDisagreement =
         geminiSuggestion != null &&
         result.modelPredictionLabel != null &&
@@ -80,6 +83,10 @@ class ResultScreen extends StatelessWidget {
                 needsReview: needsReview,
                 isHistoryView: isHistoryView,
               ),
+              if (geminiFlagsUnsupportedVariety) ...[
+                SizedBox(height: 12),
+                _UnsupportedVarietyNotice(),
+              ],
               SizedBox(height: isHistoryView ? 16 : 10),
               if (!isHistoryView)
                 _ScanMetaRow(
@@ -452,7 +459,6 @@ class _GeminiInsightPanel extends StatelessWidget {
               tint: AppColors.gold,
               source: 'Gemini suggestion',
               label: suggestedVariety,
-              detail: 'Visual suggestion; not a calibrated score',
             ),
             if (insight.reason.isNotEmpty) ...[
               Padding(
@@ -485,28 +491,29 @@ class _GeminiInsightPanel extends StatelessWidget {
                       size: 17,
                     ),
                     SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Ripeness from photo',
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
                     Text(
-                      insight.ripeness,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      'Ripeness from photo',
                       style: TextStyle(
-                        color: ripenessColor,
+                        color: AppColors.text,
                         fontWeight: FontWeight.w900,
+                        fontSize: 13,
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 13),
+                SizedBox(height: 7),
+                Text(
+                  insight.ripeness,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: ripenessColor,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                    height: 1.3,
+                  ),
+                ),
+                SizedBox(height: 12),
                 _RipenessTrack(activeIndex: ripenessIndex),
                 if (insight.storageTip.isNotEmpty) ...[
                   SizedBox(height: 14),
@@ -2142,6 +2149,61 @@ class _TopPredictionsPanel extends StatelessWidget {
   }
 }
 
+class _UnsupportedVarietyNotice extends StatelessWidget {
+  const _UnsupportedVarietyNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      color: AppColors.cardAlt,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.gold.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.gold,
+              size: 19,
+            ),
+          ),
+          SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Variety not confirmed',
+                  style: TextStyle(
+                    color: AppColors.gold,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Gemini could not confirm this variety. It may be outside BananaID’s five types, or the photo may be unclear.',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 12.5,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ResultPageSurface extends StatelessWidget {
   const _ResultPageSurface({required this.child});
 
@@ -2361,3 +2423,11 @@ String _normalizeSpeciesLabel(String value) => value
     .toLowerCase()
     .replaceAll('pisang', '')
     .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+bool _isUnsupportedGeminiSuggestion(String? suggestion) {
+  if (suggestion == null || suggestion.trim().isEmpty) return false;
+
+  return const {'otherbananaunsupported', 'unabletoconfirm'}.contains(
+    _normalizeSpeciesLabel(suggestion),
+  );
+}

@@ -185,20 +185,15 @@ class _ScanScreenState extends State<ScanScreen> {
           prediction.isNonBanana
               ? 'non-banana'
               : prediction.variety?.name ?? 'Unknown';
-      final shouldAskGeminiToIdentify =
-          prediction.isNonBanana || prediction.confidence < 85;
       GeminiScanInsight? geminiInsight;
       var geminiStatus = _gemini.isConfigured ? 'failed' : 'not_configured';
       setState(() {
-        _analysisStage =
-            shouldAskGeminiToIdentify
-                ? 'Checking with Gemini'
-                : 'Getting ripeness guidance';
+        _analysisStage = 'Checking variety and ripeness';
       });
       try {
         geminiInsight = await _gemini.analyzeImage(
           imageBytes,
-          identifySpecies: shouldAskGeminiToIdentify,
+          identifySpecies: true,
         );
         if (geminiInsight != null) {
           geminiStatus = 'received';
@@ -213,7 +208,7 @@ class _ScanScreenState extends State<ScanScreen> {
       final predictedVariety = prediction.variety;
       if (predictedVariety == null) {
         setState(() => _isAnalyzing = false);
-        await _showUnsupportedImage(prediction.confidence);
+        await _showUnsupportedImage(prediction.confidence, geminiInsight);
         return;
       }
 
@@ -294,11 +289,16 @@ class _ScanScreenState extends State<ScanScreen> {
     return alternatives.take(2).toList(growable: false);
   }
 
-  Future<void> _showUnsupportedImage(int confidence) async {
+  Future<void> _showUnsupportedImage(
+    int confidence,
+    GeminiScanInsight? geminiInsight,
+  ) async {
+    final geminiLabel = geminiInsight?.suggestedVariety?.trim();
     await showDialog<void>(
       context: context,
       builder:
           (dialogContext) => AlertDialog(
+            scrollable: true,
             backgroundColor: AppColors.card,
             surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
@@ -320,9 +320,43 @@ class _ScanScreenState extends State<ScanScreen> {
                 ),
               ],
             ),
-            content: Text(
-              'The model matched this image to the non-banana class (model score: $confidence%). If this is a supported banana, try a clearer photo with the fruit filling most of the frame.',
-              style: TextStyle(color: AppColors.muted, height: 1.4),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'The on-device model matched this image to the non-banana class (score: $confidence%). If this is a banana, it may be outside the five supported varieties or difficult to see clearly.',
+                  style: TextStyle(color: AppColors.muted, height: 1.4),
+                ),
+                if (geminiLabel != null && geminiLabel.isNotEmpty) ...[
+                  SizedBox(height: 12),
+                  Text(
+                    'Gemini visual suggestion: $geminiLabel',
+                    style: TextStyle(
+                      color: AppColors.gold,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (geminiInsight!.reason.isNotEmpty) ...[
+                    SizedBox(height: 5),
+                    Text(
+                      geminiInsight.reason,
+                      style: TextStyle(color: AppColors.muted, height: 1.4),
+                    ),
+                  ],
+                  SizedBox(height: 8),
+                  Text(
+                    'This is a separate AI suggestion, not a confirmed result.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ] else if (geminiInsight == null) ...[
+                  SizedBox(height: 12),
+                  Text(
+                    'Gemini could not provide a second opinion for this scan.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ],
+              ],
             ),
             actions: [
               TextButton(
@@ -452,7 +486,7 @@ class _ScanScreenState extends State<ScanScreen> {
                                 height: 252,
                                 fit: BoxFit.cover,
                               )
-                              : const _EmptyScanPreview(),
+                              : _EmptyScanPreview(),
                     ),
                   ),
                 ),
@@ -617,25 +651,25 @@ class _EmptyScanPreview extends StatelessWidget {
                 ),
               ),
             ),
-            const _ScanFrameCorner(
+            _ScanFrameCorner(
               top: 18,
               left: 18,
               topSide: true,
               leftSide: true,
             ),
-            const _ScanFrameCorner(
+            _ScanFrameCorner(
               top: 18,
               right: 18,
               topSide: true,
               leftSide: false,
             ),
-            const _ScanFrameCorner(
+            _ScanFrameCorner(
               bottom: 18,
               left: 18,
               topSide: false,
               leftSide: true,
             ),
-            const _ScanFrameCorner(
+            _ScanFrameCorner(
               bottom: 18,
               right: 18,
               topSide: false,
